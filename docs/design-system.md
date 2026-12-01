@@ -201,7 +201,7 @@ Tones: `success` (active, online), `warning` (paused), `danger` (needs you),
 ```tsx
 <Badge tone="success" dot>Active</Badge>
 <Badge tone="warning" dot>Paused</Badge>
-<Badge>v1.4.2</Badge>
+<Badge>v0.1.1</Badge>
 ```
 
 Status needs words, not only a color: always keep the label.

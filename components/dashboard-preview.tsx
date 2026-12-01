@@ -8,6 +8,8 @@ import { DashboardView, type DashboardApi, type DashboardNotice, type SchedulePa
 import { Button } from "./ui";
 import type { ActivityEntry, DaemonState, Diagnostics, WorkspaceState } from "@/lib/bridge";
 import { DAYS, clockFromHHMM, daysSummary } from "@/lib/dashboard";
+// The sample shows the real current version, so it never goes out of date.
+import packageInfo from "@/package.json";
 
 const SAMPLE_HOST = "127.0.0.1:8765";
 
@@ -89,7 +91,7 @@ function sampleState(): DaemonState {
   return settle({
     ok: true,
     app: "stillgreen",
-    version: "1.4.2",
+    version: packageInfo.version,
     server_time: iso(now),
     daemon: {
       running: true,

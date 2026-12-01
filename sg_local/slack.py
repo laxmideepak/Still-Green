@@ -23,6 +23,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from datetime import datetime, timezone
 from typing import Any
 
 import websockets
@@ -39,10 +40,6 @@ USER_AGENT = (
     "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 )
 ORIGIN = "https://app.slack.com"
-
-TOKEN_INVALID_ERRORS = frozenset(
-    {"invalid_auth", "not_authed", "token_expired", "token_revoked", "account_inactive"}
-)
 
 _TOKEN_RE = re.compile(r"xox[abcdeoprs]-[^\s\"'&;]+", re.IGNORECASE)
 
@@ -137,7 +134,7 @@ class SlackClient:
             body = urllib.parse.urlencode(params).encode("utf-8")
             headers["Content-Type"] = "application/x-www-form-urlencoded"
 
-        request = urllib.request.Request(url, data=body, headers=headers, method="POST" if body else "GET")
+        request = urllib.request.Request(url, data=body, headers=headers, method="GET" if get else "POST")
         try:
             with self._opener.open(request, timeout=20) as response:
                 payload = self._read_json(response)
@@ -159,7 +156,7 @@ class SlackClient:
 
         if not payload.get("ok"):
             error = str(payload.get("error") or "unknown_error")
-            raise SlackAPIError(error, token_invalid=error in TOKEN_INVALID_ERRORS)
+            raise SlackAPIError(error, token_invalid=error in errors.AUTH_ERRORS)
         return payload
 
     def auth_test(self) -> dict[str, Any]:
@@ -469,8 +466,6 @@ class PresenceSession:
                         raw = raw.decode("utf-8")
                     except UnicodeDecodeError:
                         continue
-                if len(raw) > 4 * 1024 * 1024:
-                    continue
                 try:
                     message = json.loads(raw)
                 except json.JSONDecodeError:
@@ -647,9 +642,9 @@ class PresenceSession:
             "auth": self.auth,
             # Without a connection the last answer may be out of date.
             "presence": self.presence if self._ws is not None else "unknown",
-            "presence_verified_at": _iso(self.presence_verified_at),
-            "started_at": _iso(self.started_at),
-            "connected_at": _iso(self.connected_at),
+            "presence_verified_at": iso_from_epoch(self.presence_verified_at),
+            "started_at": iso_from_epoch(self.started_at),
+            "connected_at": iso_from_epoch(self.connected_at),
             "uptime_seconds": int(now - self.started_at) if self.started_at else 0,
             "stats": {
                 "pings": self.ping_count,
@@ -661,9 +656,9 @@ class PresenceSession:
         }
 
 
-def _iso(timestamp: float | None) -> str | None:
+def iso_from_epoch(timestamp: float | None) -> str | None:
+    """Seconds since 1970 as an ISO time in UTC; None for no time."""
     if not timestamp:
         return None
-    from datetime import datetime, timezone
-
     return datetime.fromtimestamp(timestamp, timezone.utc).isoformat(timespec="seconds")
+

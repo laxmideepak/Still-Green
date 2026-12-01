@@ -7,7 +7,6 @@ its "off" spot so the "on" state slides it 28 viewBox units right."""
 
 from __future__ import annotations
 
-import re
 import unittest
 from pathlib import Path
 

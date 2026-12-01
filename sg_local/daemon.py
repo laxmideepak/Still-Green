@@ -17,11 +17,10 @@ import os
 import signal
 import sys
 import time
-from datetime import datetime, timezone
 from typing import Any
 
 from . import config, schedule, state, web
-from .slack import PresenceSession
+from .slack import PresenceSession, iso_from_epoch
 
 LOGGER = logging.getLogger("sg_local.daemon")
 RECONCILE_INTERVAL = 2.0
@@ -57,12 +56,6 @@ def setup_logging() -> None:
 def _fingerprint(workspace: dict[str, Any]) -> str:
     raw = f"{workspace.get('xoxc', '')}\0{workspace.get('xoxd', '')}".encode()
     return hashlib.sha256(raw).hexdigest()
-
-
-def _iso_from_epoch(value: float | None) -> str | None:
-    if not value:
-        return None
-    return datetime.fromtimestamp(value, timezone.utc).isoformat(timespec="seconds")
 
 
 def _previous_memory() -> dict[str, dict[str, Any]]:
@@ -358,7 +351,7 @@ class Daemon:
             known["auth"] = auth
         verified = getattr(session, "presence_verified_at", None)
         if verified:
-            known["presence_verified_at"] = _iso_from_epoch(verified)
+            known["presence_verified_at"] = iso_from_epoch(verified)
         ok_at = getattr(session, "slack_ok_at", None)
         fail_at = getattr(session, "slack_fail_at", None)
         if ok_at and (self.slack_ok_at is None or ok_at > self.slack_ok_at):
@@ -377,10 +370,10 @@ class Daemon:
         if fail_at is not None and (ok_at is None or fail_at > ok_at):
             return {
                 "reachable": False,
-                "checked_at": _iso_from_epoch(fail_at),
+                "checked_at": iso_from_epoch(fail_at),
                 "code": self.slack_fail_code,
             }
-        return {"reachable": True, "checked_at": _iso_from_epoch(ok_at), "code": None}
+        return {"reachable": True, "checked_at": iso_from_epoch(ok_at), "code": None}
 
     async def _collect_finished(self, key: str, entry: dict[str, Any]) -> None:
         task: asyncio.Task[Any] = entry["task"]
@@ -536,7 +529,7 @@ class Daemon:
             "pid": os.getpid(),
             "running": True,
             "build": state.build_id(),
-            "started_at": _iso_from_epoch(self.started_at),
+            "started_at": iso_from_epoch(self.started_at),
             "updated_at": config.now_iso(),
             "schedule": {
                 "mode": self.config.get("schedule", {}).get("mode", "always"),
@@ -618,7 +611,7 @@ class Daemon:
             "version": 1,
             "pid": None,
             "running": False,
-            "started_at": _iso_from_epoch(self.started_at),
+            "started_at": iso_from_epoch(self.started_at),
             "stopped_at": config.now_iso(),
             "updated_at": config.now_iso(),
             "schedule": {
@@ -669,12 +662,14 @@ class Daemon:
         keys = list(self.sessions)
         if keys:
             LOGGER.info("stopping %d session(s)", len(keys))
-        for key in keys:
-            await self._stop_session(key, "daemon stopping")
+        # All at once: one after another, each may take 8 seconds, and the
+        # CLI force-stops a daemon that is still alive after 20.
+        await asyncio.gather(*(self._stop_session(key, "daemon stopping") for key in keys))
 
 
 def main() -> int:
     setup_logging()
+    web.LOG_TO_DAEMON = True
     daemon = Daemon()
     if not daemon.acquire_lock():
         return 1

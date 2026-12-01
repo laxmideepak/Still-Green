@@ -13,7 +13,6 @@ import socket
 import subprocess
 import sys
 import ssl
-import stat
 import tempfile
 import threading
 import time

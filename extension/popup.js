@@ -189,17 +189,9 @@ function showDestination() {
   return true;
 }
 
-// A plain next step. Newer workers send it; older messages are matched here.
+// A plain next step. The worker (background.js) writes it for every refusal.
 function nextStep(item) {
-  if (item.next) return item.next;
-  const text = String(item.error || "");
-  if (/access code was (rejected|not accepted)/i.test(text)) {
-    return "Check the access code. Run ./sg-local web --show-code to see it.";
-  }
-  if (/rejected these tokens|invalid_auth|not_authed|token_revoked/i.test(text)) {
-    return "Reload app.slack.com, make sure you're signed in, then capture again.";
-  }
-  return "";
+  return item.next || "";
 }
 
 // ---------------------------------------------------------------- consent
@@ -327,7 +319,7 @@ function renderItems(items) {
 
 function renderMessage(kind, text) {
   results.textContent = "";
-  results.className = "results results-message";
+  results.className = "results";
   results.hidden = false;
   const box = document.createElement("div");
   box.className = `banner ${kind === "bad" ? "banner-danger" : "banner-success"} message ${kind}`;

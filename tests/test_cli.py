@@ -156,6 +156,18 @@ class CliTests(TempConfig):
         self.assertIn("Access code:", out)
         self.assertIn("does not accept this code", err)
 
+    def test_web_shows_the_code_only_in_a_terminal(self) -> None:
+        code = cli.web.load_code()
+        with mock.patch.object(cli, "_control_page_up", return_value=True), \
+                mock.patch.object(cli, "_code_accepted", return_value=True):
+            _, captured, _ = self.run_cli("web", "--port", "18799")
+        # Captured output (a script, or an AI assistant running the command).
+        self.assertNotIn(code, captured)
+        self.assertIn("sg-local web --show-code", captured)
+        with mock.patch.object(cli.web.sys, "stdout") as terminal:
+            terminal.isatty.return_value = True
+            self.assertEqual(cli.web.code_line(code), f"Access code: {code}")
+
     def test_network_mode_needs_a_strong_code(self) -> None:
         with mock.patch.dict(os.environ, {"SG_LOCAL_BRIDGE_CODE": "short"}):
             code, _, err = self.run_cli("web", "--host", "0.0.0.0")

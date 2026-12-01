@@ -12,6 +12,7 @@ install.sh
 sg-local
 pyproject.toml
 requirements.lock
+requirements.in
 Formula/
 .github/
 .claude/

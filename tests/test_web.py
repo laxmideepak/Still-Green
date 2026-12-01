@@ -382,6 +382,17 @@ class SecurityTests(WebTestCase):
         self.assertIn("/api/state", logged)
         self.assertIn(" 401 ", logged)
 
+    def test_daemon_request_lines_use_its_log_and_stay_out_of_activity(self) -> None:
+        with mock.patch.object(web, "LOG_TO_DAEMON", True), self.assertLogs("sg_local.web", "INFO") as logs:
+            self.request("/api/state")  # 401: written
+        self.assertIn("[web] ", logs.records[0].getMessage())
+        config.LOG_PATH.write_text(
+            '2026-01-01 10:00:00 INFO [web] "GET /api/state HTTP/1.1" 401 -\n'
+            "2026-01-01 10:00:01 INFO [Acme] presence verified active\n",
+            encoding="utf-8",
+        )
+        self.assertEqual([event["workspace"] for event in web._activity()], ["Acme"])
+
     def test_health_names_the_process_and_build(self) -> None:
         status, body, _ = self.request("/api/health")
         self.assertEqual(status, 200)

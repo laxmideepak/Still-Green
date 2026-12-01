@@ -894,7 +894,7 @@ def cmd_web(args: argparse.Namespace) -> int:
             return _fail(problem)
         code = web.load_code()
         print(f"Stillgreen control page: {url}")
-        print(f"Access code: {code}")
+        print(web.code_line(code))
         print("It is served by the background daemon; stop it with: ./sg-local stop")
         if not _code_accepted(port, code):
             _eprint(

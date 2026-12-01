@@ -10,7 +10,7 @@ const DEFAULT_DAEMON = "http://127.0.0.1:8765";
 // Bump when the consent notice in popup.html changes; everyone is asked again.
 // Keep in sync with CONSENT_VERSION in popup.js.
 const CONSENT_VERSION = 1;
-const SLACK_URLS = ["https://app.slack.com/*", "https://*.slack.com/*"];
+const SLACK_URLS = ["https://*.slack.com/*"];
 // Give up on a status check before Chrome stops the worker (about 30 seconds),
 // so the popup always gets an answer.
 const PING_TIMEOUT_MS = 8000;

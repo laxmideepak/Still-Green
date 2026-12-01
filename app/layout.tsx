@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import { ToastProvider } from "@/components/ui/toast";
+import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 // The token --font-sans reads --font-inter, and --font-mono reads --font-jetbrains-mono.
@@ -21,6 +22,7 @@ const description =
   "Stillgreen keeps a Slack connection open like the Slack web app during the hours you choose, which helps keep you active. Slack decides your final status. It is free and runs on your own computer. Your tokens never go to this website.";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
     default: title,
     template: "%s — Stillgreen",
@@ -33,9 +35,10 @@ export const metadata: Metadata = {
     description,
     type: "website",
     siteName: "Stillgreen",
+    url: "/",
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title,
     description,
   },

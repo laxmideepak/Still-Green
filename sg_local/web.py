@@ -24,6 +24,7 @@ from __future__ import annotations
 import hmac
 import ipaddress
 import json
+import logging
 import os
 import re
 import secrets
@@ -486,7 +487,7 @@ def _activity(limit: int = 30) -> list[dict[str, Any]]:
         if not match:
             continue
         date, clock, level, workspace, message = match.groups()
-        if level == "DEBUG":
+        if level == "DEBUG" or workspace == WEB_LOG_NAME:
             continue
         text = redact(message)
         events.append(
@@ -706,6 +707,12 @@ def remove_workspace(query: str) -> dict[str, Any]:
 # -------------------------------------------------------------------- handler
 
 
+# Request lines from the control page. _activity leaves them out.
+WEB_LOG_NAME = "web"
+WEB_LOGGER = logging.getLogger("sg_local.web")
+# Set by the daemon once its logging is ready (sg_local.daemon.main).
+LOG_TO_DAEMON = False
+
 # The query part of a request line, as http.server writes it in log lines.
 _QUERY_RE = re.compile(r"\?[^\s\"]*")
 
@@ -730,8 +737,14 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt: str, *args: Any) -> None:
         # Never let a token or query string reach a platform log: the query
         # can hold the open key (see open_key).
-        text = _QUERY_RE.sub("", fmt % args)
-        print(f"[web] {redact(text)}")
+        text = redact(_QUERY_RE.sub("", fmt % args))
+        if LOG_TO_DAEMON:
+            # Through the daemon's log handler, so the line lands in the
+            # current log file and counts toward its size limit. A plain
+            # print would keep writing to a log file that was rotated away.
+            WEB_LOGGER.info("[%s] %s", WEB_LOG_NAME, text)
+        else:
+            print(f"[web] {text}")
 
     # ---------------------------------------------------------------- headers
 
@@ -1057,6 +1070,19 @@ def start_background(host: str = "127.0.0.1", port: int = DEFAULT_PORT) -> Contr
     return server
 
 
+def code_line(code: str) -> str:
+    """The "Access code" line for the terminal. The code itself is shown only
+    in a real terminal: when the output is captured (a script, a log file or
+    an AI assistant running the command) it would be copied somewhere that
+    the user does not control."""
+    if sys.stdout.isatty():
+        return f"Access code: {code}"
+    return (
+        "Access code: not shown here, because this is not a terminal. It is on the "
+        "control page, or run this yourself: sg-local web --show-code"
+    )
+
+
 def serve(host: str = "127.0.0.1", port: int = DEFAULT_PORT) -> None:
     server = make_server(host, port)
     display_host = "127.0.0.1" if host in WILDCARD_HOSTS else host
@@ -1064,7 +1090,7 @@ def serve(host: str = "127.0.0.1", port: int = DEFAULT_PORT) -> None:
         display_host = f"[{display_host}]"
     print(f"Stillgreen control page: http://{display_host}:{port}")
     if host in LOOPBACK_HOSTS:
-        print(f"Access code: {load_code()}")
+        print(code_line(load_code()))
     else:
         print("The access code is not printed here; read it with: sg-local web --show-code")
     try:
