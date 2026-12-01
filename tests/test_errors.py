@@ -163,6 +163,10 @@ class ExceptionMappingTests(unittest.TestCase):
         self.assertEqual(item["code"], "invalid_input")
         self.assertEqual(item["message"], "Use a duration like 30m, 2h, 1d, or 1w")
 
+    def test_input_mistakes_are_not_read_as_network_problems(self) -> None:
+        for text in ("no workspace matches 'Proxy Team'", "no workspace matches 'SSL Corp'", "Unknown timezone 'timeout'"):
+            self.assertEqual(errors.explain(config.ConfigError(text))["code"], "invalid_input", text)
+
     def test_explanations_never_repeat_exception_text(self) -> None:
         secret = "xoxc-123-secret"
         for exc in (

@@ -102,6 +102,7 @@ class UninstallTests(TempConfig):
         (config.STATE_DIR / "daemon.log.2").write_text("old log\n", encoding="utf-8")
         (config.STATE_DIR / "network.json").write_text("{}\n", encoding="utf-8")
         (config.CONFIG_DIR / ".config.json.ab12cd34").write_text("tmp", encoding="utf-8")
+        (config.CONFIG_DIR / "open-key").write_text("key", encoding="utf-8")
         (config.CONFIG_DIR / "notes.txt").write_text("mine", encoding="utf-8")
         (config.STATE_DIR / "photos").mkdir()
         (config.STATE_DIR / "photos" / "cat.jpg").write_text("meow", encoding="utf-8")
@@ -109,7 +110,7 @@ class UninstallTests(TempConfig):
             code, out, err = self.run_cli("uninstall", "--yes")
         self.assertEqual(code, 0, err)
         # Stillgreen's own files are gone ...
-        for name in ("config.json", "bridge.json", ".config.json.ab12cd34", ".config.lock"):
+        for name in ("config.json", "bridge.json", "open-key", ".config.json.ab12cd34", ".config.lock"):
             self.assertFalse((config.CONFIG_DIR / name).exists(), name)
         for name in ("daemon.log", "daemon.log.2", "network.json"):
             self.assertFalse((config.STATE_DIR / name).exists(), name)

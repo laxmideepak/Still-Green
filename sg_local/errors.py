@@ -367,6 +367,10 @@ def classify(exc: BaseException, *, local: bool = False) -> str:
         if code is not None:
             return code
         current = _underlying(current)
+    if type(exc).__name__ == "ConfigError":
+        # These messages repeat what the user typed (a workspace called
+        # "Proxy Team"), so their words must not be read as a network error.
+        return "unknown"
     return classify_text(str(exc))
 
 

@@ -706,15 +706,32 @@ def remove_workspace(query: str) -> dict[str, Any]:
 # -------------------------------------------------------------------- handler
 
 
+# The query part of a request line, as http.server writes it in log lines.
+_QUERY_RE = re.compile(r"\?[^\s\"]*")
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "Stillgreen"
     sys_version = ""
     # Applied to the socket: a slow or half-sent request cannot hold a thread.
     timeout = REQUEST_TIMEOUT
 
+    def log_request(self, code: Any = "-", size: Any = "-") -> None:
+        # The pages ask for the state every few seconds. Writing a line for
+        # each answer that went well fills the log and pushes the real events
+        # out of the activity list, so only refusals and failures are written.
+        try:
+            failed = int(code) >= 400
+        except (TypeError, ValueError):
+            failed = True
+        if failed:
+            super().log_request(code, size)
+
     def log_message(self, fmt: str, *args: Any) -> None:
-        # Never let a token or query string reach a platform log.
-        print(f"[web] {redact(fmt % args)}")
+        # Never let a token or query string reach a platform log: the query
+        # can hold the open key (see open_key).
+        text = _QUERY_RE.sub("", fmt % args)
+        print(f"[web] {redact(text)}")
 
     # ---------------------------------------------------------------- headers
 

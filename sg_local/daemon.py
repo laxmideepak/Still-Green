@@ -171,6 +171,9 @@ class Daemon:
         except config.ConfigError as exc:
             LOGGER.error("cannot reload config: %s", exc)
             self.config_mtime = self._current_mtime()
+            # Otherwise a reload asked for with SIGHUP is retried, and this
+            # error logged, every two seconds until the file is fixed.
+            self.reload_requested = False
             return
 
         self.config = loaded
@@ -272,6 +275,10 @@ class Daemon:
 
             if entry and entry["task"].done():
                 await self._collect_finished(key, entry)
+                if key in self.invalid_tokens:
+                    # Slack just rejected this login: do not start it again
+                    # with the same tokens.
+                    continue
                 entry = self.sessions.get(key)
 
             if entry is None:

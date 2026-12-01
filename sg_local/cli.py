@@ -9,6 +9,7 @@ import os
 import re
 import stat
 import sys
+import http.client
 import threading
 import time
 import urllib.request
@@ -722,6 +723,10 @@ def cmd_logs(args: argparse.Namespace) -> int:
 
     path = config.LOG_PATH
     current = None
+    # Only the file that was there at the start has lines already printed
+    # above. A file that appears later (first start, or after the log was
+    # rotated) is read from its beginning, so no line is lost.
+    skip_existing = path.exists()
     try:
         while True:
             if not path.exists():
@@ -729,7 +734,9 @@ def cmd_logs(args: argparse.Namespace) -> int:
                 continue
             if current is None:
                 current = open(path, "r", encoding="utf-8", errors="replace")
-                current.seek(0, os.SEEK_END)
+                if skip_existing:
+                    current.seek(0, os.SEEK_END)
+                skip_existing = False
             line = current.readline()
             if line:
                 print(line, end="", flush=True)
@@ -794,18 +801,15 @@ def _restart_if_outdated(args: argparse.Namespace, port: int) -> bool:
 
 
 def _control_page_up(port: int) -> bool:
-    try:
-        with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/health", timeout=2) as response:
-            return json.loads(response.read()).get("app") == "stillgreen"
-    except (OSError, ValueError):
-        return False
+    return _health(port) is not None
 
 
 def _health(port: int) -> dict[str, Any] | None:
     try:
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/health", timeout=2) as response:
             payload = json.loads(response.read())
-    except (OSError, ValueError):
+    # HTTPException: something else on this port answered, but not with HTTP.
+    except (OSError, ValueError, http.client.HTTPException):
         return None
     return payload if isinstance(payload, dict) and payload.get("app") == "stillgreen" else None
 
@@ -845,7 +849,7 @@ def _code_accepted(port: int, code: str) -> bool:
     try:
         with urllib.request.urlopen(request, timeout=3) as response:
             return response.status == 200
-    except (OSError, ValueError):
+    except (OSError, ValueError, http.client.HTTPException):
         return False
 
 

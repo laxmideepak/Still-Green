@@ -368,6 +368,20 @@ class SecurityTests(WebTestCase):
         mode = (self.config_dir / "open-key").stat().st_mode & 0o777
         self.assertEqual(mode, 0o600)
 
+    def test_request_log_leaves_out_the_open_key_and_good_answers(self) -> None:
+        import contextlib
+        import io
+
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.request(f"/?k={web.open_key()}")  # 200: not written
+            self.request(f"/api/state?k={web.open_key()}")  # 401: written, no query
+        logged = out.getvalue()
+        self.assertNotIn(web.open_key(), logged)
+        self.assertNotIn(" 200 ", logged)
+        self.assertIn("/api/state", logged)
+        self.assertIn(" 401 ", logged)
+
     def test_health_names_the_process_and_build(self) -> None:
         status, body, _ = self.request("/api/health")
         self.assertEqual(status, 200)

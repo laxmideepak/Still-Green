@@ -873,6 +873,11 @@ def _known_secrets() -> list[str]:
     for code in (web.env_code(), web.load_code(create=False)):
         if code:
             secrets += [code, web.normalize_code(code)]
+    try:
+        # Read, never create: the key that `sg-local web --open` puts in a URL.
+        secrets.append((config.CONFIG_DIR / "open-key").read_text(encoding="utf-8").strip())
+    except OSError:
+        pass
     values: list[str] = []
     try:
         cfg = config.load_config()
