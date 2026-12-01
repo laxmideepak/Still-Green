@@ -118,11 +118,21 @@ export default function PrivacyPage() {
                   </dd>
                 </div>
                 <div>
-                  <dt>Schedule, pause and &ldquo;keep me online&rdquo; settings</dt>
-                  <dd>The same folder.</dd>
+                  <dt>The schedule</dt>
+                  <dd>
+                    Inside <code>config.json</code>.
+                  </dd>
                 </div>
                 <div>
-                  <dt>Status and a log of what it did</dt>
+                  <dt>
+                    A key that lets <code>sg-local web --open</code> sign your browser in
+                  </dt>
+                  <dd>
+                    <code>~/.config/slack-green-local/open-key</code>, readable only by your user.
+                  </dd>
+                </div>
+                <div>
+                  <dt>Pause and &ldquo;keep me online&rdquo; settings, status and a log of what it did</dt>
                   <dd>
                     <code>~/.local/state/slack-green-local/</code>, a folder only your user can open.
                   </dd>
