@@ -64,7 +64,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <section className={styles.region} aria-label="Notifications" aria-live="polite" aria-relevant="additions">
         {items.map((item) => (
-          <Toast key={item.id} item={item} onDismiss={() => dismiss(item.id)} />
+          <Toast key={item.id} item={item} dismiss={dismiss} />
         ))}
       </section>
     </ToastContext.Provider>
@@ -85,9 +85,11 @@ const toneIcon: Record<ToastTone, ReactNode> = {
   info: <Info strokeWidth={2.5} />,
 };
 
-function Toast({ item, onDismiss }: { item: ToastItem; onDismiss: () => void }) {
-  const { title, description, tone = "neutral", action, duration = 5000 } = item;
+function Toast({ item, dismiss }: { item: ToastItem; dismiss: (id: number) => void }) {
+  const { id, title, description, tone = "neutral", action, duration = 5000 } = item;
   const [paused, setPaused] = useState(false);
+  // Stable, so another toast opening or closing does not restart this timer.
+  const onDismiss = useCallback(() => dismiss(id), [dismiss, id]);
 
   useEffect(() => {
     if (!duration || paused) return;

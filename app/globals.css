@@ -452,8 +452,7 @@ pre {
   font-variant-numeric: tabular-nums;
 }
 
-.visually-hidden,
-.visuallyHidden {
+.visually-hidden {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -491,113 +490,4 @@ pre {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-}
-
-/* ==========================================================================
-   LEGACY — temporary, for pages not yet moved to components/ui.
-   Old token names point at the new tokens so old pages follow the new
-   themes. Delete this whole section once nothing matches:
-     grep -rE "var\(--(night|acid|ink|muted|line|paper|sage|amber-hot|rust-hot|display|body|ease-out|max)\b" app components
-     grep -rE "\b(buttonPrimary|buttonSecondary|buttonQuiet|buttonSmall|textLink)\b|\"button\b" app components
-   ========================================================================== */
-
-:root {
-  --night: var(--bg);
-  --night-2: var(--surface);
-  --night-3: var(--surface-2);
-  --acid: var(--accent);
-  --amber-hot: var(--warning);
-  --rust-hot: var(--danger);
-  --ink: var(--text);
-  --ink-soft: var(--text-muted);
-  --muted: var(--text-subtle);
-  --paper: var(--bg);
-  --paper-raised: var(--surface);
-  --sage: var(--surface-2);
-  --sage-deep: var(--surface-3);
-  --line: var(--border);
-  --line-strong: var(--border-strong);
-  --green: var(--accent);
-  --green-bright: var(--accent);
-  --green-soft: var(--accent-soft);
-  --amber: var(--warning);
-  --amber-soft: var(--warning-soft);
-  --rust: var(--danger);
-  --rust-soft: var(--danger-soft);
-  --glow: var(--shadow-sm);
-  --ease-out: var(--ease);
-  --max: var(--container);
-  --display: var(--font-sans);
-  --body: var(--font-sans);
-  --mono: var(--font-mono);
-}
-
-.button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  height: var(--control-md);
-  padding: 0 14px;
-  border: 1px solid transparent;
-  border-radius: var(--radius);
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-medium);
-  line-height: 1;
-  white-space: nowrap;
-  transition:
-    background-color var(--duration-fast) var(--ease),
-    border-color var(--duration-fast) var(--ease),
-    color var(--duration-fast) var(--ease);
-}
-
-.button svg {
-  width: var(--icon-md);
-  height: var(--icon-md);
-}
-
-.button:disabled {
-  opacity: 0.45;
-}
-
-.buttonPrimary {
-  background: var(--primary-bg);
-  color: var(--primary-text);
-  box-shadow: var(--primary-shadow);
-}
-
-.buttonPrimary:hover:not(:disabled) {
-  background: var(--primary-bg-hover);
-}
-
-.buttonSecondary {
-  border-color: var(--control-border);
-  background: var(--control-bg);
-  color: var(--text);
-}
-
-.buttonSecondary:hover:not(:disabled) {
-  border-color: var(--control-border-hover);
-  background: var(--control-bg-hover);
-}
-
-.buttonQuiet {
-  color: var(--text-muted);
-}
-
-.buttonQuiet:hover:not(:disabled) {
-  background: var(--hover);
-  color: var(--text);
-}
-
-.buttonSmall {
-  height: var(--control-sm);
-  padding: 0 12px;
-  font-size: var(--font-size-sm);
-}
-
-.textLink {
-  color: var(--accent-text);
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }

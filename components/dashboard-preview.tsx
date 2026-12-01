@@ -248,7 +248,6 @@ export function DashboardPreview({ notice, onConnect }: Props) {
                   ...current,
                   paused: false,
                   pause_until: null,
-                  workspaces: current.workspaces.map((item) => ({ ...item, paused: false })),
                 },
           (current) => (workspace ? `Resumed ${nameOf(current, workspace)}` : "Resumed all workspaces"),
           "green",

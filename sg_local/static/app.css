@@ -741,18 +741,6 @@ code {
   color: var(--violet-text);
 }
 
-.avatar[data-tone="success"] {
-  border-color: var(--success-border);
-  background: var(--success-soft);
-  color: var(--success-text);
-}
-
-.avatar[data-tone="warning"] {
-  border-color: var(--warning-border);
-  background: var(--warning-soft);
-  color: var(--warning-text);
-}
-
 .ws-who {
   flex: 1;
   min-width: 0;
@@ -1835,10 +1823,6 @@ html.has-dialog {
   .card-footer {
     padding-left: var(--space-4);
     padding-right: var(--space-4);
-  }
-
-  .badge-hide-sm {
-    display: none;
   }
 
 

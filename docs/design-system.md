@@ -412,8 +412,8 @@ sideways instead of wrapping.
 - `<Brand />` is the mark plus "Stillgreen", linking home. `compact` shows the
   mark only; `href={null}` renders it without a link. `<BrandMark />` is the
   mark alone. The mark stays dark in both themes.
-- `<SiteHeader />`: logo; How it works (`/#how`), Setup (`/start`), CLI
-  (`/setup`); GitHub icon; primary "Open dashboard". Under 768px it collapses
+- `<SiteHeader />`: logo; How it works (`/#how`), Setup (`/setup`), Commands
+  (`/start`); GitHub icon; primary "Open dashboard". Under 768px it collapses
   into a menu button (Escape closes it). The home page must keep a section with
   `id="how"`.
 - `<SiteFooter />`: product and project links, and the "not made by Slack" note.
@@ -544,14 +544,3 @@ Don't:
 - Don't promise what the product doesn't do. Facts to keep right: it's free;
   it runs on your own computer or your own cloud server; it never overrides an
   away status you set yourself; tokens never go to the website.
-
-## Migrating old pages
-
-`app/globals.css` ends with a LEGACY section that maps the old dark-theme
-names (`--ink`, `--acid`, `--night`, `.button`, `.buttonPrimary`, …) to the new
-tokens so pages that haven't moved yet still follow both themes. When you
-rebuild a page, use `components/ui` and the new tokens, then remove the page's
-old names. Delete the LEGACY section once the grep commands in its comment
-find nothing. Also remove `components/motion/*` and the `motion` package when
-nothing imports them (`grep -rn "motion/react\|components/motion" app components`,
-then `npm uninstall motion`).

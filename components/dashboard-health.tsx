@@ -216,12 +216,10 @@ function StepIcon({ status, index }: { status: SetupStep["status"]; index: numbe
 export function SetupChecklist({
   steps,
   onAction,
-  preview,
 }: {
   steps: SetupStep[];
   /** Buttons for steps that have one: "check" runs Check my setup, "add" opens Add workspace. */
   onAction: (action: "check" | "add" | "schedule") => void;
-  preview?: boolean;
 }) {
   const done = steps.filter((step) => step.status === "done").length;
   return (
@@ -259,7 +257,7 @@ export function SetupChecklist({
                   </span>
                   <span className={styles.stepDetail}>{step.detail}</span>
                 </div>
-                {action && !preview && (
+                {action && (
                   <Button size="sm" variant={step.status === "done" ? "ghost" : "secondary"} onClick={() => onAction(action.key)}>
                     {action.label}
                   </Button>

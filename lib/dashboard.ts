@@ -769,7 +769,7 @@ export function setupSteps(
   const reachable = state.health?.slack_reachable;
   const tlsProblem = state.workspaces
     .map((item) => item.last_error_info)
-    .find((info) => info && /^(tls_|dns_|proxy_|network_)/.test(info.code));
+    .find((info) => info && /^(tls_|dns_|proxy_|network_|clock_)/.test(info.code));
 
   const steps: SetupStep[] = [];
   steps.push({

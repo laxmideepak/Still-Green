@@ -1033,7 +1033,7 @@ def cmd_uninstall_launchd(_: argparse.Namespace) -> int:
 
 # The files Stillgreen writes. uninstall deletes only these (never a whole
 # folder it was pointed at), then removes the folder if it is empty.
-CONFIG_FILES = ("config.json", "bridge.json", ".config.lock")
+CONFIG_FILES = ("config.json", "bridge.json", "open-key", ".config.lock")
 STATE_FILES = (
     "state.json",
     "daemon.pid",
