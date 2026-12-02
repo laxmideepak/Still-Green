@@ -84,6 +84,7 @@ import {
   longDate,
   modeLabel,
   needsSetupHelp,
+  needsYou,
   nextChangeText,
   onlineCount,
   presenceSummary,
@@ -551,6 +552,11 @@ function KeepOnlineCard({
 
 // ------------------------------------------------------------------ workspaces
 
+/** The workspace row's id, so the "Needs you" card can jump to it. */
+function workspaceRowId(teamId: string) {
+  return `ws-${String(teamId).replace(/[^A-Za-z0-9_-]/g, "")}`;
+}
+
 function WorkspaceRow({
   workspace,
   state,
@@ -574,7 +580,7 @@ function WorkspaceRow({
   const pauseKey = `pause-${workspace.team_id}`;
   const resumeKey = `resume-${workspace.team_id}`;
   return (
-    <li className={styles.wsRow}>
+    <li className={styles.wsRow} id={workspaceRowId(workspace.team_id)} tabIndex={-1}>
       <span className={styles.avatar} data-tone={avatarTone(workspace.team_id)} aria-hidden="true">
         {initial(workspace.name)}
       </span>
@@ -969,6 +975,58 @@ function ScheduleCard({
           </div>
         </CardFooter>
       </form>
+    </Card>
+  );
+}
+
+// ------------------------------------------------------------------ needs you
+
+/** Only when a workspace has a problem Stillgreen can't fix on its own. */
+function NeedsYouCard({ state }: { state: DaemonState }) {
+  const items = needsYou(state);
+  if (items.length === 0) return null;
+  const show = (teamId: string) => {
+    const row = document.getElementById(workspaceRowId(teamId));
+    if (!row) return;
+    row.scrollIntoView({ behavior: "smooth", block: "center" });
+    row.focus({ preventScroll: true });
+  };
+  return (
+    <Card aria-labelledby="needs-title" className={styles.needsCard}>
+      <CardHeader
+        titleId="needs-title"
+        title="Needs you"
+        description={
+          items.length > 1
+            ? `${items.length} workspaces have a problem Stillgreen can't fix on its own.`
+            : "Stillgreen can't fix this on its own."
+        }
+      />
+      <ul className={styles.needsList}>
+        {items.map(({ workspace, info }) => (
+          <li key={workspace.team_id} className={styles.needsItem}>
+            <span className={styles.needsIcon} aria-hidden="true">
+              <AlertCircle />
+            </span>
+            <div className={styles.needsText}>
+              <p className={styles.needsTitle}>
+                <strong>{workspace.name || "Workspace"}</strong>: {info.title}
+              </p>
+              {info.message && <p className={styles.needsMuted}>{info.message}</p>}
+              {info.action && (
+                <p className={styles.needsMuted}>
+                  <b>What to do:</b> {info.action}
+                </p>
+              )}
+              <div className={styles.needsActions}>
+                <Button size="sm" variant="secondary" onClick={() => show(workspace.team_id)}>
+                  Show workspace
+                </Button>
+              </div>
+            </div>
+          </li>
+        ))}
+      </ul>
     </Card>
   );
 }
@@ -1577,6 +1635,7 @@ export function DashboardView({
               <ScheduleCard {...shared} />
             </div>
             <div className={styles.col}>
+              <NeedsYouCard state={state} />
               <ActivityCard state={state} preview={preview} now={now} />
               <ConnectionCard
                 state={state}

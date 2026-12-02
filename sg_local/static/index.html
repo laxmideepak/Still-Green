@@ -249,6 +249,17 @@
       </div>
 
       <aside class="col" aria-label="Activity and settings">
+        <!-- Needs you: only when a workspace has a problem Stillgreen can't fix on its own -->
+        <section class="card needs-card" id="needsCard" aria-labelledby="needsTitle" hidden>
+          <header class="card-header">
+            <div>
+              <h2 class="card-title" id="needsTitle">Needs you</h2>
+              <p class="card-description" id="needsSub">Stillgreen can't fix this on its own.</p>
+            </div>
+          </header>
+          <ul class="needs-list" id="needsList"></ul>
+        </section>
+
         <!-- Activity -->
         <section class="card" id="activityCard" aria-labelledby="activityTitle">
           <header class="card-header">

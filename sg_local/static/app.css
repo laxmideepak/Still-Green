@@ -918,6 +918,93 @@ code {
   background: var(--warning);
 }
 
+/* ---------- Needs you ---------- */
+.needs-card {
+  border-color: var(--danger-border);
+}
+
+.needs-card .card-header {
+  background: var(--danger-soft);
+}
+
+.needs-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.needs-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+}
+
+.needs-item + .needs-item {
+  border-top: 1px solid var(--border);
+}
+
+.needs-icon {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  place-items: center;
+  border: 1px solid var(--danger-border);
+  border-radius: var(--radius-sm);
+  background: var(--danger-soft);
+  color: var(--danger-text);
+}
+
+.needs-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.needs-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.needs-text p {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-sm);
+  overflow-wrap: anywhere;
+}
+
+.needs-title {
+  color: var(--text);
+}
+
+.needs-title strong {
+  font-weight: var(--font-weight-semibold);
+}
+
+.needs-message,
+.needs-action {
+  color: var(--text-muted);
+}
+
+.needs-action b {
+  color: var(--text);
+  font-weight: var(--font-weight-medium);
+}
+
+.needs-actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.ws:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
 /* ---------- Activity ---------- */
 .log {
   margin: 0;

@@ -375,6 +375,23 @@ export function workspaceProblem(workspace: WorkspaceState): ErrorInfo | null {
   return null;
 }
 
+/**
+ * Problems only the person can fix. Network trouble is left out: Stillgreen
+ * keeps retrying that by itself. Same list as sg_local/static/app.js.
+ */
+export const NEEDS_YOU_CODES = ["slack_auth_rejected", "workspace_invalid", "tls_untrusted", "clock_wrong", "proxy_failed"];
+
+/** Workspaces with a problem Stillgreen can't fix on its own, for the "Needs you" card. */
+export function needsYou(state: DaemonState): { workspace: WorkspaceState; info: ErrorInfo }[] {
+  return state.workspaces.flatMap((workspace) => {
+    const info = workspaceProblem(workspace);
+    if (!info) return [];
+    const signedOut = workspace.status === "invalid_token" || workspace.auth === "rejected";
+    if (!signedOut && workspace.status !== "invalid_config" && !NEEDS_YOU_CODES.includes(info.code)) return [];
+    return [{ workspace, info }];
+  });
+}
+
 /** When Slack last confirmed you as active anywhere, as a moment in this browser's clock. */
 function latestConfirmation(state: DaemonState, now: number, lastOkAt: number | null): number | null {
   let best: number | null = null;

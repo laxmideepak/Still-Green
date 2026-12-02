@@ -612,6 +612,7 @@
     renderStay();
     renderWorkspaces();
     renderSchedule();
+    renderNeeds();
     renderActivity();
     renderCode();
     renderDaemon();
@@ -1340,7 +1341,7 @@
     }, icon("trash"), h("span", { className: "btn-label", text: "Remove" }));
     remove.addEventListener("click", () => removeWorkspace(item, name));
 
-    return h("div", { className: "ws", attrs: { role: "listitem" } },
+    return h("div", { className: "ws", dataset: { team: String(item.team_id || "") }, attrs: { role: "listitem", tabindex: "-1" } },
       h("span", { className: "avatar", dataset: { tone: avatarTone(item.team_id || name) }, attrs: { "aria-hidden": "true" }, text: initial }),
       h("div", { className: "ws-who" },
         h("div", { className: "ws-line" },
@@ -1501,6 +1502,51 @@
     } else {
       updateScheduleState();
     }
+  }
+
+  // --------------------------------------------------------------- needs you
+
+  // Problems only the person can fix (lib/dashboard.ts NEEDS_YOU_CODES).
+  // Network trouble is left out: Stillgreen keeps retrying that by itself.
+  const NEEDS_YOU_CODES = ["slack_auth_rejected", "workspace_invalid", "tls_untrusted", "clock_wrong", "proxy_failed"];
+
+  function needsYou(d) {
+    return (d.workspaces || []).flatMap((w) => {
+      const info = workspaceProblem(w);
+      if (!info) return [];
+      const signedOut = w.status === "invalid_token" || w.auth === "rejected";
+      if (!signedOut && w.status !== "invalid_config" && !NEEDS_YOU_CODES.includes(info.code)) return [];
+      return [{ workspace: w, info }];
+    });
+  }
+
+  function renderNeeds() {
+    const items = needsYou(S.data);
+    const card = $("#needsCard");
+    card.hidden = items.length === 0;
+    const sig = JSON.stringify(items.map(({ workspace, info }) => [workspace.team_id, workspace.name, info]));
+    if (S.sigs.needs === sig) return;
+    S.sigs.needs = sig;
+    $("#needsSub").textContent = items.length > 1
+      ? `${items.length} workspaces have a problem Stillgreen can't fix on its own.`
+      : "Stillgreen can't fix this on its own.";
+    $("#needsList").replaceChildren(...items.map(({ workspace, info }) => {
+      const name = workspace.name || "Workspace";
+      const show = h("button", { className: "btn btn-secondary btn-sm", type: "button", text: "Show workspace" });
+      show.addEventListener("click", () => {
+        const row = $$(".ws").find((el) => el.dataset.team === String(workspace.team_id));
+        if (!row) return;
+        row.scrollIntoView({ behavior: "smooth", block: "center" });
+        row.focus({ preventScroll: true });
+      });
+      return h("li", { className: "needs-item" },
+        h("span", { className: "needs-icon", attrs: { "aria-hidden": "true" } }, icon("alert", 2)),
+        h("div", { className: "needs-text" },
+          h("p", { className: "needs-title" }, h("strong", { text: name }), `: ${info.title}`),
+          info.message ? h("p", { className: "needs-message", text: info.message }) : null,
+          info.action ? h("p", { className: "needs-action" }, h("b", { text: "What to do: " }), info.action) : null,
+          h("div", { className: "needs-actions" }, show)));
+    }));
   }
 
   // --------------------------------------------------------------- activity

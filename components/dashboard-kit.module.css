@@ -628,6 +628,92 @@
   font-weight: var(--font-weight-medium);
 }
 
+/* ---------- Needs you ---------- */
+.needsCard {
+  border-color: var(--danger-border);
+}
+
+.needsCard > header {
+  background: var(--danger-soft);
+}
+
+.needsList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.needsItem {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+}
+
+.needsItem + .needsItem {
+  border-top: 1px solid var(--border);
+}
+
+.needsIcon {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  place-items: center;
+  border: 1px solid var(--danger-border);
+  border-radius: var(--radius-sm);
+  background: var(--danger-soft);
+  color: var(--danger-text);
+}
+
+.needsIcon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.needsText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.needsText p {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-sm);
+  overflow-wrap: anywhere;
+}
+
+.needsTitle {
+  color: var(--text);
+}
+
+.needsTitle strong {
+  font-weight: var(--font-weight-semibold);
+}
+
+.needsMuted {
+  color: var(--text-muted);
+}
+
+.needsMuted b {
+  color: var(--text);
+  font-weight: var(--font-weight-medium);
+}
+
+.needsActions {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.wsRow:focus-visible {
+  outline: 2px solid var(--focus-color);
+  outline-offset: -2px;
+}
+
 /* ---------- Activity ---------- */
 .activity {
   margin: 0;
