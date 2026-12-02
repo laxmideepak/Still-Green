@@ -1,0 +1,65 @@
+name: Release
+
+# After the tests pass on main, release a new patch version for Homebrew if
+# anything Homebrew installs has changed since the last release (see
+# scripts/release.py). Website- or docs-only pushes make no release.
+#
+# Each release pushes two commits to main: the version bump, then the formula
+# pointing at that bump. Pushes made with GITHUB_TOKEN start no workflows, so
+# this does not loop.
+
+on:
+  workflow_run:
+    workflows: [Tests]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Release to Homebrew
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Anything new for Homebrew?
+        id: needed
+        run: echo "release=$(python3 scripts/release.py needed)" >> "$GITHUB_OUTPUT"
+
+      - name: Formula packages match requirements.lock
+        if: steps.needed.outputs.release == 'yes'
+        run: python3 scripts/release.py check
+
+      - name: Release
+        if: steps.needed.outputs.release == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          version="$(python3 scripts/release.py bump)"
+          git commit -am "Release $version"
+          git push origin HEAD:main
+          sha="$(git rev-parse HEAD)"
+
+          python3 scripts/release.py formula "$sha" "$version"
+          git commit -am "Homebrew: release $version"
+          git push origin HEAD:main
+
+          git tag "v$version" "$sha"
+          git push origin "v$version"
+          gh release create "v$version" --title "Stillgreen $version" --generate-notes --verify-tag
+          echo "Released $version" >> "$GITHUB_STEP_SUMMARY"

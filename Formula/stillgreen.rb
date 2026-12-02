@@ -4,9 +4,11 @@
 #   brew trust laxmideepak/stillgreen   # newer Homebrew requires this once
 #   brew install stillgreen
 #
-# To release a new version: point `revision` at the new commit on main, bump
-# `version`, and copy any changed package versions and hashes from
-# requirements.lock into the resources below.
+# Releases are automatic: after the tests pass on main, the Release workflow
+# (.github/workflows/release.yml) bumps the version and points `revision` and
+# `version` here at it, if anything Homebrew installs changed. If
+# requirements.lock changes, copy the new package versions and hashes into the
+# resources below first, or the release stops and says so.
 class Stillgreen < Formula
   include Language::Python::Virtualenv
 
