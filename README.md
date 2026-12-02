@@ -191,6 +191,8 @@ Click **Check my setup** on the dashboard or control page, or run `./sg-local do
 
 **Update:** in the `Still-Green` folder, run `git pull && ./sg-local restart`.
 
+**Update with Homebrew:** run `brew update && brew upgrade stillgreen`, then `sg-local restart` (or `brew services restart stillgreen` if you started it with `brew services`). You need both brew commands: `brew update` downloads the list of new versions, and `brew upgrade` installs them. Without `brew update` first, Homebrew may not know a new version exists yet and says you are up to date.
+
 **Uninstall:**
 
 1. Run `./sg-local uninstall`. It stops Stillgreen and deletes its settings, logs, saved logins and access code (it asks first).
