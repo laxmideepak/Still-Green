@@ -241,10 +241,12 @@ class PresenceSessionTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsNotNone(live["presence_verified_at"])
         self.assertIsNotNone(session.slack_ok_at)
         # After the connection closes the current presence is unknown, but the
-        # last confirmation is kept.
+        # last confirmation is kept. Another check can land just before stop(),
+        # so it may be newer than the one read above, never cleared or older.
         after = session.snapshot()
         self.assertEqual(after["presence"], "unknown")
-        self.assertEqual(after["presence_verified_at"], live["presence_verified_at"])
+        self.assertIsNotNone(after["presence_verified_at"])
+        self.assertGreaterEqual(after["presence_verified_at"], live["presence_verified_at"])
 
     async def test_a_heartbeat_line_is_written_while_active(self) -> None:
         session = PresenceSession(workspace())
