@@ -264,6 +264,7 @@ function StatusCard({
 }) {
   const summary = presenceSummary(state, unreachable, now);
   const signals = statusSignals(state, { unreachable, now, lastOkAt });
+  const celebrate = useCelebration(signals.find((signal) => signal.id === "presence")?.tone === "pass");
   const total = state.workspaces.length;
   const today = state.activity_today;
   // Same rule as the Today summary: a share only after 10 minutes tracked.
@@ -292,7 +293,14 @@ function StatusCard({
     }));
 
   return (
-    <Card plain className={styles.status} data-tone={summary.tone} data-preview={preview || undefined} aria-labelledby="status-title">
+    <Card
+      plain
+      className={styles.status}
+      data-tone={summary.tone}
+      data-preview={preview || undefined}
+      data-celebrate={celebrate || undefined}
+      aria-labelledby="status-title"
+    >
       {preview && (
         <p className={styles.demoStrip}>
           <span className={styles.demoDot} aria-hidden="true" />
@@ -374,6 +382,26 @@ function StatusCard({
       </dl>
     </Card>
   );
+}
+
+/**
+ * True for a moment when Slack first confirms the person as active while the
+ * page is open, for example right after setup. Once per page load.
+ */
+function useCelebration(confirmed: boolean): boolean {
+  const [on, setOn] = useState(false);
+  const seen = useRef({ was: confirmed, done: false });
+  useEffect(() => {
+    const memory = seen.current;
+    const fresh = confirmed && !memory.was && !memory.done;
+    memory.was = confirmed;
+    if (!fresh) return;
+    memory.done = true;
+    setOn(true);
+    const timer = window.setTimeout(() => setOn(false), 2600);
+    return () => window.clearTimeout(timer);
+  }, [confirmed]);
+  return on;
 }
 
 /** Share of today shown as active, as a ring that fills on load. */
@@ -1653,9 +1681,9 @@ export function DashboardView({
             </Button>
           </div>
 
-          <StatusCard {...shared} unreachable={unreachable} lastOkAt={lastOkAt} now={now} preview={preview} />
-
           {showChecklist && <SetupChecklist steps={steps} onAction={stepAction} />}
+
+          <StatusCard {...shared} unreachable={unreachable} lastOkAt={lastOkAt} now={now} preview={preview} />
 
           <div className={styles.grid}>
             <div className={styles.col}>

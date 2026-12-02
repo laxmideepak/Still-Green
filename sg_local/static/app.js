@@ -931,8 +931,23 @@
     return h("i");
   }
 
+  // Slack confirmed the person as active while the page is open (say, right
+  // after setup): the mascot jumps once. Once per page load.
+  let celebrated = false;
+  let wasConfirmed = null;
+  function celebrate(confirmed) {
+    const fresh = confirmed && wasConfirmed === false && !celebrated;
+    wasConfirmed = confirmed;
+    if (!fresh) return;
+    celebrated = true;
+    const hero = $("#overview");
+    hero.dataset.celebrate = "";
+    setTimeout(() => { delete hero.dataset.celebrate; }, 2600);
+  }
+
   function renderSignals() {
     const signals = statusSignals(S.data);
+    celebrate(signals.some((item) => item.id === "presence" && item.tone === "pass"));
     const sig = JSON.stringify(signals);
     if (S.sigs.signals === sig) return;
     S.sigs.signals = sig;
@@ -1008,30 +1023,42 @@
     card.hidden = !show;
     if (!show) return;
     const done = steps.filter((s) => s.status === "done").length;
+    // The step to work on now: the first problem, else the first one not done.
+    let current = steps.findIndex((s) => s.status === "problem");
+    // "Not tested yet" and start-at-login are optional, so they never lead.
+    if (current < 0) current = steps.findIndex((s) => s.status !== "done" && s.id !== "startup" && !(s.id === "tls" && s.status === "todo"));
     $("#setupCount").textContent = `${done}/${steps.length}`;
-    $("#setupSub").textContent = `${done} of ${steps.length} steps done. This list follows what Stillgreen reports, so you can come back to it any time.`;
+    $("#setupSub").textContent = current >= 0
+      ? `Step ${current + 1} of ${steps.length}. Each step ticks itself off when Stillgreen sees it work.`
+      : "All done. Each step ticks itself off when Stillgreen sees it work.";
     const sig = JSON.stringify(steps);
     if (S.sigs.setup === sig) return;
     S.sigs.setup = sig;
+    $("#setupProgress").replaceChildren(...steps.map((step, index) =>
+      h("li", { dataset: index === current ? { status: step.status, current: "" } : { status: step.status } })));
     $("#setupSteps").replaceChildren(...steps.map((step, index) => {
+      const isCurrent = index === current;
+      const kind = isCurrent ? "btn-primary" : "btn-secondary";
       const glyph = step.status === "done" ? icon("check", 2.4) : step.status === "problem" ? icon("alert", 2) : step.status === "waiting" ? icon("clock", 2) : h("span", { text: String(index + 1) });
       let action = null;
       if (step.id === "tls" && step.status !== "done") {
-        action = h("button", { className: "btn btn-secondary btn-sm", type: "button", dataset: { key: "setup-check" } }, h("span", { className: "btn-label", text: "Check my setup" }));
+        action = h("button", { className: `btn ${kind} btn-sm`, type: "button", dataset: { key: "setup-check" } }, h("span", { className: "btn-label", text: "Check my setup" }));
         action.addEventListener("click", () => { $("#diagCard").scrollIntoView({ block: "start" }); runDiagnostics(); });
       } else if (step.id === "slack" && step.status !== "done") {
-        action = h("button", { className: "btn btn-secondary btn-sm", type: "button", dataset: { key: "setup-add" } }, h("span", { className: "btn-label", text: step.status === "problem" ? "How to capture again" : "Add workspace" }));
+        action = h("button", { className: `btn ${kind} btn-sm`, type: "button", dataset: { key: "setup-add" } }, h("span", { className: "btn-label", text: step.status === "problem" ? "How to capture again" : "Add workspace" }));
         action.addEventListener("click", () => openAdd());
       } else if (step.id === "hours" && step.status !== "done") {
-        action = h("button", { className: "btn btn-secondary btn-sm", type: "button", dataset: { key: "setup-hours" } }, h("span", { className: "btn-label", text: "Choose hours" }));
+        action = h("button", { className: `btn ${kind} btn-sm`, type: "button", dataset: { key: "setup-hours" } }, h("span", { className: "btn-label", text: "Choose hours" }));
         action.addEventListener("click", () => $("#scheduleCard").scrollIntoView({ block: "start" }));
       }
-      return h("li", { className: "setup-step", dataset: { status: step.status, step: step.id } },
+      const item = h("li", { className: "setup-step", dataset: isCurrent ? { status: step.status, step: step.id, current: "" } : { status: step.status, step: step.id } },
         h("span", { className: "step-icon", dataset: { status: step.status }, attrs: { "aria-hidden": "true" } }, glyph),
         h("div", { className: "step-text" },
-          h("span", { className: "step-title" }, `${index + 1}. ${step.title}`, h("span", { className: "visually-hidden", text: `: ${STEP_WORDS[step.status]}.` })),
+          h("span", { className: "step-title" }, step.title, h("span", { className: "visually-hidden", text: `: ${STEP_WORDS[step.status]}.` })),
           h("span", { className: "step-detail", text: step.detail })),
         action || h("span", { className: "step-state", dataset: { status: step.status }, text: STEP_WORDS[step.status] }));
+      if (isCurrent) item.setAttribute("aria-current", "step");
+      return item;
     }));
   }
 

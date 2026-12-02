@@ -217,12 +217,65 @@
   gap: var(--space-2);
 }
 
-/* ---------- Setup checklist ---------- */
+/* ---------- Setup checklist ----------
+   A guided flow: a progress bar, the step to do now drawn large, and steps
+   that tick themselves off as live state comes in. */
 .checklist {
-  border-color: var(--info-border);
+  margin-bottom: var(--space-8);
+}
+
+.progress {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 var(--space-5);
+  padding: 0;
+  list-style: none;
+}
+
+.progress li {
+  position: relative;
+  overflow: hidden;
+  height: 6px;
+  flex: 1;
+  border-radius: var(--radius-full);
+  background: var(--surface-3);
+}
+
+.progress li::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #a3e635, #10b981);
+  content: "";
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 500ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.progress li[data-status="done"]::after {
+  transform: scaleX(1);
+}
+
+.progress li[data-status="problem"]::after {
+  background: var(--danger);
+  transform: scaleX(1);
+}
+
+/* The step to do now shimmers so the eye finds it. */
+.progress li[data-current]:not([data-status="problem"])::after {
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, #10b981 60%, transparent), transparent);
+  transform: scaleX(1);
+  animation: shimmer 1.6s linear infinite;
+}
+
+@keyframes shimmer {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
 }
 
 .steps {
+  margin: 0;
+  padding: 0;
   list-style: none;
 }
 
@@ -230,26 +283,38 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-5);
-  border-bottom: 1px solid var(--border);
+  padding: var(--space-3) 0;
+  transition: opacity var(--duration-slow) var(--ease);
 }
 
-.step:last-child {
-  border-bottom: 0;
+/* Steps after the current one wait their turn, quietly. */
+.step[data-current] ~ .step:not([data-status="done"]) {
+  opacity: 0.6;
+}
+
+.step[data-current] {
+  margin: var(--space-2) 0;
+  padding: var(--space-4) 0;
 }
 
 .stepIcon {
+  position: relative;
   display: grid;
   width: 28px;
   height: 28px;
   flex-shrink: 0;
   place-items: center;
-  border: 1px solid var(--border-strong);
   border-radius: 50%;
-  background: var(--surface);
+  background: var(--surface-2);
   color: var(--text-muted);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
+}
+
+.step[data-current] .stepIcon {
+  width: 40px;
+  height: 40px;
+  font-size: var(--font-size-sm);
 }
 
 .stepIcon svg {
@@ -258,21 +323,50 @@
 }
 
 .stepIcon[data-status="done"] {
-  border-color: var(--success-border);
-  background: var(--success-soft);
-  color: var(--success-text);
+  background: linear-gradient(135deg, #a3e635, #10b981);
+  color: #fff;
+  animation: pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+/* The tick draws itself. */
+.stepIcon[data-status="done"] svg {
+  stroke-width: 2.6;
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  animation: draw 320ms 140ms cubic-bezier(0.23, 1, 0.32, 1) forwards;
 }
 
 .stepIcon[data-status="problem"] {
-  border-color: var(--danger-border);
   background: var(--danger-soft);
   color: var(--danger-text);
 }
 
+/* Waiting: a ring turns around the icon until Stillgreen sees it work. */
 .stepIcon[data-status="waiting"] {
-  border-color: var(--info-border);
   background: var(--info-soft);
   color: var(--info-text);
+}
+
+.stepIcon[data-status="waiting"]::after {
+  position: absolute;
+  inset: -3px;
+  border: 2px solid transparent;
+  border-top-color: var(--info);
+  border-radius: 50%;
+  content: "";
+  animation: spin 1s linear infinite;
+}
+
+@keyframes pop {
+  from { transform: scale(0.6); opacity: 0; }
+}
+
+@keyframes draw {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
 }
 
 .stepText {
@@ -290,6 +384,13 @@
   line-height: var(--line-height-base);
 }
 
+.step[data-current] .stepTitle {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-lg);
+  letter-spacing: var(--tracking-tight);
+}
+
 .step[data-status="done"] .stepTitle {
   color: var(--text-muted);
 }
@@ -300,6 +401,16 @@
   line-height: var(--line-height-sm);
 }
 
+/* Only the step to do now, and problems, explain themselves. */
+.step:not([data-current]):not([data-status="problem"]) .stepDetail {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 .stepState {
   flex-shrink: 0;
   color: var(--text-subtle);
@@ -308,6 +419,24 @@
 
 .stepState[data-status="problem"] {
   color: var(--danger-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress li::after,
+  .step {
+    transition: none;
+  }
+
+  .progress li[data-current]:not([data-status="problem"])::after,
+  .stepIcon[data-status="done"],
+  .stepIcon[data-status="waiting"]::after {
+    animation: none;
+  }
+
+  .stepIcon[data-status="done"] svg {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
 }
 
 /* ---------- Honesty note ---------- */
@@ -334,7 +463,6 @@
 
   .step {
     flex-wrap: wrap;
-    padding: var(--space-3) var(--space-4);
   }
 
   .step > a,

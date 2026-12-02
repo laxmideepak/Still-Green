@@ -1914,9 +1914,59 @@ html.has-dialog {
 }
 
 /* ---------- Setup checklist ---------- */
+/* Setup: a guided flow. A progress bar, the step to do now drawn large, and
+   steps that tick themselves off as live state comes in. Mirrors
+   SetupChecklist in components/dashboard-health. */
 .setup-card {
-  margin-top: var(--space-4);
-  border-color: var(--info-border);
+  margin: var(--space-2) 0 var(--space-10, 40px);
+}
+
+.setup-progress {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 var(--space-5);
+  padding: 0;
+  list-style: none;
+}
+
+.setup-progress li {
+  position: relative;
+  overflow: hidden;
+  height: 6px;
+  flex: 1;
+  border-radius: var(--radius-full);
+  background: var(--surface-3);
+}
+
+.setup-progress li::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #a3e635, #10b981);
+  content: "";
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 500ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.setup-progress li[data-status="done"]::after {
+  transform: scaleX(1);
+}
+
+.setup-progress li[data-status="problem"]::after {
+  background: var(--danger);
+  transform: scaleX(1);
+}
+
+.setup-progress li[data-current]:not([data-status="problem"])::after {
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, #10b981 60%, transparent), transparent);
+  transform: scaleX(1);
+  animation: shimmer 1.6s linear infinite;
+}
+
+@keyframes shimmer {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
 }
 
 .setup-steps {
@@ -1929,26 +1979,36 @@ html.has-dialog {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-5);
-  border-bottom: 1px solid var(--border);
+  padding: var(--space-3) 0;
 }
 
-.setup-step:last-child {
-  border-bottom: 0;
+.setup-step[data-current] ~ .setup-step:not([data-status="done"]) {
+  opacity: 0.6;
+}
+
+.setup-step[data-current] {
+  margin: var(--space-2) 0;
+  padding: var(--space-4) 0;
 }
 
 .step-icon {
+  position: relative;
   display: grid;
   width: 28px;
   height: 28px;
   flex-shrink: 0;
   place-items: center;
-  border: 1px solid var(--border-strong);
   border-radius: 50%;
-  background: var(--surface);
+  background: var(--surface-2);
   color: var(--text-muted);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
+}
+
+.setup-step[data-current] .step-icon {
+  width: 40px;
+  height: 40px;
+  font-size: var(--font-size-sm);
 }
 
 .step-icon svg {
@@ -1957,29 +2017,67 @@ html.has-dialog {
 }
 
 .step-icon[data-status="done"] {
-  border-color: var(--success-border);
-  background: var(--success-soft);
-  color: var(--success-text);
+  background: linear-gradient(135deg, #a3e635, #10b981);
+  color: #fff;
+  animation: pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.step-icon[data-status="done"] svg {
+  stroke-width: 2.6;
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  animation: draw 320ms 140ms cubic-bezier(0.23, 1, 0.32, 1) forwards;
 }
 
 .step-icon[data-status="problem"] {
-  border-color: var(--danger-border);
   background: var(--danger-soft);
   color: var(--danger-text);
 }
 
 .step-icon[data-status="waiting"] {
-  border-color: var(--info-border);
   background: var(--info-soft);
   color: var(--info-text);
 }
 
+.step-icon[data-status="waiting"]::after {
+  position: absolute;
+  inset: -3px;
+  border: 2px solid transparent;
+  border-top-color: var(--info);
+  border-radius: 50%;
+  content: "";
+  animation: spin 1s linear infinite;
+}
+
+@keyframes pop {
+  from { transform: scale(0.6); opacity: 0; }
+}
+
+@keyframes draw {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
 .step-text {
+  display: flex;
+  min-width: 0;
   flex: 1;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .step-title {
   font-weight: var(--font-weight-medium);
+}
+
+.setup-step[data-current] .step-title {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-lg);
+  letter-spacing: var(--tracking-tight);
 }
 
 .setup-step[data-status="done"] .step-title {
@@ -1992,10 +2090,37 @@ html.has-dialog {
   line-height: var(--line-height-sm);
 }
 
+/* Only the step to do now, and problems, explain themselves. */
+.setup-step:not([data-current]):not([data-status="problem"]) .step-detail {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 .step-state {
   flex-shrink: 0;
   color: var(--text-subtle);
   font-size: var(--font-size-xs);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .setup-progress li::after {
+    transition: none;
+  }
+
+  .setup-progress li[data-current]:not([data-status="problem"])::after,
+  .step-icon[data-status="done"],
+  .step-icon[data-status="waiting"]::after {
+    animation: none;
+  }
+
+  .step-icon[data-status="done"] svg {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
 }
 
 .step-state[data-status="problem"] {
@@ -2036,7 +2161,6 @@ html.has-dialog {
 
   .setup-step {
     flex-wrap: wrap;
-    padding: var(--space-3) var(--space-4);
   }
 
   .setup-step > .btn {
@@ -2525,7 +2649,32 @@ html.has-dialog {
   }
 }
 
+/* Slack just confirmed: the mascot jumps and a green sweep crosses the title. */
+.hero[data-celebrate] .mascot-logo {
+  animation: hooray 900ms cubic-bezier(0.34, 1.56, 0.64, 1) 2;
+}
+
+.hero[data-celebrate] .hero-title > span:first-child {
+  background: linear-gradient(90deg, var(--text) 0 35%, #a3e635 45%, #10b981 55%, var(--text) 65% 100%);
+  background-size: 300% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  animation: sweep 1.4s cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+@keyframes hooray {
+  30% { transform: translateY(-14px) rotate(-6deg) scale(1.06); }
+  60% { transform: translateY(0) rotate(3deg); }
+}
+
+@keyframes sweep {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .hero[data-celebrate] .mascot-logo,
   .hero[data-tone="green"] .mascot-logo,
   .signal,
   .log-item,
@@ -2535,5 +2684,11 @@ html.has-dialog {
 
   .ring-fill {
     transition: none;
+  }
+
+  .hero[data-celebrate] .hero-title > span:first-child {
+    animation: none;
+    color: var(--text);
+    background: none;
   }
 }

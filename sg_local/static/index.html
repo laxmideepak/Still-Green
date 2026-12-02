@@ -97,6 +97,23 @@
 
     <div class="banners" id="banners"></div>
 
+    <!-- Setup checklist: shown when nothing is set up yet or something fails. Worked out from live state. -->
+    <section class="card card-plain setup-card" id="setupCard" aria-labelledby="setupTitle" hidden>
+      <header class="card-header">
+        <div>
+          <h2 class="card-title" id="setupTitle">Finish setting up</h2>
+          <p class="card-description" id="setupSub">Each step ticks itself off when Stillgreen sees it work.</p>
+        </div>
+        <span class="badge badge-info tnum" id="setupCount"></span>
+      </header>
+      <ol class="setup-progress" id="setupProgress" aria-hidden="true"></ol>
+      <ol class="setup-steps" id="setupSteps"></ol>
+      <footer class="card-footer">
+        <span>Stuck? The setup guide walks through each step.</span>
+        <a class="btn btn-ghost btn-sm" href="https://stillgreen.vercel.app/setup" target="_blank" rel="noopener noreferrer">Setup guide</a>
+      </footer>
+    </section>
+
     <!-- Presence -->
     <section class="card card-plain hero" id="overview" data-tone="muted" aria-labelledby="overviewTitle">
       <div class="hero-main">
@@ -122,22 +139,6 @@
         <div class="stat"><dt>Next change</dt><dd id="factNext"><span class="skeleton skeleton-chip"></span></dd></div>
         <div class="stat"><dt>Last update</dt><dd id="factUpdated"><span class="skeleton skeleton-chip"></span></dd></div>
       </dl>
-    </section>
-
-    <!-- Setup checklist: shown when nothing is set up yet or something fails. Worked out from live state. -->
-    <section class="card card-plain setup-card" id="setupCard" aria-labelledby="setupTitle" hidden>
-      <header class="card-header">
-        <div>
-          <h2 class="card-title" id="setupTitle">Finish setting up</h2>
-          <p class="card-description" id="setupSub">This list follows what Stillgreen reports, so you can come back to it any time.</p>
-        </div>
-        <span class="badge badge-info tnum" id="setupCount"></span>
-      </header>
-      <ol class="setup-steps" id="setupSteps"></ol>
-      <footer class="card-footer">
-        <span>Stuck? The setup guide walks through each step.</span>
-        <a class="btn btn-ghost btn-sm" href="https://stillgreen.vercel.app/setup" target="_blank" rel="noopener noreferrer">Setup guide</a>
-      </footer>
     </section>
 
     <div class="layout">
