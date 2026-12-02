@@ -68,6 +68,37 @@
   line-height: var(--line-height-sm);
 }
 
+/* Plain: the section sits on the page. Mirrors .card-plain in ui.css. */
+.card.plain {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.plain .header {
+  padding: 0 0 var(--space-4);
+  border-bottom: 0;
+}
+
+.plain .title {
+  font-size: var(--font-size-lg);
+  line-height: var(--line-height-lg);
+  letter-spacing: var(--tracking-tight);
+}
+
+.plain .body {
+  padding: 0;
+}
+
+.plain .footer {
+  margin-top: var(--space-4);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
 @media (max-width: 640px) {
   .header {
     padding: 14px var(--space-4);
@@ -79,5 +110,11 @@
 
   .footer {
     padding: var(--space-3) var(--space-4);
+  }
+
+  .plain .header,
+  .plain .body,
+  .plain .footer {
+    padding-inline: 0;
   }
 }

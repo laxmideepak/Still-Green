@@ -123,7 +123,7 @@ export function DiagnosticsCard({ view, preview }: { view: DiagnosticsView; prev
   );
 
   return (
-    <Card aria-labelledby="diagnostics-title" id="check-setup">
+    <Card plain aria-labelledby="diagnostics-title" id="check-setup">
       <CardHeader
         titleId="diagnostics-title"
         title="Check my setup"
@@ -213,6 +213,15 @@ function StepIcon({ status, index }: { status: SetupStep["status"]; index: numbe
   return <span>{index + 1}</span>;
 }
 
+/** The step to work on now: the first problem, else the first one not done. */
+function currentStep(steps: SetupStep[]): number {
+  const problem = steps.findIndex((step) => step.status === "problem");
+  if (problem >= 0) return problem;
+  // "Not tested yet" and start-at-login are optional, so they never lead.
+  const optional = (step: SetupStep) => step.id === "startup" || (step.id === "tls" && step.status === "todo");
+  return steps.findIndex((step) => step.status !== "done" && !optional(step));
+}
+
 export function SetupChecklist({
   steps,
   onAction,
@@ -222,18 +231,28 @@ export function SetupChecklist({
   onAction: (action: "check" | "add" | "schedule") => void;
 }) {
   const done = steps.filter((step) => step.status === "done").length;
+  const current = currentStep(steps);
   return (
-    <Card aria-labelledby="setup-title" className={styles.checklist}>
+    <Card plain aria-labelledby="setup-title" className={styles.checklist}>
       <CardHeader
         titleId="setup-title"
         title="Finish setting up"
-        description={`${done} of ${steps.length} steps done. This list follows what Stillgreen reports, so you can come back to it any time.`}
+        description={
+          current >= 0
+            ? `Step ${current + 1} of ${steps.length}. Each step ticks itself off when Stillgreen sees it work.`
+            : "All done. Each step ticks itself off when Stillgreen sees it work."
+        }
         actions={
           <Badge tone={done === steps.length ? "success" : "info"} className="tnum">
             {done}/{steps.length}
           </Badge>
         }
       />
+      <ol className={styles.progress} aria-hidden="true">
+        {steps.map((step, index) => (
+          <li key={step.id} data-status={step.status} data-current={index === current || undefined} />
+        ))}
+      </ol>
       <CardBody flush>
         <ol className={styles.steps}>
           {steps.map((step, index) => {
@@ -245,20 +264,32 @@ export function SetupChecklist({
                   : step.id === "hours"
                     ? { key: "schedule" as const, label: step.status === "done" ? "Change hours" : "Choose hours" }
                     : null;
+            const isCurrent = index === current;
             return (
-              <li key={step.id} className={styles.step} data-status={step.status} data-step={step.id}>
+              <li
+                key={step.id}
+                className={styles.step}
+                data-status={step.status}
+                data-step={step.id}
+                data-current={isCurrent || undefined}
+                aria-current={isCurrent ? "step" : undefined}
+              >
                 <span className={styles.stepIcon} data-status={step.status} aria-hidden="true">
                   <StepIcon status={step.status} index={index} />
                 </span>
                 <div className={styles.stepText}>
                   <span className={styles.stepTitle}>
-                    {index + 1}. {step.title}
+                    {step.title}
                     <span className="visually-hidden">: {STEP_WORDS[step.status]}.</span>
                   </span>
                   <span className={styles.stepDetail}>{step.detail}</span>
                 </div>
                 {action && (
-                  <Button size="sm" variant={step.status === "done" ? "ghost" : "secondary"} onClick={() => onAction(action.key)}>
+                  <Button
+                    size="sm"
+                    variant={isCurrent ? "primary" : step.status === "done" ? "ghost" : "secondary"}
+                    onClick={() => onAction(action.key)}
+                  >
                     {action.label}
                   </Button>
                 )}

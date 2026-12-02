@@ -6,7 +6,7 @@
 
 import Link from "next/link";
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { Brand } from "./brand";
+import { Brand, BrandMark } from "./brand";
 import {
   AlertCircle,
   AlertTriangle,
@@ -264,7 +264,12 @@ function StatusCard({
 }) {
   const summary = presenceSummary(state, unreachable, now);
   const signals = statusSignals(state, { unreachable, now, lastOkAt });
+  const celebrate = useCelebration(signals.find((signal) => signal.id === "presence")?.tone === "pass");
   const total = state.workspaces.length;
+  const today = state.activity_today;
+  // Same rule as the Today summary: a share only after 10 minutes tracked.
+  const percent =
+    today && (today.active_seconds || 0) + (today.gap_seconds || 0) >= 600 ? today.active_percent : null;
 
   const pauseFor = () =>
     run("pause-all", () => api.pause({ duration: "1h" }), (next) => ({
@@ -288,16 +293,23 @@ function StatusCard({
     }));
 
   return (
-    <Card className={styles.status} data-tone={summary.tone} data-preview={preview || undefined} aria-labelledby="status-title">
+    <Card
+      plain
+      className={styles.status}
+      data-tone={summary.tone}
+      data-preview={preview || undefined}
+      data-celebrate={celebrate || undefined}
+      aria-labelledby="status-title"
+    >
       {preview && (
         <p className={styles.demoStrip}>
-          <Badge tone="violet">Demo</Badge>
+          <span className={styles.demoDot} aria-hidden="true" />
           <span>Sample data, not your real Slack status.</span>
         </p>
       )}
       <div className={styles.statusMain}>
-        <span className={styles.pulse} data-tone={summary.tone} aria-hidden="true">
-          <i />
+        <span className={styles.mascot} data-tone={summary.tone} aria-hidden="true">
+          <BrandMark mood={brandMood(state, unreachable, now)} className={styles.mascotMark} />
         </span>
         <div className={styles.statusText}>
           <h2 id="status-title" className={styles.statusTitle}>
@@ -310,43 +322,44 @@ function StatusCard({
             )}
           </h2>
           <p className={styles.statusDescription}>{summary.description}</p>
+          {total > 0 && (
+            <div className={styles.statusActions}>
+              {state.paused ? (
+                <Button
+                  variant="primary"
+                  size="sm"
+                  icon={<Play fill="currentColor" />}
+                  loading={busy === "resume-all"}
+                  disabled={Boolean(busy) && busy !== "resume-all"}
+                  onClick={resumeAll}
+                >
+                  Resume all
+                </Button>
+              ) : (
+                <>
+                  <Button
+                    size="sm"
+                    icon={<Pause fill="currentColor" />}
+                    loading={busy === "pause-all"}
+                    disabled={Boolean(busy) && busy !== "pause-all"}
+                    onClick={pauseFor}
+                  >
+                    Pause 1 h
+                  </Button>
+                  <Button
+                    size="sm"
+                    loading={busy === "pause-all-open"}
+                    disabled={Boolean(busy) && busy !== "pause-all-open"}
+                    onClick={pauseUntil}
+                  >
+                    Pause until I resume
+                  </Button>
+                </>
+              )}
+            </div>
+          )}
         </div>
-        {total > 0 && (
-          <div className={styles.statusActions}>
-            {state.paused ? (
-              <Button
-                variant="primary"
-                size="sm"
-                icon={<Play fill="currentColor" />}
-                loading={busy === "resume-all"}
-                disabled={Boolean(busy) && busy !== "resume-all"}
-                onClick={resumeAll}
-              >
-                Resume all
-              </Button>
-            ) : (
-              <>
-                <Button
-                  size="sm"
-                  icon={<Pause fill="currentColor" />}
-                  loading={busy === "pause-all"}
-                  disabled={Boolean(busy) && busy !== "pause-all"}
-                  onClick={pauseFor}
-                >
-                  Pause 1 h
-                </Button>
-                <Button
-                  size="sm"
-                  loading={busy === "pause-all-open"}
-                  disabled={Boolean(busy) && busy !== "pause-all-open"}
-                  onClick={pauseUntil}
-                >
-                  Pause until I resume
-                </Button>
-              </>
-            )}
-          </div>
-        )}
+        {typeof percent === "number" && <TodayRing percent={percent} />}
       </div>
       <StatusSignals signals={signals} />
       <dl className={styles.stats}>
@@ -368,6 +381,50 @@ function StatusCard({
         </div>
       </dl>
     </Card>
+  );
+}
+
+/**
+ * True for a moment when Slack first confirms the person as active while the
+ * page is open, for example right after setup. Once per page load.
+ */
+function useCelebration(confirmed: boolean): boolean {
+  const [on, setOn] = useState(false);
+  const seen = useRef({ was: confirmed, done: false });
+  useEffect(() => {
+    const memory = seen.current;
+    const fresh = confirmed && !memory.was && !memory.done;
+    memory.was = confirmed;
+    if (!fresh) return;
+    memory.done = true;
+    setOn(true);
+    const timer = window.setTimeout(() => setOn(false), 2600);
+    return () => window.clearTimeout(timer);
+  }, [confirmed]);
+  return on;
+}
+
+/** Share of today shown as active, as a ring that fills on load. */
+function TodayRing({ percent }: { percent: number }) {
+  const gradient = `ring-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const clamped = Math.max(0, Math.min(100, percent));
+  return (
+    <div className={styles.ring} style={{ "--p": clamped } as React.CSSProperties}>
+      <svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id={gradient} x1="0" y1="1" x2="1" y2="0">
+            <stop offset="0" stopColor="#a3e635" />
+            <stop offset="1" stopColor="#10b981" />
+          </linearGradient>
+        </defs>
+        <circle className={styles.ringTrack} cx="60" cy="60" r="52" />
+        <circle className={styles.ringFill} cx="60" cy="60" r="52" pathLength="100" stroke={`url(#${gradient})`} />
+      </svg>
+      <p className={styles.ringText}>
+        <strong>{Math.floor(clamped)}%</strong>
+        <span>active today</span>
+      </p>
+    </div>
   );
 }
 
@@ -458,7 +515,7 @@ function KeepOnlineCard({
   const left = active && state.stay_until ? Date.parse(state.stay_until) - now : NaN;
 
   return (
-    <Card aria-labelledby="keep-title">
+    <Card plain aria-labelledby="keep-title">
       <CardHeader
         titleId="keep-title"
         title="Keep me online"
@@ -666,7 +723,7 @@ function WorkspacesCard({
   }
 
   return (
-    <Card aria-labelledby="workspaces-title">
+    <Card plain aria-labelledby="workspaces-title">
       <div ref={headingRef} tabIndex={-1} className={styles.focusTarget}>
         <CardHeader
           titleId="workspaces-title"
@@ -850,7 +907,7 @@ function ScheduleCard({
   }
 
   return (
-    <Card aria-labelledby="schedule-title">
+    <Card plain aria-labelledby="schedule-title">
       <CardHeader
         titleId="schedule-title"
         title="Schedule"
@@ -992,7 +1049,7 @@ function NeedsYouCard({ state }: { state: DaemonState }) {
     row.focus({ preventScroll: true });
   };
   return (
-    <Card aria-labelledby="needs-title" className={styles.needsCard}>
+    <Card plain aria-labelledby="needs-title" className={styles.needsCard}>
       <CardHeader
         titleId="needs-title"
         title="Needs you"
@@ -1247,7 +1304,7 @@ function ActivityCard({ state, preview, now }: { state: DaemonState; preview?: b
       : "What Stillgreen did lately, newest first.";
 
   return (
-    <Card aria-labelledby="activity-title">
+    <Card plain aria-labelledby="activity-title">
       <CardHeader titleId="activity-title" title="Activity" description={description} />
       {state.activity_today && <TodaySummary today={state.activity_today} />}
       {entries.length === 0 ? (
@@ -1321,7 +1378,7 @@ function ConnectionCard({
   );
 
   return (
-    <Card aria-labelledby="connection-title">
+    <Card plain aria-labelledby="connection-title">
       <CardHeader
         titleId="connection-title"
         title="Connection"
@@ -1624,19 +1681,19 @@ export function DashboardView({
             </Button>
           </div>
 
-          <StatusCard {...shared} unreachable={unreachable} lastOkAt={lastOkAt} now={now} preview={preview} />
-
           {showChecklist && <SetupChecklist steps={steps} onAction={stepAction} />}
+
+          <StatusCard {...shared} unreachable={unreachable} lastOkAt={lastOkAt} now={now} preview={preview} />
 
           <div className={styles.grid}>
             <div className={styles.col}>
-              <KeepOnlineCard {...shared} now={now} />
+              <NeedsYouCard state={state} />
+              <ActivityCard state={state} preview={preview} now={now} />
               <WorkspacesCard {...shared} unreachable={unreachable} onAdd={() => setAdding(true)} />
               <ScheduleCard {...shared} />
             </div>
             <div className={styles.col}>
-              <NeedsYouCard state={state} />
-              <ActivityCard state={state} preview={preview} now={now} />
+              <KeepOnlineCard {...shared} now={now} />
               <ConnectionCard
                 state={state}
                 preview={preview}
@@ -1694,7 +1751,7 @@ export function DashboardView({
 
 function SkeletonCard({ lines = 3 }: { lines?: number }) {
   return (
-    <Card as="div" aria-hidden="true">
+    <Card plain as="div" aria-hidden="true">
       <div className={styles.skeletonHead}>
         <Skeleton width="32%" height={14} />
         <Skeleton width="58%" height={12} />
