@@ -953,7 +953,7 @@ def report_text(result: dict[str, Any] | None = None, log_lines: int = 100) -> s
         f"Operating system:  {_os_text()}",
         f"Certificates:      {_trust_text()}",
         f"Proxy settings:    {', '.join(proxy_variables()) or 'none'}",
-        f"Stillgreen folder: {config.PROJECT_ROOT}",
+        f"Stillgreen program: {config.PROGRAM_PATH}",
         f"Settings folder:   {config.CONFIG_DIR}",
         f"State folder:      {config.STATE_DIR}",
         f"Service:           {state.status_label()}",

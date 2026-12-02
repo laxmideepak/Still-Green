@@ -5,7 +5,6 @@ from __future__ import annotations
 import os
 import plistlib
 import subprocess
-import sys
 from pathlib import Path
 from typing import Any
 
@@ -46,7 +45,7 @@ def build_plist(python: str | None = None) -> dict[str, Any]:
 
     return {
         "Label": LABEL,
-        "ProgramArguments": [python or sys.executable, "-m", "sg_local.daemon"],
+        "ProgramArguments": config.self_command("sg_local.daemon", python),
         "WorkingDirectory": str(config.PROJECT_ROOT),
         "EnvironmentVariables": environment,
         "RunAtLoad": True,

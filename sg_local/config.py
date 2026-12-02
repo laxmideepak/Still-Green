@@ -15,6 +15,7 @@ import json
 import os
 import re
 import stat
+import sys
 import tempfile
 from collections.abc import Callable, Iterator
 from datetime import datetime, timedelta, timezone
@@ -22,7 +23,27 @@ from pathlib import Path
 from typing import Any
 
 APP_NAME = "slack-green-local"
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
+# True in the single-file build (packaging/build-onefile.sh, made with
+# PyInstaller). There the program is one file, not a folder of Python code.
+FROZEN = bool(getattr(sys, "frozen", False))
+# The Stillgreen program: the source folder, or the single file.
+PROGRAM_PATH = Path(sys.executable).resolve() if FROZEN else Path(__file__).resolve().parent.parent
+# The folder the program is in (for the single file, the folder it sits in).
+PROJECT_ROOT = PROGRAM_PATH.parent if FROZEN else PROGRAM_PATH
+
+
+def self_command(module: str, executable: str | None = None) -> list[str]:
+    """The command that runs one of Stillgreen's modules, such as the daemon.
+
+    From source this is ``python -m <module>``. The single-file build has no
+    ``-m``: its entry point (packaging/stillgreen_entry.py) reads the module
+    name as its first argument. Both keep the module name in the command line,
+    which is how state.py recognises a running daemon.
+    """
+    program = executable or sys.executable
+    if FROZEN:
+        return [program, module]
+    return [program, "-m", module]
 
 
 def _env_path(name: str, default: Path) -> Path:

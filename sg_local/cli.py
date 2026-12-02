@@ -991,7 +991,8 @@ def cmd_cloud(args: argparse.Namespace) -> int:
     # Start from the program folder: "-m" puts the current folder first on
     # the module search path, so never let it be some other folder.
     os.chdir(config.PROJECT_ROOT)
-    os.execve(sys.executable, [sys.executable, "-m", state.DAEMON_MARKER], env)
+    command = config.self_command(state.DAEMON_MARKER)
+    os.execve(command[0], command, env)
     return 0  # not reached
 
 
@@ -1172,7 +1173,7 @@ def cmd_uninstall(args: argparse.Namespace) -> int:
         print("      the login item that starts Stillgreen when you log in (launchd agent)")
     print()
     print("Stillgreen is stopped first if it is running.")
-    print(f"The program folder is not deleted: {config.PROJECT_ROOT}")
+    print(f"The program is not deleted: {config.PROGRAM_PATH}")
     print("The browser extension is not removed: do that in Chrome (steps below).")
     print()
 
@@ -1228,7 +1229,8 @@ def cmd_uninstall(args: argparse.Namespace) -> int:
     print("  1. Remove the browser extension: open chrome://extensions and click Remove")
     print("     on Stillgreen.")
     print("  2. " + REVOKE_TIP.replace("\n", "\n     "))
-    print(f"  3. To remove the program too, delete this folder: {config.PROJECT_ROOT}")
+    kind = "file" if config.FROZEN else "folder"
+    print(f"  3. To remove the program too, delete this {kind}: {config.PROGRAM_PATH}")
     return 1 if failed else 0
 
 

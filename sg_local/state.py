@@ -9,7 +9,6 @@ import json
 import os
 import signal
 import subprocess
-import sys
 import time
 from pathlib import Path
 from typing import Any
@@ -31,6 +30,13 @@ def build_id() -> str:
     update". Read once per process, so a running daemon keeps its own.
     """
     digest = hashlib.sha256()
+    if config.FROZEN:
+        # The single-file build: the program is that one file.
+        try:
+            digest.update(config.PROGRAM_PATH.read_bytes())
+        except OSError:
+            pass
+        return digest.hexdigest()[:16]
     package = Path(__file__).resolve().parent
     files = sorted(package.glob("*.py")) + sorted((package / "static").glob("*"))
     files.append(config.PROJECT_ROOT / "requirements.lock")
@@ -234,7 +240,7 @@ def start_daemon() -> tuple[bool, str]:
         env["PYTHONUNBUFFERED"] = "1"
         try:
             process = subprocess.Popen(
-                [sys.executable, "-m", DAEMON_MARKER],
+                config.self_command(DAEMON_MARKER),
                 cwd=str(config.PROJECT_ROOT),
                 stdin=subprocess.DEVNULL,
                 stdout=log_file,

@@ -1109,6 +1109,17 @@ def _static_file(name: str) -> str:
     return (resources.files(__package__) / "static" / name).read_text(encoding="utf-8")
 
 
+def preload_static() -> None:
+    """Read every page file into memory now.
+
+    The single-file build unpacks these files into a temporary folder, which
+    the system may clean up while Stillgreen keeps running for days.
+    """
+    for item in (resources.files(__package__) / "static").iterdir():
+        if item.is_file():
+            _static_file(item.name)
+
+
 def render_page(code: str, embed: bool) -> str:
     bootstrap = json.dumps({"code": code, "embed": embed}).replace("<", "\\u003c")
     return _static_file("index.html").replace("__BOOTSTRAP__", bootstrap)

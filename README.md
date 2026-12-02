@@ -363,6 +363,28 @@ docker run -d -p 127.0.0.1:8765:8765 -v stillgreen-data:/data stillgreen
 
 </details>
 
+## Build a single file (experimental)
+
+You can build Stillgreen as one program file that runs without Python
+installed. This is for people who want to share a ready-made file; the normal
+`./sg-local` setup above is still the main way to run Stillgreen.
+
+```bash
+./packaging/build-onefile.sh
+```
+
+This needs Python 3.9 or newer once, to build. It installs PyInstaller into
+`build/onefile-venv` (inside this folder) and makes `dist/stillgreen`
+(about 14 MB). Use it like `./sg-local`, for example
+`./dist/stillgreen web --daemon --open` or `./dist/stillgreen doctor`.
+
+Good to know:
+- The file only runs on the same kind of computer it was built on (Apple
+  Silicon Mac, Intel Mac or Linux), so build it once on each kind.
+- On a Mac, a file you download from someone else is blocked until it is
+  signed by an Apple developer account. A file you build yourself runs.
+- Some messages still say `./sg-local`; use `./dist/stillgreen` instead.
+
 ## Screenshots
 
 <table>

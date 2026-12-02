@@ -670,6 +670,8 @@ class Daemon:
 def main() -> int:
     setup_logging()
     web.LOG_TO_DAEMON = True
+    if config.FROZEN:
+        web.preload_static()
     daemon = Daemon()
     if not daemon.acquire_lock():
         return 1
