@@ -24,7 +24,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/demo.gif" alt="The Stillgreen dashboard: the user picks Keep me online for 1 hour, then pauses one workspace." width="860">
+  <img src="docs/demo.gif" alt="The Stillgreen dashboard: the user picks Keep me online for 2 hours, pauses one workspace, then opens a reconnect in the Activity card to see its steps." width="860">
 </p>
 
 ## What it does
