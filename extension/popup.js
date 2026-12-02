@@ -6,6 +6,10 @@ let captureError = false;
 const START_COMMAND = "./sg-local web --daemon --open";
 
 const daemonInput = document.getElementById("daemonUrl");
+// "Open control page" goes to the Stillgreen address typed above.
+document.getElementById("openPage").addEventListener("click", (event) => {
+  event.currentTarget.href = normalizeUrl(daemonInput.value);
+});
 const codeInput = document.getElementById("bridgeCode");
 const codeToggle = document.getElementById("toggleCode");
 const captureButton = document.getElementById("capture");

@@ -44,14 +44,11 @@ web app does, which helps Slack keep showing you as active.
 <details>
 <summary><strong>Screenshots</strong> (sample data)</summary>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dashboard-dark.png">
-  <img src="docs/screenshots/dashboard-light.png" alt="The control page: active in 2 of 3 workspaces, Keep me online until 5:00 PM, and the Activity card with today's bars and one line per reconnect." width="100%">
-</picture>
+<img src="docs/screenshots/control-page.png" alt="The control page: active in 2 of 3 workspaces, Keep me online until 5:00 PM, and the Activity card with today's bars and one line per reconnect." width="100%">
 
-| Control page on your computer | On a phone | Chrome extension |
+| Activity, one reconnect opened | On a phone | Chrome extension |
 | --- | --- | --- |
-| <img src="docs/screenshots/server-page.png" alt="The control page, with one reconnect opened to show its steps." width="420"> | <img src="docs/screenshots/mobile.png" alt="The Activity card on a phone." width="200"> | <img src="docs/screenshots/extension.png" alt="The extension after adding a workspace." width="200"> |
+| <img src="docs/screenshots/activity.png" alt="The Activity card with one reconnect opened to show its steps." width="420"> | <img src="docs/screenshots/mobile.png" alt="The control page overview on a phone." width="200"> | <img src="docs/screenshots/extension.png" alt="The extension after adding a workspace." width="200"> |
 
 </details>
 

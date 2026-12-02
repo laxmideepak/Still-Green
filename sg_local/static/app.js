@@ -646,7 +646,7 @@
 
   // The logo switch is on (laughing) while Stillgreen is keeping you green:
   // the headline says Active, or Connected and waiting for Slack to confirm
-  // (the same rule as the web dashboard). Anything else (paused, stopped,
+  // (the same rule as the extension). Anything else (paused, stopped,
   // offline, off schedule, no workspace) flips it off.
   function renderMood() {
     const p = !S.offline && S.data ? presenceSummary(S.data) : null;
@@ -1205,7 +1205,6 @@
     return until;
   }
 
-  // Same words and layout as the web dashboard's Keep me online card.
   function paintStayPicker() {
     const d = S.data;
     const active = Boolean(d && d.stay_active);
@@ -1476,7 +1475,7 @@
     if ($("#startTime").value !== draft.start) $("#startTime").value = draft.start;
     if ($("#endTime").value !== draft.end) $("#endTime").value = draft.end;
     if ($("#timezone").value !== draft.timezone) $("#timezone").value = draft.timezone;
-    // Same line as the web dashboard: "Weekdays, 9:00 AM to 5:00 PM · 40 hours a week".
+    // One line: "Weekdays, 9:00 AM to 5:00 PM · 40 hours a week".
     const hours = weeklyHours(draft);
     const hoursText = ` · ${Number.isInteger(hours) ? hours : hours.toFixed(1)} hours a week`;
     const a = minutesOf(draft.start);
@@ -2136,7 +2135,7 @@
     $("#codeRotate").addEventListener("click", async () => {
       const result = await confirmAction({
         title: "Change the access code?",
-        body: "You get a new code right away and the old one stops working. The web dashboard and the browser extension stay disconnected until you paste the new code into them.",
+        body: "You get a new code right away and the old one stops working. The browser extension stays disconnected until you paste the new code into it. Open pages ask for it again.",
         confirmLabel: "Change code",
         glyph: "refresh",
         action: () => post("/api/code/rotate", {}),
@@ -2147,7 +2146,7 @@
       S.revealCode = true;
       S.rotated = true;
       renderCode();
-      toast("New access code is active", "success", { description: "Paste it into the web dashboard and the extension.", timeout: 8000 });
+      toast("New access code is active", "success", { description: "Paste it into the browser extension.", timeout: 8000 });
       $("#codeCopy").focus();
     });
 
