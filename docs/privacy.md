@@ -12,8 +12,8 @@ own computer or (advanced) on your own cloud server.
 - Stillgreen needs your Slack web session (a token and a cookie) to work. It
   keeps them on your computer or your server, in a file only your user can
   read, and sends them only to Slack.
-- The website never sees your Slack session. It only sends the dashboard page
-  to your browser.
+- The website never sees your Slack session. It only sends its own guide
+  pages to your browser.
 - No analytics, no tracking, no ads, no selling of data.
 - You can delete everything at any time (see [Delete your data](#delete-your-data)).
 
@@ -26,10 +26,6 @@ own computer or (advanced) on your own cloud server.
 - The site is hosted by Vercel. Like any web host, Vercel may keep normal
   server logs (for example the IP address and the time of a request) under
   its own privacy policy. We don't use those logs.
-- If you connect the dashboard, your **Stillgreen address** and **access
-  code** are saved in your own browser (local storage), so you don't have to
-  type them again. They are not sent to the website. Click **Disconnect** to
-  remove them.
 
 ### The Chrome extension
 
@@ -87,8 +83,7 @@ messages and from the diagnostics report before they are written.
 
 ## Delete your data
 
-1. **Remove one workspace:** click **Remove** next to it in the dashboard or
-   the control page, or run `./sg-local remove NAME`. Its saved session is
+1. **Remove one workspace:** click **Remove** next to it on the control page, or run `./sg-local remove NAME`. Its saved session is
    deleted from your Stillgreen.
 2. **Remove everything:** in the Stillgreen folder, run `./sg-local uninstall`.
    It stops Stillgreen and deletes the settings, logs, saved sessions and
@@ -97,7 +92,6 @@ messages and from the diagnostics report before they are written.
    **Sign out of all other sessions**. A deleted file can't be used any more,
    but this makes sure no copy can be used either.
 4. **Remove the extension:** open `chrome://extensions` and click **Remove**.
-5. **Forget the dashboard:** click **Disconnect** on the dashboard.
 
 ## Slack and your workplace
 

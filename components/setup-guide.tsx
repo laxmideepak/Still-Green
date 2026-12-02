@@ -6,14 +6,12 @@ import { ArrowRight, Check, ChevronDown, Clock, Cloud, Info, Laptop, Shield, Tra
 import { Banner, Button, CodeBlock, Kbd } from "./ui";
 import { DocsNav, type DocsNavItem } from "./setup/docs-nav";
 import { AI_SETUP_PROMPT } from "@/lib/ai-setup";
-import { DEFAULT_DAEMON_URL } from "@/lib/bridge";
 import { CopyPromptButton } from "./copy-prompt";
-import { BREW_INSTALL, BREW_TAP, BREW_TRUST, CLOUD_GUIDE_URL, GITHUB_URL, ISSUES_URL } from "@/lib/site";
+import { BREW_INSTALL, BREW_TAP, BREW_TRUST, CLOUD_GUIDE_URL, GITHUB_URL, ISSUES_URL, LOCAL_URL } from "@/lib/site";
 import docs from "./setup/docs.module.css";
 import styles from "./setup-guide.module.css";
 
 const REPO_GIT = `${GITHUB_URL}.git`;
-const LOCAL_URL = DEFAULT_DAEMON_URL;
 
 const navItems: DocsNavItem[] = [
   { id: "install", label: "Install", number: "1" },
@@ -121,7 +119,7 @@ const troubles: Array<{ problem: ReactNode; fix: ReactNode }> = [
     ),
   },
   {
-    problem: "The dashboard can't reach Stillgreen",
+    problem: "The control page doesn't open",
     fix: (
       <>
         Start it with <code>./sg-local web --daemon --open</code>, then check that the Stillgreen address is{" "}
@@ -135,16 +133,6 @@ const troubles: Array<{ problem: ReactNode; fix: ReactNode }> = [
       <>
         Print it again with <code>./sg-local web --show-code</code> and paste it. After 10 wrong codes in a minute, wait
         one minute before you try again.
-      </>
-    ),
-  },
-  {
-    problem: "The dashboard says the origin is not allowed",
-    fix: (
-      <>
-        You opened the dashboard from a different web address. Use{" "}
-        <Ext href="https://stillgreen.vercel.app/dashboard">stillgreen.vercel.app/dashboard</Ext>, or start Stillgreen
-        with <code className={docs.wrap}>SG_LOCAL_WEB_ORIGIN=https://your-address ./sg-local start</code>.
       </>
     ),
   },
@@ -432,17 +420,17 @@ export function SetupGuide() {
             <Step
               id="dashboard"
               number="4"
-              title="Open the dashboard"
-              lead="Optional. The control page already has every control; the dashboard is the same, on this website."
+              title="Open your control page"
+              lead="Your status, schedule and workspaces, on your own Stillgreen."
             >
               <p>
-                Open the <Link href="/dashboard">dashboard</Link>, click <strong>Connect Stillgreen</strong>, and enter{" "}
-                <code>{LOCAL_URL}</code> and your access code. Your browser remembers both. It talks to your Stillgreen
-                directly; your Slack login never comes to this website.
+                Open <code>{LOCAL_URL}</code> on the computer where Stillgreen runs (on a server, its{" "}
+                <code>https://</code> address) and sign in with your access code. It talks only to your Stillgreen;
+                your Slack login never comes to this website.
               </p>
               <div>
-                <Button href="/dashboard" iconRight={<ArrowRight />}>
-                  Open dashboard
+                <Button href={LOCAL_URL} iconRight={<ArrowRight />}>
+                  Open control page
                 </Button>
               </div>
               <p className={docs.small}>
@@ -457,7 +445,7 @@ export function SetupGuide() {
               title="Troubleshooting"
               lead={
                 <>
-                  First, click <strong>Check my setup</strong> on the dashboard or control page, or run{" "}
+                  First, click <strong>Check my setup</strong> on the control page, or run{" "}
                   <code>./sg-local doctor</code>. It tells you what to do.
                 </>
               }
@@ -542,7 +530,7 @@ export function SetupGuide() {
                     </li>
                     <li>
                       <p>
-                        Use them in the dashboard and the extension instead of <code>{LOCAL_URL}</code>, then click{" "}
+                        Open the address for your control page, and use both in the extension instead of <code>{LOCAL_URL}</code>, then click{" "}
                         <strong>Capture from Slack</strong> as usual.
                       </p>
                     </li>
@@ -560,7 +548,7 @@ export function SetupGuide() {
                     <li>
                       <p>
                         The address changes if you stop and start the server (<code>sudo reboot</code> keeps it). Run{" "}
-                        <code>sudo sh deploy/setup-vm.sh</code> again and update the address in the dashboard and the
+                        <code>sudo sh deploy/setup-vm.sh</code> again and update the address in the
                         extension.
                       </p>
                     </li>

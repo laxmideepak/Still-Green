@@ -121,12 +121,10 @@ class AuthTests(WebTestCase):
         status, _, _ = self.request("/api/state", code="SG-WRONG-WRONG-WRONG")
         self.assertEqual(status, 401)
 
-    def test_cors_allows_dashboard_and_localhost(self) -> None:
-        status, _, headers = self.request("/api/health", origin="https://stillgreen.vercel.app")
+    def test_cors_allows_localhost(self) -> None:
+        status, _, headers = self.request("/api/health", origin="http://localhost:3010")
         self.assertEqual(status, 200)
-        self.assertEqual(
-            headers.get("Access-Control-Allow-Origin"), "https://stillgreen.vercel.app"
-        )
+        self.assertEqual(headers.get("Access-Control-Allow-Origin"), "http://localhost:3010")
         self.assertEqual(headers.get("Access-Control-Allow-Private-Network"), "true")
         self.assertNotIn("Access-Control-Allow-Credentials", headers)
 
@@ -317,7 +315,7 @@ class PageTests(unittest.TestCase):
         with mock.patch.dict(os.environ, {"SG_LOCAL_WEB_ORIGIN": "https://stillgreen.app"}):
             self.assertTrue(web.origin_allowed("https://stillgreen.app"))
             self.assertTrue(web.origin_allowed("http://localhost:3010"))
-            self.assertTrue(web.origin_allowed("https://stillgreen.vercel.app"))
+            self.assertFalse(web.origin_allowed("https://stillgreen.vercel.app"))
             self.assertFalse(web.origin_allowed("https://demo.vercel.app"))
             self.assertFalse(web.origin_allowed("https://evil.example"))
 
@@ -506,7 +504,7 @@ class SecurityTests(WebTestCase):
     def test_rotate_is_refused_from_another_origin(self) -> None:
         status, _, _ = self.request(
             "/api/code/rotate", method="POST", code=self.code, body={},
-            origin="https://stillgreen.vercel.app",
+            origin="chrome-extension://abcdefghijklmnopabcdefghijklmnop",
         )
         self.assertEqual(status, 403)
         self.assertEqual(web.load_code(create=False), self.code)

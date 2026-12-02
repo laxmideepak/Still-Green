@@ -16,11 +16,12 @@ keeps running when your laptop is closed.
 
 Stillgreen has to keep **one connection to Slack open all the time**. Vercel
 only runs short pieces of code that stop after a few minutes at most, so it can
-show the dashboard but cannot hold that connection. You need a small always-on
-server for Stillgreen. The dashboard stays on Vercel.
+not hold that connection. You need a small always-on server for Stillgreen.
+It serves its own control page.
 
-The server needs `https://`, because the dashboard is an `https://` page and
-browsers block it from talking to a plain `http://` server on the internet. The
+The server needs `https://`, because your access code and Slack login must not
+cross the internet unencrypted (the extension refuses plain `http://` to
+another machine). The
 setup script gets a free HTTPS certificate automatically.
 
 ## Which server?
@@ -57,7 +58,7 @@ connection.
      Access code:  SG-ABCD-EFGH-JKLM
    ```
 
-6. Use these two values in the dashboard (**Connect Stillgreen**) and in the extension, instead of `http://127.0.0.1:8765`. Then click **Capture from Slack** as usual.
+6. Open the address in your browser and sign in with the access code: that is your control page. Use the same two values in the extension, instead of `http://127.0.0.1:8765`. Then click **Capture from Slack** as usual.
 
 ### Your own domain
 
@@ -82,7 +83,7 @@ git pull && sudo docker compose up -d --build
 The server's IP address (and so the `sslip.io` address) changes if you stop and
 start the server. Restarting it from inside (`sudo reboot`) keeps it. If it does
 change, run `sudo sh deploy/setup-vm.sh` again and update the Stillgreen address
-in the dashboard and the extension.
+in the extension.
 
 You can also keep the address with **VPC network → IP addresses → Promote to
 static**, but check **Billing** afterwards: a static address may cost a little.
@@ -128,8 +129,8 @@ docker run -d -p 127.0.0.1:8765:8765 -v stillgreen-data:/data stillgreen
 
 ## Good to know
 
-- Your Slack login is stored on your server, in a Docker volume only the Stillgreen user can read. It is never sent to the dashboard website.
+- Your Slack login is stored on your server, in a Docker volume only the Stillgreen user can read. It is never sent to the Stillgreen website.
 - After 10 wrong access codes in a minute, the server refuses more tries from that visitor for a minute. Other visitors are not affected.
-- Schedules saved from the dashboard use your browser's timezone, so "9 to 5" means your 9 to 5 even though the server runs on UTC.
+- Schedules saved from the control page use your browser's timezone, so "9 to 5" means your 9 to 5 even though the server runs on UTC.
 - Slack may notice that your login is used from a cloud server and sign it out. The **Needs you** card then tells you to capture it again. If it keeps happening, run Stillgreen at home instead.
 - The `https://` address does not open? Check ports 80 and 443 are open (Google Cloud: **Allow HTTP/HTTPS traffic**) and run `sudo docker compose logs caddy` on the server. The first certificate can take a minute.

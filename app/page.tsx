@@ -48,7 +48,7 @@ const faqs: { q: string; a: ReactNode }[] = [
   },
   {
     q: "Can this website see my Slack login?",
-    a: "No. The dashboard runs in your browser and talks straight to Stillgreen on your computer. Your login only ever goes to Slack.",
+    a: "No. Your dashboard is Stillgreen's own control page, served by Stillgreen on your computer (or your server). Your login only ever goes to Slack.",
   },
   {
     q: "Is it OK to use at work?",

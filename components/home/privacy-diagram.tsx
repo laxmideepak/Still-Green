@@ -17,7 +17,7 @@ export function PrivacyDiagram() {
         <div className={styles.node}>
           <img src="/icons/chrome.svg" alt="" width={32} height={32} />
           <strong>Your browser</strong>
-          <span>The dashboard</span>
+          <span>Your control page</span>
         </div>
         <span className={styles.link}>
           <i />

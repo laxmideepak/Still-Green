@@ -46,8 +46,6 @@ does. Stop and explain if a step fails; do not guess or try random fixes.
 Optional, only if the user asks:
 - Start at login on macOS: `./sg-local install-launchd`
 - Type `sg-local` from any folder: `./install.sh`
-- Online dashboard: <https://stillgreen.vercel.app/dashboard>, then **Connect
-  Stillgreen** with the same address and access code.
 - Always on, in the cloud: follow `docs/cloud.md` (linked from the README
   section "Run it in the cloud (advanced)"). Do not invent your own server
   setup.

@@ -93,7 +93,7 @@ const STATUS_TONES = {
 };
 
 // The switch is on only while Stillgreen is keeping you green (the worker asks
-// the daemon, with the same rule as the control page and the dashboard).
+// the daemon, with the same rule as the control page).
 // keepingGreen: true or false when the daemon answered, undefined when it was
 // not asked, null to leave the switch as it is (while checking).
 function setStatus(kind, text, keepingGreen) {
@@ -452,7 +452,7 @@ captureButton.addEventListener("click", async () => {
         fill(
           hint,
           daemonRunning
-            ? [`${lead} Stillgreen now follows your schedule. The dashboard shows when Slack confirms your status.`]
+            ? [`${lead} Stillgreen now follows your schedule. The control page shows when Slack confirms your status.`]
             : [`${lead} Run `, { code: "./sg-local start" }, " to start it."],
         );
       }

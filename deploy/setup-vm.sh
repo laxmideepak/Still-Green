@@ -68,8 +68,8 @@ Stillgreen is running.
   Address:      https://$DOMAIN
   Access code:  $CODE
 
-Use these two values in the dashboard (https://stillgreen.vercel.app/dashboard,
-"Connect Stillgreen") and in the browser extension. The HTTPS certificate can take
+Open the address to use your control page, and use these two values in the
+browser extension. The HTTPS certificate can take
 a minute to appear the first time.
 
 Useful commands (run in $REPO_DIR):

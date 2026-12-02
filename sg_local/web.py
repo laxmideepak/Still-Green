@@ -1,13 +1,12 @@
 """Local control surface for the presence daemon.
 
 The server binds to loopback by default and serves two things: a small control
-page (``sg_local/static``) and a JSON API used by that page, the hosted
-dashboard and the capture extension.
+page (``sg_local/static``) and a JSON API used by that page and the capture
+extension.
 
 Security model:
 
-* Only Slack is contacted for token verification; the control surface never
-  sends credentials to the hosted dashboard.
+* Only Slack is contacted for token verification.
 * The access code is stored in ``bridge.json`` with mode 0600, or supplied with
   ``SG_LOCAL_BRIDGE_CODE``. It is required by state and mutation endpoints.
 * Token values are never returned by the API, written to logs, or included in
@@ -49,7 +48,6 @@ DEFAULT_PORT = 8765
 MAX_BODY = 64 * 1024
 REQUEST_TIMEOUT = 15
 CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
-DASHBOARD_ORIGINS = ("https://stillgreen.vercel.app",)
 LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 WILDCARD_HOSTS = frozenset({"0.0.0.0", "::"})
 LOG_RE = re.compile(
@@ -70,7 +68,7 @@ def generate_code() -> str:
 def normalize_code(value: str) -> str:
     """Canonical form for comparing codes: dashes unified, no spaces, upper case.
 
-    The dashboard and extension apply the same rules before sending a code.
+    The control page and extension apply the same rules before sending a code.
     """
     return re.sub(r"\s+", "", value.translate(_DASHES)).upper()
 
@@ -148,7 +146,7 @@ def origin_allowed(origin: str | None) -> bool:
     if not origin:
         return True  # same-origin fetch or a non-browser client
     origin = origin.rstrip("/").lower()
-    if origin in DASHBOARD_ORIGINS or origin in _env_list("SG_LOCAL_WEB_ORIGIN"):
+    if origin in _env_list("SG_LOCAL_WEB_ORIGIN"):
         return True
     parsed = urlparse(origin)
     if parsed.scheme in {"http", "https"} and (parsed.hostname or "") in LOOPBACK_HOSTS:
@@ -401,7 +399,7 @@ def _plural(count: str, one: str, many: str) -> str:
 
 
 # The daemon's log lines in plain words, for the activity feeds on the control
-# page and the web dashboard. Times, pids and ISO stamps are left out: each
+# page. Times, pids and ISO stamps are left out: each
 # entry carries its own "at" timestamp, which the browser formats. Lines that
 # match nothing are shown as written.
 _SUMMARIES: list[tuple[re.Pattern[str], Any]] = [
@@ -893,7 +891,7 @@ class Handler(BaseHTTPRequestHandler):
         # on POST and DELETE. That is always allowed: the Host check has
         # already confirmed this is our own name.
         if not self._same_origin() and not origin_allowed(self.headers.get("Origin")):
-            # Readable by that origin so the dashboard can explain the fix;
+            # Readable by that origin so the caller can explain the fix;
             # the response carries no data.
             self._error(
                 HTTPStatus.FORBIDDEN,

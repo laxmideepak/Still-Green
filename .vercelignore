@@ -1,4 +1,4 @@
-# The Vercel deployment is the dashboard only.
+# The Vercel deployment is the website only.
 # The presence daemon, its tests, and its deployment files never ship here.
 sg_local/
 tests/

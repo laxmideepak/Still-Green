@@ -17,7 +17,6 @@
 
 <p align="center">
   <a href="https://stillgreen.vercel.app"><strong>Website</strong></a> ·
-  <a href="https://stillgreen.vercel.app/dashboard"><strong>Dashboard</strong></a> ·
   <a href="#quick-start-5-minutes"><strong>Quick start</strong></a> ·
   <a href="#troubleshooting"><strong>Troubleshooting</strong></a> ·
   <a href="#privacy-and-security"><strong>Privacy</strong></a>
@@ -47,7 +46,7 @@ web app does, which helps Slack keep showing you as active.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dashboard-dark.png">
-  <img src="docs/screenshots/dashboard-light.png" alt="The dashboard: active in 2 of 3 workspaces, Keep me online until 5:00 PM, and the Activity card with today's bars and one line per reconnect." width="100%">
+  <img src="docs/screenshots/dashboard-light.png" alt="The control page: active in 2 of 3 workspaces, Keep me online until 5:00 PM, and the Activity card with today's bars and one line per reconnect." width="100%">
 </picture>
 
 | Control page on your computer | On a phone | Chrome extension |
@@ -116,10 +115,6 @@ Treat both like a password. More in [extension/README.md](extension/README.md).
 
 </details>
 
-**3. (Optional) Use the online dashboard**
-
-Open <https://stillgreen.vercel.app/dashboard>, click **Connect Stillgreen**, and enter `http://127.0.0.1:8765` and your access code. It has the same controls as the control page.
-
 > [!NOTE]
 > Stillgreen stops when your computer sleeps or shuts down. To start it at every login on macOS, run `./sg-local install-launchd`. To keep it running with the laptop closed, see [Run it in the cloud](#run-it-in-the-cloud-advanced).
 
@@ -152,9 +147,9 @@ Rules:
 
 ## Everyday use
 
-Everything works from the dashboard, the control page, or the terminal. Run `./sg-local --help` for all commands.
+Everything works from the control page or the terminal. Run `./sg-local --help` for all commands.
 
-| I want to… | Dashboard / control page | Terminal |
+| I want to… | Control page | Terminal |
 | --- | --- | --- |
 | See if it is working | The status at the top | `./sg-local status` |
 | Only run during work hours | **Schedule** → **Scheduled** → **Save schedule** | `./sg-local schedule set --days mon-fri --start 09:00 --end 17:00` |
@@ -172,7 +167,7 @@ Everything works from the dashboard, the control page, or the terminal. Run `./s
 
 ## Troubleshooting
 
-Click **Check my setup** on the dashboard or control page, or run `./sg-local doctor --check-tokens`. Each line says what is wrong and what to do. Asking for help? Attach `./sg-local doctor --report stillgreen-report.txt` (it leaves out tokens, cookies and your access code).
+Click **Check my setup** on the control page, or run `./sg-local doctor --check-tokens`. Each line says what is wrong and what to do. Asking for help? Attach `./sg-local doctor --report stillgreen-report.txt` (it leaves out tokens, cookies and your access code).
 
 | What you see | What to do |
 | --- | --- |
@@ -182,8 +177,7 @@ Click **Check my setup** on the dashboard or control page, or run `./sg-local do
 | **An update is waiting** | Run `./sg-local restart`. |
 | **Connected · waiting for Slack to confirm** for more than a few minutes | Slack may not be counting the connection. Slack decides your final status. |
 | **Security certificate not trusted** | Your company network may use its own certificate. Use Python 3.10 or newer (it trusts your computer's certificates), then delete the `.venv` folder and run `./sg-local` again. Or ask IT to install the company certificate, or point `SSL_CERT_FILE` at it. Never turn off security checks. |
-| Dashboard **could not reach** Stillgreen | Run `./sg-local start` and check the address is `http://127.0.0.1:8765`. |
-| Dashboard says the **origin is not allowed** | Use <https://stillgreen.vercel.app/dashboard>. |
+| The control page **does not open** | Run `./sg-local start` and open `http://127.0.0.1:8765`. |
 | **Access code not accepted** | Copy it again with `./sg-local web --show-code`. After 10 wrong tries, wait a minute. |
 | **Away (set by you)** | You set yourself away in Slack. Stillgreen leaves it alone. |
 | Extension says **No Slack token found** | Reload app.slack.com while signed in, then try again. |
@@ -207,7 +201,7 @@ Stillgreen can run on an always-on server (Google Cloud's free e2-micro, Oracle 
 ## Privacy and security
 
 - **Your login stays with you.** It is saved in `~/.config/slack-green-local/` in a file only your user can read, sent only to Slack, and never written to logs.
-- **The website never sees it.** The dashboard page talks from your browser straight to your own Stillgreen.
+- **The website never sees it.** It only serves guide pages. The control page is served by your own Stillgreen.
 - **You agree first.** The extension shows what it reads and captures nothing until you say OK. It sends your login only to the Stillgreen address you set.
 - **Access code.** Only someone with your access code can see your status or change settings. On your computer, the control page is reachable only from that computer.
 - **Always a checked connection to Slack.** There is no option to turn off certificate checks.
@@ -222,11 +216,11 @@ The Slack token and `d` cookie let anyone who has them act as you in Slack, so p
 .venv/bin/python -m pip install pytest
 .venv/bin/python -m pytest -q                 # Python tests, against a fake Slack
 npm install
-npm run dev                                   # the dashboard website
+npm run dev                                   # the website
 npm run test:unit && npm run test:e2e         # JavaScript and browser tests
 ```
 
-`sg_local/` is the program, the command line and the control page (Python). `app/`, `components/` and `lib/` are the dashboard (Next.js). `extension/` is the Chrome extension. `deploy/` has the cloud setup. See [AGENTS.md](AGENTS.md) and [docs/design-system.md](docs/design-system.md).
+`sg_local/` is the program, the command line and the control page (Python). `app/`, `components/` and `lib/` are the website (Next.js). `extension/` is the Chrome extension. `deploy/` has the cloud setup. See [AGENTS.md](AGENTS.md) and [docs/design-system.md](docs/design-system.md).
 
 Bug reports, ideas and pull requests are welcome: [open an issue](https://github.com/laxmideepak/Still-Green/issues). Please never paste tokens, cookies or access codes.
 

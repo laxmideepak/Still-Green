@@ -1729,8 +1729,7 @@ html.has-dialog {
 }
 
 /* ---------- Responsive ---------- */
-/* ---------- Status signals (presence card) ----------
-   Same look as components/dashboard-health.module.css. */
+/* ---------- Status signals (presence card) ---------- */
 .signals {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1941,8 +1940,7 @@ html.has-dialog {
 
 /* ---------- Setup checklist ---------- */
 /* Setup: a guided flow. A progress bar, the step to do now drawn large, and
-   steps that tick themselves off as live state comes in. Mirrors
-   SetupChecklist in components/dashboard-health. */
+   steps that tick themselves off as live state comes in. */
 .setup-card {
   margin: var(--space-2) 0 var(--space-10, 40px);
 }

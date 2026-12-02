@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import { ToastProvider } from "@/components/ui/toast";
 import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
@@ -59,7 +58,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <a className="skip-link" href="#main">
           Skip to content
         </a>
-        <ToastProvider>{children}</ToastProvider>
+        {children}
       </body>
     </html>
   );

@@ -1,6 +1,8 @@
 /** Shared links and names for the website. Safe in server and client code. */
 /** Where the website lives. Used for share previews, robots.txt and the sitemap. */
 export const SITE_URL = "https://stillgreen.vercel.app";
+/** Where Stillgreen serves its control page on your own computer. */
+export const LOCAL_URL = "http://127.0.0.1:8765";
 export const GITHUB_URL = "https://github.com/laxmideepak/Still-Green";
 export const README_URL = `${GITHUB_URL}#readme`;
 export const ISSUES_URL = `${GITHUB_URL}/issues`;

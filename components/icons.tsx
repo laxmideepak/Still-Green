@@ -27,15 +27,6 @@ function Icon({ children, ...props }: IconProps) {
   );
 }
 
-export function ArrowUpRight(props: IconProps) {
-  return (
-    <Icon {...props}>
-      <path d="M7 17 17 7" />
-      <path d="M7 7h10v10" />
-    </Icon>
-  );
-}
-
 export function ArrowRight(props: IconProps) {
   return (
     <Icon {...props}>
@@ -80,36 +71,11 @@ export function Shield(props: IconProps) {
   );
 }
 
-export function Pause(props: IconProps) {
-  return (
-    <Icon {...props}>
-      <rect x="6" y="4" width="4" height="16" rx="1" />
-      <rect x="14" y="4" width="4" height="16" rx="1" />
-    </Icon>
-  );
-}
-
-export function Play(props: IconProps) {
-  return (
-    <Icon {...props}>
-      <path d="M8 5.5 19 12 8 18.5v-13Z" />
-    </Icon>
-  );
-}
-
 export function Copy(props: IconProps) {
   return (
     <Icon {...props}>
       <rect x="9" y="9" width="11" height="11" rx="2" />
       <path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" />
-    </Icon>
-  );
-}
-
-export function Signal(props: IconProps) {
-  return (
-    <Icon {...props}>
-      <path d="M4 18v-3M9.3 18v-6M14.7 18V8M20 18V5" />
     </Icon>
   );
 }
@@ -143,14 +109,6 @@ export function X(props: IconProps) {
   return (
     <Icon {...props}>
       <path d="M6 6l12 12M18 6 6 18" />
-    </Icon>
-  );
-}
-
-export function Plus(props: IconProps) {
-  return (
-    <Icon {...props}>
-      <path d="M12 5v14M5 12h14" />
     </Icon>
   );
 }
@@ -219,44 +177,6 @@ export function CheckCircle(props: IconProps) {
     <Icon {...props}>
       <circle cx="12" cy="12" r="9" />
       <path d="m8.5 12.2 2.4 2.4 4.6-5" />
-    </Icon>
-  );
-}
-
-export function Refresh(props: IconProps) {
-  return (
-    <Icon {...props}>
-      <path d="M20 11a8 8 0 0 0-14.5-4.5L4 8" />
-      <path d="M4 4v4h4" />
-      <path d="M4 13a8 8 0 0 0 14.5 4.5L20 16" />
-      <path d="M20 20v-4h-4" />
-    </Icon>
-  );
-}
-
-export function Eye(props: IconProps) {
-  return (
-    <Icon {...props}>
-      <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" />
-      <circle cx="12" cy="12" r="3" />
-    </Icon>
-  );
-}
-
-export function EyeOff(props: IconProps) {
-  return (
-    <Icon {...props}>
-      <path d="M3 3l18 18" />
-      <path d="M10.6 5.6A10 10 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.7 3.4M6.6 6.6C4 8.3 2.5 12 2.5 12S6 18.5 12 18.5a9 9 0 0 0 4.4-1.1" />
-      <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
-    </Icon>
-  );
-}
-
-export function Puzzle(props: IconProps) {
-  return (
-    <Icon {...props}>
-      <path d="M9 4.5a2 2 0 1 1 4 0V6h3a1 1 0 0 1 1 1v3h1.5a2 2 0 1 1 0 4H17v4a1 1 0 0 1-1 1h-3.5v-1.5a2 2 0 1 0-4 0V19H5a1 1 0 0 1-1-1v-3.5h1.5a2 2 0 1 0 0-4H4V7a1 1 0 0 1 1-1h4V4.5Z" />
     </Icon>
   );
 }

@@ -3,8 +3,8 @@
 #   docker build -t stillgreen .
 #   docker run -d -p 127.0.0.1:8765:8765 -v stillgreen-data:/data stillgreen
 #
-# Put HTTPS in front of port 8765 (see docker-compose.yml): the dashboard is an
-# https:// page and browsers block it from calling a plain http:// server.
+# Put HTTPS in front of port 8765 (see docker-compose.yml): the extension refuses
+# to send your Slack login over plain http:// to another machine.
 FROM python:3.12-slim
 
 ENV PYTHONUNBUFFERED=1 \

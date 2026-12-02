@@ -1,6 +1,6 @@
 # Stillgreen design system
 
-One look for the website, the web dashboard, the daemon's control page and the
+One look for the website, the daemon's control page and the
 Chrome extension. Light ("A: Clean light") is the default; dark ("B: Dark pro")
 turns on by itself when the computer is in dark mode. Same layout, same
 components, two sets of colors.
@@ -63,7 +63,7 @@ Never hard-code a color in a component. Use a token, so both themes work.
 | Token | Light | Dark | Use |
 | --- | --- | --- | --- |
 | `--bg` | `#ffffff` | `#0a0a0b` | Page background |
-| `--bg-subtle` | `#fafafa` | `#0a0a0b` | App canvas behind cards (dashboard) |
+| `--bg-subtle` | `#fafafa` | `#0a0a0b` | App canvas behind cards (control page) |
 | `--surface` | `#ffffff` | `#111214` | Cards, dialogs, toasts |
 | `--surface-2` | `#fafafa` | `#17181b` | Card footers, code blocks, insets |
 | `--surface-3` | `#f4f4f5` | `#1d1e22` | Segmented track, deeper insets |
@@ -157,7 +157,7 @@ Tracking tightens as size grows: `--tracking-normal` (-0.006em, UI),
 Import from the barrel:
 
 ```tsx
-import { Button, Card, CardHeader, CardBody, Badge, Field, Input } from "@/components/ui";
+import { Button, Badge, Banner } from "@/components/ui";
 ```
 
 ### Button
@@ -206,161 +206,11 @@ Tones: `success` (active, online), `warning` (paused), `danger` (needs you),
 
 Status needs words, not only a color: always keep the label.
 
-### Card
 
-```tsx
-<Card>
-  <CardHeader
-    title="Keep me online"
-    description="Stay green past your schedule, just for now."
-    actions={<Badge tone="success" dot>Active</Badge>}
-  />
-  <CardBody>…</CardBody>
-  <CardFooter>
-    <span>You'll stay active until 3:46 PM.</span>
-    <Button variant="primary" size="sm">Keep on</Button>
-  </CardFooter>
-</Card>
-```
 
-`Card` renders a `<section>` (pass `as="div"` for plain boxes). `CardHeader`
-uses an `h2`; change it with `titleAs`. `CardBody flush` removes padding for
-lists whose rows bring their own. A `CardFooter` sticks to the bottom of a
-stretched card.
 
-### Field, Input, TimeInput
 
-`Field` wires the label, hint and error to the control (`id`,
-`aria-describedby`, `aria-invalid`). The error replaces the hint and is
-announced.
 
-```tsx
-<Field label="Daemon URL" hint="Shown in your terminal when the daemon starts.">
-  <Input mono value={url} onChange={(e) => setUrl(e.target.value)} />
-</Field>
-
-<Field label="Access code" error={codeError}>
-  <Input mono autoComplete="off" spellCheck={false} />
-</Field>
-
-<Field label="Until">
-  <TimeInput value={until} onChange={(e) => setUntil(e.target.value)} />
-</Field>
-```
-
-- `Input`: `size="sm"` for 32px, `mono` for URLs, codes and hosts, `icon` for a
-  leading icon.
-- `TimeInput` is `<input type="time">` (value `"HH:MM"`, 24-hour) with a clock
-  icon that opens the browser's picker.
-- `optional` on `Field` adds a quiet "Optional". Mark optional fields, not
-  required ones.
-
-### SegmentedControl
-
-Pick one of two to four modes. A `role="group"` of toggle buttons
-(`aria-pressed`).
-
-```tsx
-<SegmentedControl
-  label="Schedule mode"
-  value={mode}
-  onChange={setMode}
-  options={[
-    { value: "always", label: "Always on" },
-    { value: "scheduled", label: "Scheduled" },
-  ]}
-/>
-```
-
-### Chip and ChipGroup
-
-Toggle chips for quick picks. Single choice by default; `multiple` for sets.
-
-```tsx
-<ChipGroup
-  label="Keep me online for"
-  value={minutes}
-  onChange={setMinutes}
-  options={[
-    { value: "30", label: "30 min" },
-    { value: "60", label: "1 h" },
-    { value: "120", label: "2 h" },
-    { value: "180", label: "3 h" },
-  ]}
-/>
-
-<ChipGroup multiple label="Active days" value={days} onChange={setDays} options={weekdays} />
-```
-
-Use a single `<Chip pressed={…}>` when you need custom behavior.
-
-### Dialog and ConfirmDialog
-
-Built on the native `<dialog>` with `showModal()`: the page behind is inert,
-Tab stays inside, Escape and a backdrop click call `onClose`, and focus returns
-to where it was. Put `data-autofocus` on the control that should get focus
-first (by default the first control does).
-
-```tsx
-<Dialog
-  open={adding}
-  onClose={() => setAdding(false)}
-  title="Add a Slack workspace"
-  description="Paste the two values from the extension."
-  actions={
-    <>
-      <Button onClick={() => setAdding(false)}>Cancel</Button>
-      <Button variant="primary" loading={saving}>Verify & add</Button>
-    </>
-  }
->
-  <Field label="xoxc token"><Input mono /></Field>
-</Dialog>
-
-<ConfirmDialog
-  open={removing}
-  destructive
-  title="Remove Acme Corp?"
-  description="Stillgreen will stop keeping you green there and delete its saved Slack login. You can add it again any time."
-  confirmLabel="Remove workspace"
-  loading={busy}
-  onConfirm={remove}
-  onCancel={() => setRemoving(false)}
-/>
-```
-
-`ConfirmDialog` focuses Cancel first, so Enter never deletes by accident.
-
-One anatomy for every dialog, on the website, the control page and the
-extension:
-
-- A round tinted icon left of the title (red for destructive actions).
-- Title, then a one- or two-sentence description.
-- Optional content (fields, steps).
-- Footer buttons, right-aligned, no divider above them. The safe choice comes
-  first, the main action last. Under 480px they stack full width with the main
-  action on top.
-- No close (X) button. Cancel or Close in the footer, Escape and a backdrop
-  click close it.
-- When the control that opened it is gone (a removed row), pass `returnFocus`
-  so focus lands somewhere sensible instead of the page body.
-
-### Toast
-
-`ToastProvider` is already in `app/layout.tsx`. Toasts appear bottom-right
-(bottom-center on phones), in an `aria-live="polite"` region; danger toasts use
-`role="alert"`. They close after 5 seconds, pause while hovered or focused,
-and keep at most three.
-
-```tsx
-const { toast } = useToast();
-toast({ tone: "success", title: "Staying online", description: "Until 3:46 PM today" });
-toast({ title: "Acme Corp paused", action: { label: "Undo", onClick: resume } });
-toast({ tone: "danger", title: "Couldn't reach your daemon", duration: 0 });
-```
-
-Use a toast to confirm something the person just did. Use a `Banner` for a
-problem that stays until fixed.
 
 ### Banner
 
@@ -374,27 +224,7 @@ problem that stays until fixed.
 
 Tones: `neutral`, `info`, `success`, `warning`, `danger`.
 
-### EmptyState
 
-```tsx
-<EmptyState
-  icon={<Puzzle />}
-  title="No workspaces yet"
-  description="Open Slack in Chrome and click Capture from Slack in the extension."
-  actions={<Button variant="primary">Add workspace</Button>}
-/>
-```
-
-### Skeleton
-
-```tsx
-<div aria-busy="true">
-  <Skeleton width="60%" height={16} />
-  <Skeleton width="90%" />
-</div>
-```
-
-Use for the first load only. Keep old data on screen during refreshes.
 
 ### Kbd and CodeBlock
 
@@ -409,30 +239,14 @@ sideways instead of wrapping.
 
 ### Brand, header and footer
 
-- `<Brand />` is the mark plus "Stillgreen", linking home. `compact` shows the
-  mark only; `href={null}` renders it without a link. `<BrandMark />` is the
-  mark alone. The mark stays dark in both themes.
+- `<Brand />` is the mark plus "Stillgreen", linking home. `<BrandMark />` is
+  the mark alone (`mood="off"` shows the sad face). The mark stays dark in both themes.
 - `<SiteHeader />`: logo; How it works (`/#how`), Setup (`/setup`), Commands
   (`/start`); GitHub icon; primary "Open dashboard". Under 768px it collapses
   into a menu button (Escape closes it). The home page must keep a section with
   `id="how"`.
 - `<SiteFooter />`: product and project links, and the "not made by Slack" note.
 
-### Health views (dashboard only)
-
-`components/dashboard-health.tsx` holds the three status signals
-(`StatusSignals`: "Stillgreen running", "Slack login valid", "Presence
-confirmed"), the "Check my setup" card, the setup checklist and the short
-honesty note. The control page has the same views in `sg_local/static/app.js`
-(`.signals`, `.checks`, `.setup-steps`, `.honesty` in `app.css`). Rules:
-
-- Say "Active" (and use green) only when Slack's own status check confirmed it
-  recently (`presenceConfirmed` in `lib/dashboard.ts`). A live connection alone
-  is "Connected · waiting for Slack to confirm" (info tone).
-- Show a problem as title, message and "What to do:" (`ProblemText`), from the
-  daemon's `last_error_info` or `errorInfo()` in `lib/bridge.ts`. Never show raw
-  exception text or token values.
-- Sample data is always marked "Demo" (violet, dashed status card).
 
 ## Plain-CSS classes (`ui.css`)
 
@@ -514,10 +328,10 @@ Do:
 - Pair every color with words or an icon. Status is never color alone.
 - Use JetBrains Mono for codes, URLs, hosts, commands and times.
 - Show clock times in the browser's own format (`Intl.DateTimeFormat` with
-  `hour: "numeric", minute: "2-digit"`, as `clock()` in `lib/dashboard.ts` and
-  `clockFmt` in `sg_local/static/app.js`), so they match the native time
+  `hour: "numeric", minute: "2-digit"`, as `clockFmt` in
+  `sg_local/static/app.js`), so they match the native time
   inputs next to them. Never hard-code a 24-hour or 12-hour cycle.
-- Use the same words on the web dashboard and the control page for the same
+- Use the same words on the control page and the extension for the same
   control: "Pause 1 h", "Pause until I resume", "Resume all", "Keep on for
   1 h", the stats "Online now / Mode / Next change / Last update".
 - Say "Stillgreen", "your Stillgreen address", "access code" and "Slack login"

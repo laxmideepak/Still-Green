@@ -307,8 +307,8 @@ def now_plus(duration: str) -> datetime:
 def parse_until(value: str) -> datetime:
     """A future moment, given as an ISO time with offset or as HH:MM today.
 
-    HH:MM uses this machine's clock, so callers in another timezone (the
-    dashboard talking to a cloud server) should send a full ISO time.
+    HH:MM uses this machine's clock, so callers in another timezone (a
+    browser talking to a cloud server) should send a full ISO time.
     """
     text = (value or "").strip()
     clock = re.fullmatch(r"([01]?\d|2[0-3]):([0-5]\d)", text)

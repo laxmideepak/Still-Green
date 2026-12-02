@@ -8,7 +8,7 @@ entry a person can act on::
      "message": "Stillgreen could not look up Slack's address. ...",
      "action": "Check that you are online ..."}
 
-The daemon, the command line, the control page and the dashboard all show
+The daemon, the command line and the control page all show
 these same words. The text never contains tokens, cookies or access codes:
 it comes from the fixed catalogue below, not from the exception.
 
@@ -219,10 +219,11 @@ CATALOGUE: dict[str, dict[str, str]] = {
     },
     "origin_not_allowed": {
         "title": "This website is not allowed",
-        "message": "Stillgreen only answers its own pages, the Stillgreen dashboard and the extension.",
+        "message": "Stillgreen only answers its own control page and the extension.",
         "action": (
-            "Open the dashboard at https://stillgreen.vercel.app. To allow another "
-            "website, add it to SG_LOCAL_WEB_ORIGIN where Stillgreen runs."
+            "Open Stillgreen's own control page (http://127.0.0.1:8765, or your "
+            "server's address). To allow another website, add it to "
+            "SG_LOCAL_WEB_ORIGIN where Stillgreen runs."
         ),
     },
     "host_not_allowed": {

@@ -14,7 +14,8 @@ from sg_local.slack import SlackAPIError
 from test_web import WebTestCase
 
 ENTRY_KEYS = {"code", "title", "message", "action"}
-DASHBOARD = "https://stillgreen.vercel.app"
+# A cross-origin caller the daemon allows: the capture extension.
+DASHBOARD = "chrome-extension://abcdefghijklmnopabcdefghijklmnop"
 
 
 def iso(moment: datetime) -> str:

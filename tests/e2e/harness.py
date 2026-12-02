@@ -1,7 +1,7 @@
 """Start fake Slack, the control server and the daemon for end-to-end tests.
 
 Used by ``tests/test_e2e.py`` and, through ``python tests/e2e/harness.py``, by
-the browser test in ``tests/e2e/dashboard.e2e.mjs``. Everything runs on
+the browser tests in ``tests/e2e/*.e2e.mjs``. Everything runs on
 loopback in a temporary folder.
 """
 

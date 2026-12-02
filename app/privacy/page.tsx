@@ -56,7 +56,7 @@ export default function PrivacyPage() {
                   Stillgreen needs your Slack web session (a token and a cookie) to work. It keeps them on your computer
                   or your server, in a file only your user can read, and sends them only to Slack.
                 </li>
-                <li>This website never sees your Slack session. It only sends the dashboard page to your browser.</li>
+                <li>This website never sees your Slack session. It only sends its own guide pages to your browser.</li>
                 <li>No analytics, no tracking, no ads, and no selling of data.</li>
                 <li>
                   You can delete everything at any time. See <a href="#delete">Delete your data</a>.
@@ -71,11 +71,6 @@ export default function PrivacyPage() {
                 <li>
                   The site is hosted by Vercel. Like any web host, Vercel may keep normal server logs (for example the
                   IP address and time of a request) under its own privacy policy. We don&apos;t use those logs.
-                </li>
-                <li>
-                  If you connect the dashboard, your <strong>Stillgreen address</strong> and <strong>access code</strong>{" "}
-                  are saved in your own browser, so you don&apos;t have to type them again. They are not sent to this
-                  website. Click <strong>Disconnect</strong> to remove them.
                 </li>
               </ul>
 
@@ -180,8 +175,7 @@ export default function PrivacyPage() {
               <ol className={docs.list}>
                 <li>
                   <p>
-                    <strong>Remove one workspace:</strong> click <strong>Remove</strong> next to it on the dashboard or
-                    the control page, or run <code>./sg-local remove NAME</code>.
+                    <strong>Remove one workspace:</strong> click <strong>Remove</strong> next to it on the control page, or run <code>./sg-local remove NAME</code>.
                   </p>
                 </li>
                 <li>
@@ -201,12 +195,6 @@ export default function PrivacyPage() {
                   <p>
                     <strong>Remove the extension:</strong> open <code>chrome://extensions</code> and click{" "}
                     <strong>Remove</strong>.
-                  </p>
-                </li>
-                <li>
-                  <p>
-                    <strong>Forget the dashboard:</strong> click <strong>Disconnect</strong> on the{" "}
-                    <Link href="/dashboard">dashboard</Link>.
                   </p>
                 </li>
               </ol>

@@ -18,19 +18,18 @@ remain. Plain words first; file names point to the code. See also the
 ```
  Your browser                          Your computer or your server        Slack
  ┌────────────────────────┐   access   ┌──────────────────────────┐  token  ┌──────────┐
- │ Dashboard page         │ ── code ─▶ │ Stillgreen (sg_local)     │ ─ and ─▶│ slack.com│
- │ (from the website)     │            │  - control page + API     │  cookie │          │
+ │ Control page           │ ── code ─▶ │ Stillgreen (sg_local)     │ ─ and ─▶│ slack.com│
+ │ (from your Stillgreen) │            │  - control page + API     │  cookie │          │
  │ Chrome extension       │ ─ tokens ▶ │  - daemon (Slack session) │  (TLS)  │          │
  └────────────────────────┘ + code     │  - config.json (0600)     │         └──────────┘
-          ▲                            └──────────────────────────┘
-          │ only the page (HTML/JS)
- ┌────────────────────────┐
- │ stillgreen.vercel.app  │  never receives tokens or the access code
- └────────────────────────┘
+                                       └──────────────────────────┘
+
+ The website (stillgreen.vercel.app) only serves guide pages. It never talks
+ to your Stillgreen and never receives tokens or the access code.
 ```
 
-1. **Browser ↔ website.** The website only serves static files. The dashboard
-   runs in the browser and talks straight to your Stillgreen.
+1. **Browser ↔ Stillgreen.** The control page is served by your own
+   Stillgreen and talks only to it.
 2. **Extension ↔ Slack tab.** The extension reads the token from the Slack
    page and the cookie from Chrome, only when you click **Capture from Slack**,
    and only after you agree to the consent notice.
@@ -51,7 +50,7 @@ remain. Plain words first; file names point to the code. See also the
 | The control page leaks the code to another origin | The page that embeds the code is only served to same-origin loopback visits; it has a strict Content Security Policy (no inline script, `frame-ancestors 'none'`) and no CORS headers. On a server the page asks for the code instead. |
 | Another account on the same computer reads the access code from the control page | Anyone on the machine can reach `127.0.0.1`, so the page embeds the code only when the URL carries this user's open key (`?k=`, from the `0600` file `open-key` that `sg-local web --open` reads; `web.open_key`). Without it the page asks for the code. The page then keeps the code in the browser and drops the key from the address bar. To never put the code in the page, start Stillgreen with `SG_LOCAL_EMBED_CODE=0`. |
 | Tokens are read from disk by another user | `config.json` and `bridge.json` are written atomically with mode `0600`, in folders with mode `0700` (`config.atomic_write`). `sg-local doctor` checks these permissions. |
-| Tokens leak into logs, errors or support reports | Everything is passed through `redact()` (`sg_local/slack.py`) before logging; API errors are redacted; the diagnostics report also removes access codes, cookies and your home folder (`redact_report` in `sg_local/diagnostics.py`). The dashboard and control page never display tokens. |
+| Tokens leak into logs, errors or support reports | Everything is passed through `redact()` (`sg_local/slack.py`) before logging; API errors are redacted; the diagnostics report also removes access codes, cookies and your home folder (`redact_report` in `sg_local/diagnostics.py`). The control page never displays tokens. |
 | Tokens sent over the network in clear text | The extension refuses `http://` to anything but your own computer and refuses URLs with a username or password (`background.js`, enforced in the service worker, not just the popup). |
 | A fake Slack or a network that intercepts TLS | Stillgreen always verifies Slack's certificate and host name and requires TLS 1.2 or newer (where Python cannot set a minimum version, TLS 1.0 and 1.1 are turned off instead). With Python 3.10 or newer it uses the operating system's trust store (`truststore`). With Python 3.9 on a Mac it uses Python's list, Apple's root certificates (minus any marked "Never Trust"), and only those System-keychain certificates an administrator marked as trusted for SSL (`sg_local/tls.py`). **There is no option to turn verification off.** A company certificate can be added with `SSL_CERT_FILE`. |
 | Capturing the session without the person understanding it | The extension shows a consent screen before the first capture, again whenever the notice changes, and again when the Stillgreen address changes (the consent is stored with the address it names); capture is blocked in the service worker until consent for that address is stored. |

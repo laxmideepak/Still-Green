@@ -5,7 +5,7 @@ The log writes one line per step. A normal reconnect is four or five lines
 connection", "Slack shows you as active"). Read as a list, that looks like a lot
 went wrong when nothing did.
 
-This module gives the control page and the web dashboard two things:
+This module gives the control page two things:
 
 * ``feed``: the activity, newest first, with each reconnect folded into one
   item that keeps its steps, e.g. "Fixed a short away. Back in 41 s".

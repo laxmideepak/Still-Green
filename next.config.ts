@@ -2,17 +2,15 @@ import type { NextConfig } from "next";
 
 const isDev = process.env.NODE_ENV === "development";
 
-// The dashboard talks from the browser straight to the user's daemon, normally
-// http://127.0.0.1:8765, so connect-src allows loopback on any port and https
-// daemons. Next's inline bootstrap scripts need 'unsafe-inline' without nonces;
-// the dev server also needs 'unsafe-eval' for fast refresh.
+// The site only serves guide pages; it never calls a Stillgreen daemon.
+// Next's inline bootstrap scripts need 'unsafe-inline' without nonces; the dev server also needs 'unsafe-eval' for fast refresh.
 const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data:",
   "font-src 'self'",
-  "connect-src 'self' http://127.0.0.1:* http://localhost:* https:",
+  "connect-src 'self'",
   "object-src 'none'",
   "base-uri 'none'",
   "form-action 'self'",

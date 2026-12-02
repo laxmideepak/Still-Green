@@ -1,12 +1,9 @@
 // The logo switch's mood: on (laughing) only while Stillgreen is keeping you
-// green. Checks brandMood() in lib/dashboard.ts and the copy of the same rule
-// in the extension's worker (extension/background.js), case by case, so the
-// two cannot drift. The control page's copy is covered by
+// green. Checks the rule in the extension's worker (extension/background.js),
+// case by case. The control page's copy is covered by
 // tests/e2e/control-page.e2e.mjs.
 //
 //   node --test tests/unit/logo-mood.test.mjs
-//
-// Needs Node 22.18+ (it loads lib/dashboard.ts with built-in type stripping).
 
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -16,7 +13,6 @@ import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const { brandMood } = await import(path.join(ROOT, "lib/dashboard.ts"));
 
 // Load the worker with a stub chrome object and take its keepingGreen().
 function workerRule() {
@@ -108,15 +104,10 @@ const CASES = [
 describe("logo mood", () => {
   for (const [name, input, expected] of CASES) {
     test(`${name}: ${expected}`, () => {
-      assert.equal(brandMood(input, false, NOW), expected, "dashboard brandMood()");
       // The worker reads the time from server_time, like the control page.
       assert.equal(keepingGreen(input) ? "on" : "off", expected, "extension keepingGreen()");
     });
   }
-
-  test("can't reach Stillgreen: off", () => {
-    assert.equal(brandMood(state(), true, NOW), "off");
-  });
 
   test("the worker treats a missing or odd answer as off", () => {
     assert.equal(keepingGreen(null), false);

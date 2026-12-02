@@ -147,5 +147,5 @@ jobs:
         run: npx tsc --noEmit
       - name: Logo mood unit tests
         run: npm run test:unit
-      - name: Build the dashboard and run the browser tests
+      - name: Build the website and run the browser tests
         run: npm run test:e2e

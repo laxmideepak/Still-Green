@@ -19,8 +19,7 @@
   const STAY_LABELS = { "30m": ["30 min", 30], "1h": ["1 h", 60], "2h": ["2 h", 120], "3h": ["3 h", 180] };
   const ACTIVITY_SHORT = 6;
 
-  // Workspace status -> [label, badge tone]. Same words as the web dashboard
-  // (lib/dashboard.ts workspaceBadge).
+  // Workspace status -> [label, badge tone].
   const STATUS = {
     active: ["Active", "success"],
     connected: ["Connected", "info"],
@@ -57,7 +56,7 @@
   };
 
   // How long Slack's "you are active" answer counts as fresh. The daemon asks
-  // about once a minute. Same rule as lib/dashboard.ts PRESENCE_FRESH_MS.
+  // about once a minute.
   const PRESENCE_FRESH_MS = 5 * 60000;
   const REPORT_FILENAME = "stillgreen-diagnostics.txt";
 
@@ -146,8 +145,7 @@
 
   function plural(n, one, many) { return `${n} ${n === 1 ? one : many}`; }
 
-  // Same clock as the web dashboard (lib/dashboard.ts clock): the browser's
-  // own locale, so it matches the native time inputs next to it.
+  // The browser's own locale, so it matches the native time inputs next to it.
   const clockFmt = safeFormat({ hour: "numeric", minute: "2-digit" });
   const secondsFmt = safeFormat({ hour: "numeric", minute: "2-digit", second: "2-digit" });
   const hourFmt = safeFormat({ hour: "numeric" });
@@ -180,8 +178,7 @@
     return clockFmt.format(new Date(ms));
   }
 
-  // "HH:MM" for the Until picker. Same rule as lib/dashboard.ts defaultUntil:
-  // 17:00, or two hours ahead once 17:00 is close or past, at most 23:59.
+  // "HH:MM" for the Until picker: 17:00, or two hours ahead once 17:00 is close or past, at most 23:59.
   function defaultUntil(now = new Date()) {
     const fivePm = new Date(now);
     fivePm.setHours(17, 0, 0, 0);
@@ -693,14 +690,13 @@
   }
 
   // Workspaces that are green right now. A workspace paused a moment ago can
-  // still be reported as connected until the daemon drops it. Same rule as
-  // lib/dashboard.ts onlineCount.
+  // still be reported as connected until the daemon drops it.
   function onlineCount(d) {
     if (d.paused && !d.stay_active) return 0;
     return d.workspaces.filter((w) => w.connected && w.status === "active" && !w.paused && presenceConfirmed(w, d)).length;
   }
 
-  // The end of "Stillgreen keeps helping until 5:00 PM, …" (lib/dashboard.ts afterStay).
+  // The end of "Stillgreen keeps helping until 5:00 PM, …"
   function afterStay(d) {
     if (d.paused) return "then your pause carries on";
     if (d.schedule && d.schedule.mode === "scheduled") return "then your schedule takes over";
@@ -724,7 +720,6 @@
   }
 
   // ------------------------------------------------------ verified presence
-  // Same rules as lib/dashboard.ts (reportsPresence, presenceConfirmed, ...).
 
   function reportsPresence(w) { return w.presence_verified_at !== undefined || w.presence !== undefined; }
 
@@ -788,7 +783,7 @@
     return best;
   }
 
-  // The three signals (lib/dashboard.ts statusSignals): running, login, presence.
+  // The three signals: running, login, presence.
   function statusSignals(d) {
     const running = d.health ? Boolean(d.health.daemon) : Boolean(d.daemon && d.daemon.running);
     const total = d.workspaces.length;
@@ -853,7 +848,7 @@
     return [one, two, three];
   }
 
-  // The big line at the top, in plain words (lib/dashboard.ts presenceSummary).
+  // The big line at the top, in plain words
   // It says "Active" only when Slack itself recently confirmed it.
   // Tones: green, amber, blue (off schedule, waiting), red, muted.
   // keepingGreen marks the summaries where the logo switch is on.
@@ -971,7 +966,7 @@
   }
 
   // ------------------------------------------------------- setup checklist
-  // Worked out from live state each time (lib/dashboard.ts setupSteps).
+  // Worked out from live state each time
 
   function setupSteps(d) {
     const running = !S.offline && (d.health ? Boolean(d.health.daemon) : Boolean(d.daemon && d.daemon.running));
@@ -1303,7 +1298,7 @@
     return STATUS[item.status] || [sentence(String(item.status || "Unknown").replace(/_/g, " ")).replace(/\.$/, ""), "neutral"];
   }
 
-  // One plain line under a workspace name (lib/dashboard.ts workspaceNote).
+  // One plain line under a workspace name
   function workspaceNote(item) {
     if (item.status === "invalid_token") return "Slack signed this session out. Capture it again with the extension.";
     if (item.status === "manual_away") return "You set yourself away, so Stillgreen leaves it alone.";
@@ -1315,8 +1310,7 @@
     return "Not connected";
   }
 
-  // Same palette and hash as lib/dashboard.ts avatarTone, so a workspace has
-  // the same color on both pages.
+  // A stable color per workspace, from a hash of its id.
   const AVATAR_TONES = ["info", "violet", "neutral"];
   function avatarTone(key) {
     let n = 0;
@@ -1545,7 +1539,7 @@
 
   // --------------------------------------------------------------- needs you
 
-  // Problems only the person can fix (lib/dashboard.ts NEEDS_YOU_CODES).
+  // Problems only the person can fix
   // Network trouble is left out: Stillgreen keeps retrying that by itself.
   const NEEDS_YOU_CODES = ["slack_auth_rejected", "workspace_invalid", "tls_untrusted", "clock_wrong", "proxy_failed"];
 
@@ -1763,7 +1757,7 @@
     list.replaceChildren(...nodes);
   }
 
-  // "Today", "Yesterday" or "Sun, Nov 1" (lib/dashboard.ts dayHeading).
+  // "Today", "Yesterday" or "Sun, Nov 1"
   function dayLabel(d) {
     const diff = dayDiff(d);
     if (diff === 0) return "Today";

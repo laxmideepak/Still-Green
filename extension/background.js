@@ -104,7 +104,7 @@ function refusal(status, payload) {
   if (/certificate|CERTIFICATE_VERIFY|SSL|TLS/i.test(text)) {
     return {
       error: "Stillgreen couldn't make a secure connection to Slack.",
-      next: "Your network may use its own certificate. Use Check my setup on the dashboard, or run ./sg-local doctor.",
+      next: "Your network may use its own certificate. Use Check my setup on the control page, or run ./sg-local doctor.",
     };
   }
   if (/timed out|timeout/i.test(text)) {
@@ -116,7 +116,7 @@ function refusal(status, payload) {
   if (/name or service|nodename|getaddrinfo|resolve|unreachable|connection refused/i.test(text)) {
     return {
       error: "Stillgreen couldn't reach Slack.",
-      next: "Check the internet connection where Stillgreen runs. Use Check my setup on the dashboard.",
+      next: "Check the internet connection where Stillgreen runs. Use Check my setup on the control page.",
     };
   }
   if (/rate.?limit|ratelimited|429/i.test(text)) {
@@ -311,9 +311,8 @@ async function capture() {
 }
 
 // --------------------------------------------------------- keeping you green
-// The popup's logo switch is on only where the control page's and the
-// dashboard's presenceSummary set keepingGreen (sg_local/static/app.js,
-// lib/dashboard.ts): Active, or Connected and waiting for Slack. Paused, off
+// The popup's logo switch is on only where the control page's presenceSummary
+// sets keepingGreen (sg_local/static/app.js): Active, or Connected and waiting for Slack. Paused, off
 // schedule, stopped, no workspace or nothing connected are all off.
 
 const PRESENCE_FRESH_MS = 5 * 60000;

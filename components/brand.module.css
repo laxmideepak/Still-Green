@@ -116,15 +116,3 @@
   letter-spacing: -0.02em;
 }
 
-.sm {
-  gap: 8px;
-}
-
-.sm .mark {
-  width: 44px;
-  height: 22px;
-}
-
-.sm .word {
-  font-size: 14px;
-}

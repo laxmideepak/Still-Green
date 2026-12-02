@@ -636,7 +636,7 @@ class Daemon:
             pass
 
     def ensure_control_server(self) -> None:
-        """Serve the control page so the dashboard and extension work.
+        """Serve the control page so it and the extension work.
 
         Loopback by default; only ``sg-local cloud`` sets
         SG_LOCAL_DAEMON_WEB_HOST=0.0.0.0.

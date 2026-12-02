@@ -5,17 +5,6 @@ import styles from "./brand.module.css";
 /** "on": Stillgreen is keeping you green (laughing). "off": it isn't (sad). */
 export type BrandMood = "on" | "off";
 
-type BrandProps = {
-  /** Where the logo links. Default "/". Pass null for a plain, unlinked logo. */
-  href?: string | null;
-  /** Mark only, without the "Stillgreen" word. */
-  compact?: boolean;
-  size?: "sm" | "md";
-  /** Marketing pages are always "on". The dashboard passes the live state. */
-  mood?: BrandMood;
-  className?: string;
-};
-
 /**
  * The Stillgreen mark: a pill switch whose knob has a face. One inline SVG
  * holds both moods; data-mood picks one, and CSS slides the knob, cross-fades
@@ -58,18 +47,12 @@ export function BrandMark({ mood = "on", className = "" }: { mood?: BrandMood; c
   );
 }
 
-export function Brand({ href = "/", compact = false, size = "md", mood = "on", className = "" }: BrandProps) {
-  const classes = `${styles.brand} ${size === "sm" ? styles.sm : ""} ${className}`;
-  const content = (
-    <>
-      <BrandMark mood={mood} />
-      {compact ? <span className="visually-hidden">Stillgreen</span> : <span className={styles.word}>Stillgreen</span>}
-    </>
-  );
-  if (href === null) return <span className={classes}>{content}</span>;
+/** The logo and the word, linking home. */
+export function Brand() {
   return (
-    <Link href={href} className={classes} aria-label={href === "/" ? "Stillgreen home" : undefined}>
-      {content}
+    <Link href="/" className={styles.brand} aria-label="Stillgreen home">
+      <BrandMark />
+      <span className={styles.word}>Stillgreen</span>
     </Link>
   );
 }
