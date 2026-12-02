@@ -151,6 +151,7 @@
 .timelineHead {
   display: flex;
   justify-content: space-between;
+  align-items: baseline;
   gap: var(--space-3);
   margin-bottom: 10px;
   color: var(--text-subtle);
@@ -168,40 +169,117 @@
   font-variant-numeric: tabular-nums;
 }
 
-.bar {
-  position: relative;
-  height: 24px;
+.big {
+  color: var(--text);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--tracking-tight);
+  font-variant-numeric: tabular-nums;
+}
+
+.timelineSub {
+  margin: -4px 0 10px;
+  color: var(--text-subtle);
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-xs);
+}
+
+.bars {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.barRow {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.barName {
   overflow: hidden;
-  border-radius: var(--radius-sm);
+  color: var(--text-subtle);
+  font-size: 11px;
+  line-height: var(--line-height-xs);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.track {
+  position: relative;
+  height: 10px;
+  border-radius: var(--radius-xs);
   background: var(--surface-3);
 }
 
-/* 09:00 to 17:00 on a 24-hour bar. */
-.on {
+.seg {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: 37.5%;
-  width: 33.333%;
-  border-right: 2px solid var(--accent);
-  border-left: 2px solid var(--accent);
-  background: color-mix(in srgb, var(--accent) 16%, transparent);
 }
 
-/* "Now": 14:46. */
-.now {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 61.5%;
-  width: 2px;
-  background: var(--text);
+.seg[data-state="active"] {
+  border-radius: var(--radius-xs);
+  background: var(--success);
+}
+
+/* A gap lasts seconds: a thin mark on top, like the dashboard. */
+.seg[data-state="gap"] {
+  z-index: 1;
+  top: -3px;
+  bottom: -3px;
+  min-width: 4px;
+  border-radius: 2px;
+  background: var(--warning);
+  box-shadow: 0 0 0 1px var(--surface);
+}
+
+.event {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-xs);
+}
+
+.eventIcon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-subtle);
+}
+
+.eventIcon svg {
+  width: 12px;
+  height: 12px;
+}
+
+.eventText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--text);
+}
+
+.eventSub {
+  color: var(--text-subtle);
 }
 
 .ticks {
   display: flex;
   justify-content: space-between;
   margin-top: 6px;
+  margin-left: calc(76px + var(--space-3));
   color: var(--text-subtle);
   font-family: var(--font-mono);
   font-size: 11px;
