@@ -8,18 +8,19 @@ import { PrivacyDiagram } from "@/components/home/privacy-diagram";
 import { ProductPreview } from "@/components/home/product-preview";
 import { TypedCommand } from "@/components/home/typed-command";
 import { WeekSchedule } from "@/components/home/week-schedule";
-import { ArrowRight, Calendar, ChevronDown, ChevronRight, Clock, Github, Lock, Moon, Pause, Shield } from "@/components/icons";
+import { ArrowRight, Calendar, ChevronDown, ChevronRight, Github, Lock, Shield } from "@/components/icons";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { Button } from "@/components/ui";
+import { Badge, type BadgeTone, Button } from "@/components/ui";
 import { BREW_INSTALL, GITHUB_URL, ISSUES_URL, MAC_WAITLIST_URL } from "@/lib/site";
 import styles from "./page.module.css";
 
-const controls: { icon: ReactNode; title: string; body: string }[] = [
-  { icon: <Calendar />, title: "Your hours", body: "Weekdays 9 to 5, late nights, any schedule." },
-  { icon: <Clock />, title: "Keep me online", body: "For an hour or two, or until a time tonight." },
-  { icon: <Pause />, title: "Pause anytime", body: "Everything, or one workspace at a time." },
-  { icon: <Moon />, title: "Respects your away", body: "If you set yourself away, it stays that way." },
+// Each control shows the status label the dashboard itself uses for it.
+const controls: { chip: string; tone: BadgeTone; title: string; body: string }[] = [
+  { chip: "9 AM – 5 PM", tone: "success", title: "Your hours", body: "Weekdays 9 to 5, late nights, any schedule." },
+  { chip: "Until 7 PM", tone: "success", title: "Keep me online", body: "For an hour or two, or until a time tonight." },
+  { chip: "Paused", tone: "warning", title: "Pause anytime", body: "Everything, or one workspace at a time." },
+  { chip: "Away (set by you)", tone: "neutral", title: "Respects your away", body: "If you set yourself away, it stays that way." },
 ];
 
 const privacy: { icon: ReactNode; title: string }[] = [
@@ -118,13 +119,13 @@ export default function HomePage() {
               <ul className={styles.controls}>
                 {controls.map((item) => (
                   <li key={item.title}>
-                    <span className={styles.icon} aria-hidden="true">
-                      {item.icon}
-                    </span>
-                    <span>
+                    <span className={styles.controlHead}>
                       <span className={styles.h3}>{item.title}</span>
-                      <span className={styles.body}>{item.body}</span>
+                      <Badge tone={item.tone} dot aria-hidden="true">
+                        {item.chip}
+                      </Badge>
                     </span>
+                    <span className={styles.body}>{item.body}</span>
                   </li>
                 ))}
               </ul>

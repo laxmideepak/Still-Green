@@ -145,15 +145,18 @@
 }
 
 .controls li {
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--border);
+}
+
+.controlHead {
   display: flex;
-  gap: var(--space-4);
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
 }
 
-.controls .icon {
-  margin: 2px 0 0;
-}
-
-.controls .h3,
 .controls .body {
   display: block;
 }
