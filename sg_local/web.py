@@ -408,6 +408,7 @@ _SUMMARIES: list[tuple[re.Pattern[str], Any]] = [
     (re.compile(r"^connected to slack websocket", re.I), "Connected to Slack"),
     (re.compile(r"^received hello from slack", re.I), "Slack confirmed the connection"),
     (re.compile(r"^presence is active", re.I), "Slack shows you as active"),
+    (re.compile(r"^presence still active", re.I), "Slack still shows you as active"),
     (re.compile(r"^presence is manually away", re.I), "You set yourself away, so it was left alone"),
     (re.compile(r"^presence is (\S+); reconnecting", re.I), "Slack showed you as away, so Stillgreen reconnected"),
     (re.compile(r"^reconnecting to reset presence", re.I), "Reconnecting so Slack can show you as active"),
@@ -480,8 +481,9 @@ def _log_timestamp(date: str, clock: str) -> str | None:
 
 
 # How many log lines to read for the activity card. The daemon writes a line
-# only when something changes, so this usually covers more than a day.
-ACTIVITY_LOG_LINES = 800
+# when something changes, plus a "still active" line every 15 minutes per
+# workspace, so this usually covers more than a day.
+ACTIVITY_LOG_LINES = 1200
 
 
 def _log_entries(lines: int = ACTIVITY_LOG_LINES) -> list[dict[str, Any]]:
@@ -512,7 +514,8 @@ def _log_entries(lines: int = ACTIVITY_LOG_LINES) -> list[dict[str, Any]]:
 def _activity(limit: int = 30, entries: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
     if entries is None:
         entries = _log_entries(500)
-    return [{key: value for key, value in entry.items() if key != "dt"} for entry in reversed(entries[-limit:])]
+    listed = [entry for entry in entries if not activity.is_heartbeat(entry)]
+    return [{key: value for key, value in entry.items() if key != "dt"} for entry in reversed(listed[-limit:])]
 
 
 def _activity_view(workspace_names: list[str]) -> dict[str, Any]:

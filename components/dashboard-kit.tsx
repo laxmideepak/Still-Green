@@ -1018,7 +1018,7 @@ function TodaySummary({ today }: { today: ActivityToday }) {
     const at = new Date(start + (span * i) / 4);
     return span >= 6 * 3600000 ? hour.format(at) : clock(at);
   });
-  const words = { active: "Active", gap: "Short gap", off: "Off" } as const;
+  const words = { active: "Active", gap: "Short gap", off: "Off, paused or asleep" } as const;
 
   return (
     <div className={styles.today}>
@@ -1075,7 +1075,7 @@ function TodaySummary({ today }: { today: ActivityToday }) {
         </li>
         <li>
           <i data-state="off" />
-          Off or paused
+          Off, paused or asleep
         </li>
       </ul>
       <dl className={styles.todayStats}>

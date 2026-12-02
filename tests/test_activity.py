@@ -109,6 +109,42 @@ class TodayTest(unittest.TestCase):
         self.assertEqual(today["workspaces"][0]["segments"][-1]["state"], "off")
         self.assertIsNone(today["active_since"])
 
+    def test_silence_after_a_heartbeat_shows_as_off(self) -> None:
+        # Heartbeats until 10:30, then nothing until 13:00 (the computer slept).
+        entries = [
+            entry("10:00:00", "presence is active"),
+            entry("10:15:00", "presence still active"),
+            entry("10:30:00", "presence still active"),
+            entry("13:00:00", "presence still active"),
+        ]
+        now = datetime(2026, 12, 2, 13, 5, tzinfo=ZONE)
+        today = activity.build_today(entries, ["Acme"], now)
+        assert today is not None
+        segments = today["workspaces"][0]["segments"]
+        self.assertEqual([seg["state"] for seg in segments], ["active", "off", "active"])
+        self.assertEqual(segments[1]["from"], "2026-12-02T10:45:00-05:00")
+        self.assertEqual(segments[1]["to"], "2026-12-02T13:00:00-05:00")
+        self.assertEqual(today["active_since"], "2026-12-02T13:00:00-05:00")
+
+    def test_silence_up_to_now_shows_as_off(self) -> None:
+        entries = [entry("10:00:00", "presence is active"), entry("10:15:00", "presence still active")]
+        now = datetime(2026, 12, 2, 12, 0, tzinfo=ZONE)
+        today = activity.build_today(entries, ["Acme"], now)
+        assert today is not None
+        self.assertEqual(today["workspaces"][0]["segments"][-1]["state"], "off")
+        self.assertIsNone(today["active_since"])
+
+    def test_without_heartbeats_silence_means_nothing(self) -> None:
+        # Older daemons write no heartbeats: a quiet afternoon stays active.
+        now = datetime(2026, 12, 2, 18, 0, tzinfo=ZONE)
+        today = activity.build_today([entry("10:00:00", "presence is active")], ["Acme"], now)
+        assert today is not None
+        self.assertEqual([seg["state"] for seg in today["workspaces"][0]["segments"]], ["active"])
+
+    def test_heartbeats_are_never_listed(self) -> None:
+        feed = activity.build_feed([entry("10:00:00", "presence is active"), entry("10:15:00", "presence still active")])
+        self.assertEqual([item["text"] for item in feed], ["presence is active"])
+
     def test_nothing_known_today_gives_none(self) -> None:
         now = datetime(2026, 12, 2, 16, 0, tzinfo=ZONE)
         self.assertIsNone(activity.build_today([], ["Acme"], now))

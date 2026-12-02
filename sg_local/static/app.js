@@ -1563,7 +1563,7 @@
       const segs = (row.segments || []).map((seg) => {
         const left = pct(seg.from);
         const width = Math.max(0, pct(seg.to) - left);
-        const words = seg.state === "active" ? "Active" : seg.state === "gap" ? "Short gap" : "Off";
+        const words = seg.state === "active" ? "Active" : seg.state === "gap" ? "Short gap" : "Off, paused or asleep";
         return h("span", {
           className: "tl-seg",
           dataset: { state: seg.state },

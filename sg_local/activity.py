@@ -19,7 +19,7 @@ the same. Each entry needs ``dt`` (an aware datetime) plus the usual fields.
 from __future__ import annotations
 
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any, Iterable
 
 # A reconnect starts with one of these lines (lower case, from sg_local/slack.py).
@@ -50,7 +50,19 @@ _ALL_OFF = re.compile(
     re.I,
 )
 
+_HEARTBEAT = re.compile(r"^presence still active", re.I)
+# How often the daemon writes "presence still active" (sg_local/slack.py
+# HEARTBEAT_INTERVAL). Silence for much longer than this, after a heartbeat
+# was seen, means the daemon was not running: most often the computer slept.
+HEARTBEAT_SECONDS = 900
+STALE_SECONDS = 2.5 * HEARTBEAT_SECONDS
+
 FEED_LIMIT = 40
+
+
+def is_heartbeat(entry: dict[str, Any]) -> bool:
+    """A "still active" line: used for the timeline, never listed."""
+    return bool(_HEARTBEAT.match(entry["text"].strip()))
 
 
 def _cause(text: str) -> str | None:
@@ -138,6 +150,8 @@ def build_feed(entries: Iterable[dict[str, Any]], limit: int = FEED_LIMIT) -> li
         items[current["index"]] = item
 
     for entry in entries:
+        if is_heartbeat(entry):
+            continue
         text = entry["text"].strip()
         workspace = entry["workspace"]
         if not workspace and _ALL_OFF.match(text):
@@ -202,16 +216,42 @@ def build_today(
 
     States: "active" (Slack showed the person as active), "gap" (Slack showed
     them away and Stillgreen was fixing it) and "off" (paused, stopped,
-    signed out, outside the schedule, or set away by the person).
+    signed out, outside the schedule, set away by the person, or silent for
+    too long after a heartbeat, which most often means the computer slept).
     """
     start_of_day = now.replace(hour=0, minute=0, second=0, microsecond=0)
     names = [name for name in workspaces if name]
     timeline: dict[str, list[list[Any]]] = {}
 
+    # The last line seen per workspace, and whether this daemon run writes
+    # heartbeats (older daemons don't, so their silence means nothing).
+    last_seen: dict[str, datetime] = {}
+    beats: set[str] = set()
+
+    def check_silence(workspace: str, at: datetime) -> None:
+        # Active, but no line for far longer than a heartbeat: the daemon was
+        # not running (the computer slept). Show that time as off.
+        segments = timeline.get(workspace)
+        seen = last_seen.get(workspace)
+        if workspace not in beats or not segments or seen is None or segments[-1][2] != "active":
+            return
+        if (at - seen).total_seconds() > STALE_SECONDS:
+            _set(timeline, workspace, "off", seen + timedelta(seconds=HEARTBEAT_SECONDS))
+
     for entry in entries:
         at: datetime = entry["dt"]
         text = entry["text"].strip()
         workspace = entry["workspace"]
+        if workspace:
+            check_silence(workspace, at)
+            last_seen[workspace] = at
+            if _HEARTBEAT.match(text):
+                beats.add(workspace)
+                # Seen again after a silence: active from here on.
+                _set(timeline, workspace, "active", at)
+                continue
+        elif re.match(r"^daemon started", text, re.I):
+            beats.clear()
         named = _REJECTED.match(text) or _STOPPING.match(text)
         if named:
             if timeline.get(named.group(1)):
@@ -230,6 +270,9 @@ def build_today(
         elif _MANUAL_AWAY.match(text) or _WS_OFF.match(text) or _SLACK_REJECTED.match(text):
             if timeline.get(workspace):
                 _set(timeline, workspace, "off", at)
+
+    for workspace in list(timeline):
+        check_silence(workspace, now)
 
     rows = []
     gaps = 0
@@ -291,4 +334,4 @@ def dated(entry: dict[str, Any], date: str, clock: str) -> dict[str, Any] | None
     return {**entry, "dt": moment}
 
 
-__all__ = ["build_feed", "build_today", "dated", "FEED_LIMIT"]
+__all__ = ["build_feed", "build_today", "dated", "is_heartbeat", "FEED_LIMIT", "HEARTBEAT_SECONDS"]
