@@ -159,6 +159,7 @@ Everything works from the dashboard, the control page, or the terminal. Run `./s
 | See if it is working | The status at the top | `./sg-local status` |
 | Only run during work hours | **Schedule** → **Scheduled** → **Save schedule** | `./sg-local schedule set --days mon-fri --start 09:00 --end 17:00` |
 | Run all the time | **Schedule** → **Always on** | `./sg-local schedule always` |
+| Run only when I turn it on | **Schedule** → **Only when I ask**, then **Keep me online** for 1 h or until 5 PM. When the time ends, Stillgreen turns off and Slack shows your real status. | `./sg-local schedule manual`, then `./sg-local stay 1h` |
 | Keep helping for a while, even off schedule | **Keep me online** | `./sg-local stay 90m` or `./sg-local stay --until 17:00` |
 | Stop for a while | **Pause 1 h** / **Pause until I resume** | `./sg-local pause --for 2h` |
 | Stop one workspace | **Pause** on that workspace | `./sg-local pause --workspace NAME` |

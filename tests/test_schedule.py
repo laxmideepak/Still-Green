@@ -71,6 +71,21 @@ class ScheduleEvaluationTests(unittest.TestCase):
         self.assertTrue(schedule.is_within_schedule({"mode": "always"}))
         self.assertTrue(schedule.is_within_schedule(None))
 
+    def test_manual_is_off_until_keep_me_online(self) -> None:
+        from sg_local.daemon import Daemon
+
+        manual = {"mode": "manual", "timezone": "local"}
+        self.assertEqual(schedule.validate_schedule(manual), (True, ""))
+        self.assertFalse(schedule.is_within_schedule(manual))
+        self.assertIsNone(schedule.next_boundary(manual))
+        self.assertEqual(schedule.schedule_summary(manual), "only when you ask")
+
+        supervisor = Daemon()
+        supervisor.config["schedule"] = manual
+        workspace = {"name": "w"}
+        self.assertEqual(supervisor._reason(workspace, False, False, False), (False, "only when asked"))
+        self.assertEqual(supervisor._reason(workspace, False, False, True), (True, "stay online"))
+
     def test_boundaries(self) -> None:
         sched = self.weekday_schedule()
         monday = datetime(2026, 10, 26, tzinfo=timezone.utc)

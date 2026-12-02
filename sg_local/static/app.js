@@ -704,13 +704,15 @@
   function afterStay(d) {
     if (d.paused) return "then your pause carries on";
     if (d.schedule && d.schedule.mode === "scheduled") return "then your schedule takes over";
+    if (d.schedule && d.schedule.mode === "manual") return "then it turns off and Slack shows your real status";
     return "then it goes back to always on";
   }
 
   function modeLabel(d) {
     if (d.stay_active) return "Keep me online";
     if (d.paused) return "Paused";
-    return d.schedule && d.schedule.mode === "scheduled" ? "Scheduled" : "Always on";
+    const mode = d.schedule && d.schedule.mode;
+    return mode === "scheduled" ? "Scheduled" : mode === "manual" ? "Only when I ask" : "Always on";
   }
 
   function nextChangeText(d) {
@@ -837,6 +839,7 @@
     else if (pausedAll || d.workspaces.every((w) => w.paused)) three = p("off", "Paused", "Stillgreen is paused, so Slack shows your normal status.");
     else if (!live.length) three = p("fail", "Not confirmed", "No workspace can connect until you capture it again.");
     else if (sched.mode === "scheduled" && !sched.active && !d.stay_active) three = p("off", "Off schedule", "Outside your hours, so Slack shows your normal status.");
+    else if (sched.mode === "manual" && !d.stay_active) three = p("off", "Off", "Stillgreen is off until you use Keep me online, so Slack shows your normal status.");
     else if (!wanted.length) three = p("off", "Away (set by you)", "You set yourself away in Slack, so Stillgreen leaves it alone.");
     else if (confirmed.length === wanted.length) {
       three = p("pass", agoText ? `Confirmed ${agoText}` : "Confirmed",
@@ -893,6 +896,14 @@
         title: "Paused",
         detail: total === 1 ? "Your workspace is paused" : "Every workspace is paused",
         description: "Resume a workspace below to turn it back on.",
+      };
+    }
+    if (sched.mode === "manual") {
+      return {
+        tone: "blue",
+        title: "Off",
+        detail: "Until you ask",
+        description: "Slack shows your normal status. Use Keep me online to stay active for a while.",
       };
     }
     if (sched.mode === "scheduled" && !sched.active) {
@@ -989,10 +1000,10 @@
     const scheduled = sched.mode === "scheduled";
     // Done only once the person saved or confirmed their hours.
     const chosen = typeof sched.saved === "boolean" ? sched.saved : scheduled;
-    const hoursNow = scheduled ? `Scheduled: ${sched.summary || daysLabel(sched.active_days)}.` : "Always on.";
+    const hoursNow = scheduled ? `Scheduled: ${sched.summary || daysLabel(sched.active_days)}.` : sched.mode === "manual" ? "Only when I ask." : "Always on.";
     steps.push({ id: "hours", title: "Choose your hours", status: chosen ? "done" : "todo",
       detail: chosen ? `${hoursNow} Change it under Schedule any time.`
-        : `Now: ${hoursNow} Pick Always on or Scheduled under Schedule and save, so Stillgreen helps only when you want.` });
+        : `Now: ${hoursNow} Pick Always on, Scheduled or Only when I ask under Schedule and save, so Stillgreen helps only when you want.` });
     const auto = d.autostart;
     if (auto && auto.supported) {
       steps.push({ id: "startup", title: "Start at login (optional)", status: auto.enabled ? "done" : "todo",
@@ -1001,7 +1012,7 @@
     }
     // The same checks as the "Presence confirmed" signal.
     const pausedAll = d.paused && !d.stay_active;
-    const offSchedule = scheduled && !sched.active && !d.stay_active;
+    const offSchedule = (scheduled || sched.mode === "manual") && !sched.active && !d.stay_active;
     const wanted = d.workspaces.filter((w) => !w.paused && workspaceAuth(w) !== "rejected" && w.status !== "manual_away" && w.presence !== "manual_away");
     const confirmed = pausedAll || offSchedule ? 0 : wanted.filter((w) => presenceConfirmed(w, d)).length;
     const wantedNow = !pausedAll && !offSchedule && wanted.length > 0;
@@ -1298,7 +1309,7 @@
     if (item.status === "manual_away") return "You set yourself away, so Stillgreen leaves it alone.";
     if (item.paused) return "Paused until you resume it";
     if (item.connected) return "Live connection to Slack";
-    if (item.status === "scheduled_off") return "Waiting for your schedule";
+    if (item.status === "scheduled_off") return item.reason === "only when asked" ? "Off until you use Keep me online" : "Waiting for your schedule";
     if (item.status === "daemon_stopped") return "Stillgreen isn't running";
     if (item.reason) return sentence(item.reason).replace(/\.$/, "");
     return "Not connected";
@@ -1405,7 +1416,7 @@
     const s = d.schedule || {};
     const local = isLocalZone(s.timezone);
     return {
-      mode: s.mode === "scheduled" ? "scheduled" : "always",
+      mode: s.mode === "scheduled" || s.mode === "manual" ? s.mode : "always",
       days: DAY_KEYS.filter((k) => (s.active_days || []).includes(k)),
       start: s.start_time || "09:00",
       end: s.end_time || "17:00",
@@ -1417,7 +1428,7 @@
   function sameSchedule(a, b) {
     if (!a || !b) return false;
     if (a.mode !== b.mode) return false;
-    if (a.mode === "always") return a.timezone === b.timezone || (a.local && b.local);
+    if (a.mode !== "scheduled") return a.timezone === b.timezone || (a.local && b.local);
     return a.days.join() === b.days.join() && a.start === b.start && a.end === b.end && a.timezone === b.timezone;
   }
 
@@ -1459,7 +1470,8 @@
     const draft = S.sched.draft;
     $$("#scheduleForm [data-mode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === draft.mode)));
     $("#scheduleWindow").hidden = draft.mode !== "scheduled";
-    $("#alwaysHint").hidden = draft.mode === "scheduled";
+    $("#alwaysHint").hidden = draft.mode !== "always";
+    $("#manualHint").hidden = draft.mode !== "manual";
     const picker = $("#dayPicker");
     if (!picker.children.length) {
       picker.replaceChildren(...DAYS.map(([key, short, full]) => h("button", {

@@ -104,7 +104,7 @@ import { GITHUB_URL } from "@/lib/site";
 import styles from "./dashboard-kit.module.css";
 
 export type SchedulePayload = {
-  mode: "always" | "scheduled";
+  mode: "always" | "manual" | "scheduled";
   active_days: string[];
   start_time: string;
   end_time: string;
@@ -519,7 +519,7 @@ function KeepOnlineCard({
       <CardHeader
         titleId="keep-title"
         title="Keep me online"
-        description="Keep helping past your schedule or a pause, just for now. It ends on its own."
+        description="Stay active for a while, even outside your schedule or during a pause. It ends on its own."
         actions={active ? <Badge tone="success" dot>On</Badge> : undefined}
       />
       <CardBody>
@@ -807,7 +807,7 @@ function WorkspacesCard({
 // ------------------------------------------------------------------ schedule
 
 type ScheduleDraft = {
-  mode: "always" | "scheduled";
+  mode: "always" | "manual" | "scheduled";
   days: string[];
   start: string;
   end: string;
@@ -816,7 +816,7 @@ type ScheduleDraft = {
 
 function draftFrom(schedule: DaemonState["schedule"]): ScheduleDraft {
   return {
-    mode: schedule.mode === "scheduled" ? "scheduled" : "always",
+    mode: schedule.mode === "scheduled" || schedule.mode === "manual" ? schedule.mode : "always",
     days: DAYS.map((day) => day.key).filter((key) => (schedule.active_days || []).includes(key)),
     start: schedule.start_time || "09:00",
     end: schedule.end_time || "17:00",
@@ -920,6 +920,7 @@ function ScheduleCard({
             options={[
               { value: "always", label: "Always on" },
               { value: "scheduled", label: "Scheduled" },
+              { value: "manual", label: "Only when I ask" },
             ]}
           />
         }
@@ -1002,6 +1003,11 @@ function ScheduleCard({
                 )}
               </p>
             </>
+          ) : mode === "manual" ? (
+            <p className={styles.alwaysNote}>
+              Stillgreen stays off and Slack shows your real status. Use <strong>Keep me online</strong> to stay
+              active for 1 hour or until a time you pick. When it ends, Stillgreen turns off on its own.
+            </p>
           ) : (
             <p className={styles.alwaysNote}>
               Stillgreen helps keep you active all day, every day, until you pause it. Pick

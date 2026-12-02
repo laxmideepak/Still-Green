@@ -215,10 +215,12 @@
               <div class="segmented" role="group" aria-label="Schedule mode">
                 <button type="button" data-mode="always" aria-pressed="true">Always on</button>
                 <button type="button" data-mode="scheduled" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>Scheduled</button>
+                <button type="button" data-mode="manual" aria-pressed="false">Only when I ask</button>
               </div>
             </header>
             <div class="card-body schedule-body">
               <p class="schedule-always" id="alwaysHint">Stillgreen helps keep you active all day, every day, until you pause it. Pick <b>Scheduled</b> to limit it to your work hours.</p>
+              <p class="schedule-always" id="manualHint" hidden>Stillgreen stays off and Slack shows your real status. Use <b>Keep me online</b> to stay active for 1 hour or until a time you pick. When it ends, Stillgreen turns off on its own.</p>
               <div class="schedule-window" id="scheduleWindow" hidden>
                 <fieldset class="days-field">
                   <div class="days-head">
@@ -267,7 +269,7 @@
           <header class="card-header">
             <div>
               <h2 class="card-title" id="stayTitle">Keep me online</h2>
-              <p class="card-description">Keep helping past your schedule or a pause, just for now. It ends on its own.</p>
+              <p class="card-description">Stay active for a while, even outside your schedule or during a pause. It ends on its own.</p>
             </div>
             <span class="badge badge-success" id="stayOn" hidden><span class="dot" aria-hidden="true"></span>On</span>
           </header>

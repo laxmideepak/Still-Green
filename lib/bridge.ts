@@ -120,7 +120,7 @@ export type DaemonState = {
     update_pending?: boolean;
   };
   schedule: {
-    mode: "always" | "scheduled";
+    mode: "always" | "manual" | "scheduled";
     active_days: string[];
     start_time: string;
     end_time: string;
@@ -577,7 +577,7 @@ export function saveBlob(blob: Blob, filename: string): void {
 export function saveSchedule(
   config: BridgeConfig,
   payload: {
-    mode: "always" | "scheduled";
+    mode: "always" | "manual" | "scheduled";
     active_days: string[];
     start_time: string;
     end_time: string;

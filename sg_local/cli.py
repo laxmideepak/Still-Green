@@ -285,6 +285,13 @@ def cmd_schedule(args: argparse.Namespace) -> int:
             print("The daemon will apply it within a few seconds.")
         return 0
 
+    if action == "manual":
+        config.update_config(lambda cfg: cfg["schedule"].update(mode="manual", saved_at=config.now_iso()))
+        print("Schedule set to only when you ask. Use Keep me online on the control page to turn it on for a while.")
+        if _daemon_running():
+            print("The daemon will apply it within a few seconds.")
+        return 0
+
     if action == "set":
         if not any(
             [
@@ -1275,6 +1282,7 @@ def build_parser() -> argparse.ArgumentParser:
     sched_sub = sched.add_subparsers(dest="schedule_action")
     sched_sub.add_parser("show", help="show the schedule")
     sched_sub.add_parser("always", help="help all the time (no schedule)")
+    sched_sub.add_parser("manual", help="help only while 'Keep me online' is on")
     sched_set = sched_sub.add_parser("set", help="set a weekly schedule")
     sched_set.add_argument(
         "--days",

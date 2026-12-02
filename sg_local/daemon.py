@@ -204,6 +204,8 @@ class Daemon:
             return True, "stay online"
         if paused:
             return False, "paused"
+        if self.config["schedule"].get("mode") == "manual":
+            return False, "only when asked"
         if not schedule_active:
             return False, "outside schedule"
         return True, "schedule" if self.config["schedule"].get("mode") == "scheduled" else "always"
@@ -312,6 +314,8 @@ class Daemon:
             return f"stay online until {self.stay_until}"
         if self.paused:
             return f"paused until {self.pause_until or 'resumed'}"
+        if self.config.get("schedule", {}).get("mode") == "manual":
+            return "only when you ask"
         if self.config.get("schedule", {}).get("mode") == "scheduled":
             state_text = "inside" if self.schedule_active else "outside"
             return f"{state_text} schedule ({schedule.schedule_summary(self.config['schedule'])})"

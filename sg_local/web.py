@@ -430,6 +430,7 @@ _SUMMARIES: list[tuple[re.Pattern[str], Any]] = [
     (re.compile(r"^mode: paused", re.I), "Paused for a while"),
     (re.compile(r"^mode: stay online", re.I), "Keep me online started"),
     (re.compile(r"^mode: always on", re.I), "Always on"),
+    (re.compile(r"^mode: only when you ask", re.I), "Off until you use Keep me online"),
     (re.compile(r"^config (?:re)?loaded: (\d+) workspace", re.I),
      lambda count: f"Settings loaded: {_plural(count, 'workspace', 'workspaces')}"),
     (re.compile(r"^cannot reload config", re.I), "Couldn't read the settings file"),
@@ -609,14 +610,14 @@ def build_state() -> dict[str, Any]:
 
 def update_schedule(payload: dict[str, Any]) -> dict[str, Any]:
     mode = str(payload.get("mode") or "").strip()
-    if mode not in {"always", "scheduled"}:
-        raise config.ConfigError("mode must be 'always' or 'scheduled'")
+    if mode not in schedule.MODES:
+        raise config.ConfigError("mode must be 'always', 'manual' or 'scheduled'")
 
     def change(cfg: dict[str, Any]) -> None:
         current = cfg.get("schedule", {})
-        if mode == "always":
+        if mode in {"always", "manual"}:
             updated = {
-                "mode": "always",
+                "mode": mode,
                 "active_days": current.get("active_days") or list(config.DAY_NAMES[:5]),
                 "start_time": current.get("start_time") or "09:00",
                 "end_time": current.get("end_time") or "17:00",

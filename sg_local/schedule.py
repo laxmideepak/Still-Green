@@ -1,6 +1,7 @@
 """Schedule parsing and evaluation.
 
-A schedule is either "always" or a weekly window:
+A schedule is "always", "manual" (only during "Keep me online") or a weekly
+window:
 
     {"mode": "scheduled",
      "active_days": ["monday", ..., "friday"],
@@ -147,17 +148,20 @@ def to_zone(moment: datetime | None, tz: Any) -> datetime:
     return moment.astimezone(tz) if tz is not None else moment.astimezone()
 
 
+MODES = {"always", "manual", "scheduled"}
+
+
 def validate_schedule(schedule: dict[str, Any]) -> tuple[bool, str]:
     mode = schedule.get("mode", "always")
-    if mode not in {"always", "scheduled"}:
-        return False, "schedule mode must be 'always' or 'scheduled'"
+    if mode not in MODES:
+        return False, "schedule mode must be 'always', 'manual' or 'scheduled'"
 
     try:
         resolve_timezone(schedule.get("timezone", "local"))
     except ConfigError as exc:
         return False, str(exc)
 
-    if mode == "always":
+    if mode in {"always", "manual"}:
         return True, ""
 
     try:
@@ -196,6 +200,8 @@ def is_within_schedule(
         return True
     if schedule.get("mode", "always") == "always":
         return True
+    if schedule.get("mode") == "manual":
+        return False  # only "Keep me online" turns it on
     window = _parse_window(schedule)
     if window is None:
         # A broken schedule should not silently switch presence off.
@@ -224,8 +230,8 @@ def _within(window: tuple[Any, list[str], int, int], now: datetime | None) -> bo
 
 
 def next_boundary(schedule: dict[str, Any] | None, now: datetime | None = None) -> datetime | None:
-    """Return the next schedule transition (best effort), or None for always."""
-    if not schedule or schedule.get("mode", "always") == "always":
+    """Return the next schedule transition (best effort), or None for always/manual."""
+    if not schedule or schedule.get("mode", "always") in {"always", "manual"}:
         return None
     window = _parse_window(schedule)
     if window is None:
@@ -249,6 +255,8 @@ def next_boundary(schedule: dict[str, Any] | None, now: datetime | None = None) 
 def schedule_summary(schedule: dict[str, Any]) -> str:
     if schedule.get("mode", "always") == "always":
         return "always on"
+    if schedule.get("mode") == "manual":
+        return "only when you ask"
     days = schedule.get("active_days") or list(DAY_NAMES)
     try:
         pretty_days = ", ".join(day[:3].title() for day in parse_days(days))

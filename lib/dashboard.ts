@@ -260,7 +260,9 @@ export function workspaceNote(workspace: WorkspaceState): string {
   if (workspace.status === "manual_away") return "You set yourself away, so Stillgreen leaves it alone.";
   if (workspace.paused) return "Paused until you resume it";
   if (workspace.connected) return "Live connection to Slack";
-  if (workspace.status === "scheduled_off") return "Waiting for your schedule";
+  if (workspace.status === "scheduled_off") {
+    return workspace.reason === "only when asked" ? "Off until you use Keep me online" : "Waiting for your schedule";
+  }
   if (workspace.status === "daemon_stopped") return "Stillgreen isn't running";
   if (workspace.reason) return capitalize(workspace.reason);
   return "Not connected";
@@ -551,6 +553,8 @@ export function statusSignals(
     presenceSignal = presence("fail", "Not confirmed", "No workspace can connect until you capture it again.");
   } else if (state.schedule.mode === "scheduled" && !state.schedule.active && !state.stay_active) {
     presenceSignal = presence("off", "Off schedule", "Outside your hours, so Slack shows your normal status.");
+  } else if (state.schedule.mode === "manual" && !state.stay_active) {
+    presenceSignal = presence("off", "Off", "Stillgreen is off until you use Keep me online, so Slack shows your normal status.");
   } else if (wanted.length === 0) {
     presenceSignal = presence("off", "Away (set by you)", "You set yourself away in Slack, so Stillgreen leaves it alone.");
   } else if (confirmed.length === wanted.length) {
@@ -592,6 +596,7 @@ export function statusSignals(
 export function afterStay(state: Pick<DaemonState, "paused" | "schedule">): string {
   if (state.paused) return "then your pause carries on";
   if (state.schedule.mode === "scheduled") return "then your schedule takes over";
+  if (state.schedule.mode === "manual") return "then it turns off and Slack shows your real status";
   return "then it goes back to always on";
 }
 
@@ -605,7 +610,8 @@ export function atWhen(value: string | null | undefined, now = Date.now()): stri
 export function modeLabel(state: Pick<DaemonState, "paused" | "stay_active" | "schedule">): string {
   if (state.stay_active) return "Keep me online";
   if (state.paused) return "Paused";
-  return state.schedule.mode === "scheduled" ? "Scheduled" : "Always on";
+  const mode = state.schedule.mode;
+  return mode === "scheduled" ? "Scheduled" : mode === "manual" ? "Only when I ask" : "Always on";
 }
 
 /** The "Next change" stat. Same words on the control page. */
@@ -726,6 +732,14 @@ export function presenceSummary(state: DaemonState, unreachable: boolean, now = 
       title: "Paused",
       detail: total === 1 ? "Your workspace is paused" : "Every workspace is paused",
       description: "Resume a workspace below to turn it back on.",
+    };
+  }
+  if (state.schedule.mode === "manual") {
+    return {
+      tone: "neutral",
+      title: "Off",
+      detail: "Until you ask",
+      description: "Slack shows your normal status. Use Keep me online to stay active for a while.",
     };
   }
   if (state.schedule.mode === "scheduled" && !state.schedule.active) {
@@ -855,14 +869,16 @@ export function setupSteps(
   const hoursChosen = state.schedule.saved ?? scheduled;
   const hoursNow = scheduled
     ? `Scheduled: ${state.schedule.summary || daysSummary(state.schedule.active_days)}.`
-    : "Always on.";
+    : state.schedule.mode === "manual"
+      ? "Only when I ask."
+      : "Always on.";
   steps.push({
     id: "hours",
     title: "Choose your hours",
     status: hoursChosen ? "done" : "todo",
     detail: hoursChosen
       ? `${hoursNow} Change it under Schedule any time.`
-      : `Now: ${hoursNow} Pick Always on or Scheduled under Schedule and save, so Stillgreen helps only when you want.`,
+      : `Now: ${hoursNow} Pick Always on, Scheduled or Only when I ask under Schedule and save, so Stillgreen helps only when you want.`,
   });
 
   const autostart = state.autostart;
@@ -879,7 +895,7 @@ export function setupSteps(
 
   // The same checks as the "Presence confirmed" signal (statusSignals).
   const pausedAll = state.paused && !state.stay_active;
-  const offSchedule = scheduled && !state.schedule.active && !state.stay_active;
+  const offSchedule = (scheduled || state.schedule.mode === "manual") && !state.schedule.active && !state.stay_active;
   const wanted = state.workspaces.filter(
     (item) =>
       !item.paused &&
@@ -971,6 +987,7 @@ const ACTIVITY_PHRASES: ReadonlyArray<[RegExp, string | ((...groups: string[]) =
   [/^mode: paused/i, "Paused for a while"],
   [/^mode: stay online/i, "Keep me online started"],
   [/^mode: always on/i, "Always on"],
+  [/^mode: only when you ask/i, "Off until you use Keep me online"],
   [/^config (?:re)?loaded: (\d+) workspace/i, (count) => `Settings loaded: ${count} ${count === "1" ? "workspace" : "workspaces"}`],
   [/^daemon started/i, "Stillgreen started"],
   [/^daemon (?:stopping|shutting down)/i, "Stillgreen is stopping"],

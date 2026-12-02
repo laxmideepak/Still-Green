@@ -2718,3 +2718,12 @@ html.has-dialog {
     background: none;
   }
 }
+
+/* Three schedule modes: keep each label on one line and let the header wrap. */
+#scheduleCard .card-header {
+  flex-wrap: wrap;
+}
+
+#scheduleCard .segmented > button {
+  white-space: nowrap;
+}
