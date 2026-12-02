@@ -7,6 +7,10 @@ type HeadingLevel = "h2" | "h3" | "h4";
 export type CardProps = HTMLAttributes<HTMLElement> & {
   /** Element to render. Use "section" with a CardHeader title for landmarks. */
   as?: "section" | "div" | "article";
+  /** No frame: no border, ground or shadow, and the parts lose their inner
+   *  rules and padding at the sides. For pages that lay sections out on the
+   *  page itself, like the dashboard. */
+  plain?: boolean;
 };
 
 /**
@@ -16,8 +20,8 @@ export type CardProps = HTMLAttributes<HTMLElement> & {
  *     <CardFooter>…</CardFooter>
  *   </Card>
  */
-export function Card({ as: Tag = "section", className, ...rest }: CardProps) {
-  return <Tag className={cx(styles.card, className)} {...rest} />;
+export function Card({ as: Tag = "section", plain, className, ...rest }: CardProps) {
+  return <Tag className={cx(styles.card, plain && styles.plain, className)} {...rest} />;
 }
 
 export type CardHeaderProps = Omit<HTMLAttributes<HTMLElement>, "title"> & {

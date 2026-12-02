@@ -123,7 +123,7 @@ export function DiagnosticsCard({ view, preview }: { view: DiagnosticsView; prev
   );
 
   return (
-    <Card aria-labelledby="diagnostics-title" id="check-setup">
+    <Card plain aria-labelledby="diagnostics-title" id="check-setup">
       <CardHeader
         titleId="diagnostics-title"
         title="Check my setup"
@@ -223,7 +223,7 @@ export function SetupChecklist({
 }) {
   const done = steps.filter((step) => step.status === "done").length;
   return (
-    <Card aria-labelledby="setup-title" className={styles.checklist}>
+    <Card plain aria-labelledby="setup-title" className={styles.checklist}>
       <CardHeader
         titleId="setup-title"
         title="Finish setting up"
