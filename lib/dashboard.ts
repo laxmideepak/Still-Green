@@ -108,6 +108,17 @@ export function duration(ms: number): string {
   return rest ? `${hours} h ${rest} min` : `${hours} h`;
 }
 
+/** "41 s", "3 min", "1 h 5 min": how long a gap lasted (sg_local/activity.py _duration). */
+export function spanText(seconds: number): string {
+  const s = Math.max(0, Math.round(seconds));
+  if (s < 60) return `${s} s`;
+  const m = Math.round(s / 60);
+  if (m < 60) return `${m} min`;
+  const hours = Math.floor(m / 60);
+  const rest = m % 60;
+  return rest ? `${hours} h ${rest} min` : `${hours} h`;
+}
+
 /** "just now", "12 s ago", "4 min ago", or a clock time. */
 export function ago(value: number | null, now = Date.now()): string {
   if (!value) return "";

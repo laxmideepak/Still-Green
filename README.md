@@ -55,7 +55,7 @@
     <td><strong>Reconnects by itself</strong><br>Checks every minute and reconnects if Slack marks you away.</td>
   </tr>
   <tr>
-    <td><strong>Activity log</strong><br>See what Stillgreen did and when, newest first.</td>
+    <td><strong>Activity log</strong><br>See how much of today Slack showed you as active, with each reconnect shown as one line.</td>
     <td><strong>Light and dark theme</strong><br>On the dashboard and on Stillgreen's own control page.</td>
     <td><strong>Private by design</strong><br>Your login stays with you. The website never sees it.</td>
   </tr>

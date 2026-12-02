@@ -66,8 +66,41 @@ export type ActivityEntry = {
   text: string;
   /** The line in plain words. Sent by newer daemons. */
   summary?: string;
-  tone: "green" | "amber" | "muted";
+  tone: "green" | "amber" | "muted" | "red";
   level: string;
+};
+
+/** One line of the grouped activity feed (sg_local/activity.py). Newer daemons only. */
+export type ActivityFeedItem =
+  | (ActivityEntry & { kind: "event" })
+  | {
+      /** A reconnect, folded into one line. Its steps are the raw entries, oldest first. */
+      kind: "reconnect";
+      cause: "away" | "dropped" | "slack";
+      workspace: string;
+      date: string;
+      time: string;
+      at?: string | null;
+      end_at: string | null;
+      seconds: number | null;
+      ongoing: boolean;
+      summary: string;
+      tone: "muted" | "amber";
+      steps: ActivityEntry[];
+    };
+
+/** Today at a glance (sg_local/activity.py build_today). Newer daemons only. */
+export type ActivityToday = {
+  start: string;
+  end: string;
+  workspaces: { workspace: string; segments: { from: string; to: string; state: "active" | "gap" | "off" }[] }[];
+  active_seconds: number;
+  gap_seconds: number;
+  active_percent: number | null;
+  gaps: number;
+  gaps_fixed: number;
+  longest_gap_seconds: number | null;
+  active_since: string | null;
 };
 
 export type DaemonState = {
@@ -105,6 +138,10 @@ export type DaemonState = {
   workspaces: WorkspaceState[];
   connected_count: number;
   activity: ActivityEntry[];
+  /** The same activity with each reconnect folded into one item. Newer daemons only. */
+  activity_feed?: ActivityFeedItem[] | null;
+  /** Today's timeline and numbers. Newer daemons only. */
+  activity_today?: ActivityToday | null;
   /** Set when the daemon cannot read config.json; workspaces is then empty. */
   config_error?: string | null;
   /** Newer daemons only. */

@@ -6,7 +6,7 @@
 import { useMemo, useRef, useState } from "react";
 import { DashboardView, type DashboardApi, type DashboardNotice, type SchedulePayload } from "./dashboard-kit";
 import { Button } from "./ui";
-import type { ActivityEntry, DaemonState, Diagnostics, WorkspaceState } from "@/lib/bridge";
+import type { ActivityEntry, ActivityFeedItem, ActivityToday, DaemonState, Diagnostics, WorkspaceState } from "@/lib/bridge";
 import { DAYS, clockFromHHMM, daysSummary } from "@/lib/dashboard";
 // The sample shows the real current version, so it never goes out of date.
 import packageInfo from "@/package.json";
@@ -35,6 +35,75 @@ function minutesAgo(now: Date, minutes: number) {
 
 function entry(at: Date, text: string, tone: ActivityEntry["tone"], workspace = ""): ActivityEntry {
   return { date: ymd(at), time: hhmm(at), at: iso(at), workspace, text, tone, level: "INFO" };
+}
+
+/** A sample reconnect: Slack showed the person away (or the connection dropped), then it was fixed. */
+function reconnect(at: Date, cause: "away" | "dropped", seconds: number, workspace: string): ActivityFeedItem {
+  const later = (s: number) => new Date(at.getTime() + s * 1000);
+  const steps =
+    cause === "away"
+      ? [
+          entry(at, "presence is away; reconnecting to reset it", "amber", workspace),
+          entry(later(1), "connected to Slack WebSocket (reconnect)", "green", workspace),
+          entry(later(2), "received hello from Slack", "muted", workspace),
+          entry(later(seconds), "presence is active", "green", workspace),
+        ]
+      : [
+          entry(at, "WebSocket closed (code 1006); will reconnect", "amber", workspace),
+          entry(later(seconds - 1), "connected to Slack WebSocket (reconnect)", "green", workspace),
+          entry(later(seconds), "received hello from Slack", "muted", workspace),
+        ];
+  return {
+    kind: "reconnect",
+    cause,
+    workspace,
+    date: ymd(at),
+    time: hhmm(at),
+    at: iso(at),
+    end_at: iso(later(seconds)),
+    seconds,
+    ongoing: false,
+    summary: cause === "away" ? `Away for ${seconds} s, then fixed` : `Connection dropped for ${seconds} s`,
+    tone: "muted",
+    steps,
+  };
+}
+
+/** Sample "today": Acme active with one short gap, Northwind paused a while ago. */
+function sampleToday(now: Date): ActivityToday {
+  const start = minutesAgo(now, 141);
+  const gapStart = minutesAgo(now, 95);
+  const gapEnd = new Date(gapStart.getTime() + 41000);
+  const paused = minutesAgo(now, 48);
+  const active = (now.getTime() - start.getTime()) / 1000 - 41 + (paused.getTime() - start.getTime()) / 1000;
+  return {
+    start: iso(start),
+    end: iso(now),
+    workspaces: [
+      {
+        workspace: "Acme Corp",
+        segments: [
+          { from: iso(start), to: iso(gapStart), state: "active" },
+          { from: iso(gapStart), to: iso(gapEnd), state: "gap" },
+          { from: iso(gapEnd), to: iso(now), state: "active" },
+        ],
+      },
+      {
+        workspace: "Northwind Studio",
+        segments: [
+          { from: iso(start), to: iso(paused), state: "active" },
+          { from: iso(paused), to: iso(now), state: "off" },
+        ],
+      },
+    ],
+    active_seconds: Math.round(active),
+    gap_seconds: 41,
+    active_percent: Math.round((1000 * active) / (active + 41)) / 10,
+    gaps: 1,
+    gaps_fixed: 1,
+    longest_gap_seconds: 41,
+    active_since: iso(gapEnd),
+  };
 }
 
 function scheduleSummary(schedule: Pick<SchedulePayload, "mode" | "active_days" | "start_time" | "end_time">) {
@@ -123,6 +192,14 @@ function sampleState(): DaemonState {
       entry(minutesAgo(now, 140), "Connected to Slack", "green", "Acme Corp"),
       entry(minutesAgo(now, 141), workHours ? "mode: inside schedule" : "mode: always on", "muted"),
     ],
+    activity_feed: [
+      { ...entry(minutesAgo(now, 48), "Paused Northwind Studio", "amber"), kind: "event" },
+      reconnect(minutesAgo(now, 95), "away", 41, "Acme Corp"),
+      reconnect(minutesAgo(now, 120), "dropped", 12, "Acme Corp"),
+      { ...entry(minutesAgo(now, 140), "Connected to Slack", "green", "Acme Corp"), kind: "event" },
+      { ...entry(minutesAgo(now, 141), workHours ? "mode: inside schedule" : "mode: always on", "muted"), kind: "event" },
+    ],
+    activity_today: sampleToday(now),
     config_error: null,
     health: { daemon: true, slack_reachable: true, checked_at: iso(now) },
   });
@@ -207,8 +284,13 @@ export function DashboardPreview({ notice, onConnect }: Props) {
     ) => {
       const current = latest.current;
       const changed = change(current);
+      const added = entry(new Date(), text(current), tone);
       return later(
-        settle({ ...changed, activity: [entry(new Date(), text(current), tone), ...changed.activity].slice(0, 30) }),
+        settle({
+          ...changed,
+          activity: [added, ...changed.activity].slice(0, 30),
+          activity_feed: [{ ...added, kind: "event" as const }, ...(changed.activity_feed || [])].slice(0, 40),
+        }),
       );
     };
 

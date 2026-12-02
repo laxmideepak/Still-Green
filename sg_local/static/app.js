@@ -53,6 +53,7 @@
     warn: [["path", { d: "M10.3 4.2 2.6 17.5A2 2 0 0 0 4.3 20.5h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0Z" }], ["path", { d: "M12 9.5v4M12 17h.01" }]],
     grid: [["rect", { x: 4, y: 4, width: 6.5, height: 6.5, rx: 1.5 }], ["rect", { x: 13.5, y: 4, width: 6.5, height: 6.5, rx: 1.5 }], ["rect", { x: 4, y: 13.5, width: 6.5, height: 6.5, rx: 1.5 }], ["rect", { x: 13.5, y: 13.5, width: 6.5, height: 6.5, rx: 1.5 }]],
     clock: [["circle", { cx: 12, cy: 12, r: 9 }], ["path", { d: "M12 7v5l3.2 2" }]],
+    chevronDown: [["path", { d: "m6 9 6 6 6-6" }]],
   };
 
   // How long Slack's "you are active" answer counts as fresh. The daemon asks
@@ -80,6 +81,8 @@
     stay: { kind: "duration", value: "1h" },
     stayWasActive: null,
     activityExpanded: false,
+    // Reconnect groups the person opened, so a refresh keeps them open.
+    openGroups: new Set(),
     diag: { result: null, error: null },
     sched: { base: null, draft: null, touched: false },
   };
@@ -146,6 +149,8 @@
   // Same clock as the web dashboard (lib/dashboard.ts clock): the browser's
   // own locale, so it matches the native time inputs next to it.
   const clockFmt = safeFormat({ hour: "numeric", minute: "2-digit" });
+  const secondsFmt = safeFormat({ hour: "numeric", minute: "2-digit", second: "2-digit" });
+  const hourFmt = safeFormat({ hour: "numeric" });
   const weekdayFmt = safeFormat({ weekday: "short" });
   const dateFmt = safeFormat({ month: "short", day: "numeric" });
   const longDateFmt = safeFormat({ weekday: "long", month: "short", day: "numeric" });
@@ -1507,8 +1512,130 @@
     return Number.isNaN(d.getTime()) ? null : d;
   }
 
+  // "41 s", "3 min", "1 h 5 min" (same as sg_local/activity.py _duration).
+  function spanText(seconds) {
+    const s = Math.max(0, Math.round(seconds));
+    if (s < 60) return `${s} s`;
+    const m = Math.round(s / 60);
+    if (m < 60) return `${m} min`;
+    const hrs = Math.floor(m / 60);
+    const rest = m % 60;
+    return rest ? `${hrs} h ${rest} min` : `${hrs} h`;
+  }
+
+  // Today at a glance: how much of the day Slack showed the person as active,
+  // and a bar per workspace. Older daemons don't send it.
+  function renderToday() {
+    const today = S.data.activity_today;
+    const box = $("#activityToday");
+    const start = today ? new Date(today.start).getTime() : NaN;
+    const end = today ? new Date(today.end).getTime() : NaN;
+    if (!today || !(end > start) || !Array.isArray(today.workspaces)) {
+      box.hidden = true;
+      return;
+    }
+    box.hidden = false;
+    const sig = JSON.stringify([today, new Date().toDateString()]);
+    if (S.sigs.today === sig) return;
+    S.sigs.today = sig;
+
+    const tracked = (today.active_seconds || 0) + (today.gap_seconds || 0);
+    if (typeof today.active_percent === "number" && tracked >= 600) {
+      $("#todayBig").textContent = `${today.active_percent}%`;
+      $("#todayLabel").textContent = "shown as active today";
+    } else {
+      $("#todayBig").textContent = spanText(today.active_seconds || 0);
+      $("#todayLabel").textContent = "shown as active today";
+    }
+    const open = (today.gaps || 0) - (today.gaps_fixed || 0);
+    const fixed = today.gaps_fixed || 0;
+    let sub;
+    if (open > 0) sub = "Slack shows you as away right now. Stillgreen is reconnecting.";
+    else if (fixed === 0) sub = "No gaps today.";
+    else if (fixed === 1) sub = "1 short gap, fixed by Stillgreen on its own.";
+    else sub = `${fixed} short gaps, each fixed by Stillgreen on its own.`;
+    $("#todaySub").textContent = sub;
+
+    const span = end - start;
+    const pct = (iso) => Math.min(100, Math.max(0, ((new Date(iso).getTime() - start) / span) * 100));
+    const named = today.workspaces.length > 1;
+    const rows = today.workspaces.map((row) => {
+      const segs = (row.segments || []).map((seg) => {
+        const left = pct(seg.from);
+        const width = Math.max(0, pct(seg.to) - left);
+        const words = seg.state === "active" ? "Active" : seg.state === "gap" ? "Short gap" : "Off";
+        return h("span", {
+          className: "tl-seg",
+          dataset: { state: seg.state },
+          attrs: {
+            style: `left:${left.toFixed(3)}%;width:${width.toFixed(3)}%`,
+            title: `${words}, ${clockFmt.format(new Date(seg.from))} to ${clockFmt.format(new Date(seg.to))}`,
+          },
+        });
+      });
+      const gaps = (row.segments || []).filter((seg) => seg.state === "gap");
+      const label = `${row.workspace || "Workspace"}: ${gaps.length ? `${plural(gaps.length, "short gap", "short gaps")} today, at ${gaps.map((g) => clockFmt.format(new Date(g.from))).join(", ")}` : "no gaps today"}.`;
+      return h("div", { className: "tl-row" },
+        named ? h("span", { className: "tl-name", text: row.workspace, attrs: { "aria-hidden": "true" } }) : null,
+        h("div", { className: "tl-track", attrs: { role: "img", "aria-label": label } }, segs));
+    });
+    $("#todayBars").replaceChildren(...rows);
+
+    // Four or five hour marks spread over the bar.
+    const ticks = [];
+    for (let i = 0; i <= 4; i += 1) {
+      const at = new Date(start + (span * i) / 4);
+      ticks.push(h("span", { text: i === 4 ? "now" : span >= 6 * 3600000 ? hourFmt.format(at) : clockFmt.format(at) }));
+    }
+    $("#todayAxis").replaceChildren(...ticks);
+
+    $("#todayFixed").textContent = String(fixed);
+    $("#todayLongest").textContent = typeof today.longest_gap_seconds === "number" ? spanText(today.longest_gap_seconds) : "None";
+    $("#todaySince").textContent = today.active_since ? fmtWhen(today.active_since) : "Not now";
+  }
+
+  function timeNode(entry, fmt = clockFmt) {
+    const at = activityDate(entry);
+    return h("time", { className: "log-time mono", attrs: { datetime: entry.at || `${entry.date}T${entry.time}` }, text: at ? fmt.format(at) : entry.time });
+  }
+
+  function eventRow(entry) {
+    const tone = ["green", "amber", "red"].includes(entry.tone) ? entry.tone : "muted";
+    const glyph = tone === "green" ? icon("check", 2.4) : tone === "amber" ? icon("warn", 2.4) : tone === "red" ? icon("alert", 2.4) : h("i");
+    return h("li", { className: "log-item" },
+      h("span", { className: "log-icon", dataset: { tone }, attrs: { "aria-hidden": "true" } }, glyph),
+      h("span", { className: "log-msg" },
+        h("span", { className: "log-text", text: entry.summary || sentence(entry.text).replace(/\.$/, ""), attrs: { title: entry.text } }),
+        entry.workspace ? h("span", { className: "log-ws", text: entry.workspace }) : null),
+      timeNode(entry));
+  }
+
+  // One reconnect, folded into one line. Open it to see each step.
+  function groupRow(item) {
+    const key = `${item.workspace}|${item.at}`;
+    const tone = item.ongoing ? "amber" : "muted";
+    const steps = (item.steps || []).map((step) => h("li", { className: "log-step" },
+      h("span", { text: step.summary || sentence(step.text).replace(/\.$/, ""), attrs: { title: step.text } }),
+      timeNode(step, secondsFmt)));
+    const details = h("details", { className: "log-group", open: S.openGroups.has(key) },
+      h("summary", { className: "log-summary" },
+        h("span", { className: "log-icon", dataset: { tone }, attrs: { "aria-hidden": "true" } }, icon("refresh", 2)),
+        h("span", { className: "log-msg" },
+          h("span", { className: "log-text", text: item.summary }),
+          h("span", { className: "log-ws", text: [item.workspace, plural(steps.length, "step", "steps")].filter(Boolean).join(" · ") })),
+        timeNode(item),
+        h("span", { className: "log-chevron", attrs: { "aria-hidden": "true" } }, icon("chevronDown", 2))),
+      h("ol", { className: "log-steps" }, steps));
+    details.addEventListener("toggle", () => {
+      if (details.open) S.openGroups.add(key); else S.openGroups.delete(key);
+    });
+    return h("li", { className: "log-item log-item-group" }, details);
+  }
+
   function renderActivity() {
-    const all = S.data.activity || [];
+    renderToday();
+    const feed = Array.isArray(S.data.activity_feed) ? S.data.activity_feed : null;
+    const all = feed || (S.data.activity || []).map((entry) => ({ ...entry, kind: "event" }));
     const events = S.activityExpanded ? all : all.slice(0, ACTIVITY_SHORT);
     const foot = $("#activityFoot");
     foot.hidden = all.length <= ACTIVITY_SHORT;
@@ -1516,6 +1643,9 @@
     const toggle = $("#activityToggle");
     toggle.textContent = S.activityExpanded ? "Show less" : "Show all";
     toggle.setAttribute("aria-expanded", String(S.activityExpanded));
+    $("#activitySub").textContent = feed
+      ? "Newest first. Each reconnect is one line: open it to see the steps."
+      : "What Stillgreen did lately, newest first.";
     const sig = JSON.stringify([S.activityExpanded, new Date().toDateString(), events]);
     if (S.sigs.log === sig) return;
     S.sigs.log = sig;
@@ -1535,14 +1665,7 @@
         lastDay = day;
         nodes.push(h("li", { className: "day-sep", text: day }));
       }
-      const tone = ["green", "amber"].includes(entry.tone) ? entry.tone : "muted";
-      const glyph = tone === "green" ? icon("check", 2.4) : tone === "amber" ? icon("warn", 2.4) : h("i");
-      nodes.push(h("li", { className: "log-item" },
-        h("span", { className: "log-icon", dataset: { tone }, attrs: { "aria-hidden": "true" } }, glyph),
-        h("span", { className: "log-msg" },
-          h("span", { className: "log-text", text: entry.summary || sentence(entry.text).replace(/\.$/, ""), attrs: { title: entry.text } }),
-          entry.workspace ? h("span", { className: "log-ws", text: entry.workspace }) : null),
-        h("time", { className: "log-time mono", attrs: { datetime: entry.at || `${entry.date}T${entry.time}` }, text: at ? clockFmt.format(at) : entry.time })));
+      nodes.push(entry.kind === "reconnect" ? groupRow(entry) : eventRow(entry));
     }
     list.replaceChildren(...nodes);
   }
