@@ -911,7 +911,7 @@ details[open] > .activitySummary .activityChevron {
 
 .activitySteps {
   margin: 0;
-  padding: 0 var(--space-5) var(--space-3) calc(var(--space-5) + 22px + var(--space-3));
+  padding: 0 0 var(--space-3) calc(22px + var(--space-3));
   list-style: none;
 }
 

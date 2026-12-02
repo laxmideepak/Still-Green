@@ -265,7 +265,10 @@ function StatusCard({
   const summary = presenceSummary(state, unreachable, now);
   const signals = statusSignals(state, { unreachable, now, lastOkAt });
   const total = state.workspaces.length;
-  const percent = state.activity_today?.active_percent;
+  const today = state.activity_today;
+  // Same rule as the Today summary: a share only after 10 minutes tracked.
+  const percent =
+    today && (today.active_seconds || 0) + (today.gap_seconds || 0) >= 600 ? today.active_percent : null;
 
   const pauseFor = () =>
     run("pause-all", () => api.pause({ duration: "1h" }), (next) => ({

@@ -98,17 +98,21 @@
     <div class="banners" id="banners"></div>
 
     <!-- Presence -->
-    <section class="card hero" id="overview" data-tone="muted" aria-labelledby="overviewTitle">
+    <section class="card card-plain hero" id="overview" data-tone="muted" aria-labelledby="overviewTitle">
       <div class="hero-main">
-        <span class="beacon" id="beacon" aria-hidden="true"><i></i></span>
+        <span class="beacon mascot" id="beacon" aria-hidden="true"><svg class="logo mascot-logo" data-mood="off" viewBox="0 0 64 32" aria-hidden="true" focusable="false"><defs><linearGradient id="sgLogoHero" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#a3e635"/><stop offset="1" stop-color="#10b981"/></linearGradient></defs><rect class="logo-track" width="64" height="32" rx="16"/><rect class="logo-track-on" width="64" height="32" rx="16" fill="url(#sgLogoHero)"/><g class="logo-knob"><circle cx="18" cy="16" r="12.5" fill="#fff"/><g class="logo-face-on" fill="none" stroke="#10b981" stroke-width="1.88" stroke-linecap="round"><path d="M11.38 14.31A2.13 2.13 0 0 1 15.63 14.31"/><path d="M20.38 14.31A2.13 2.13 0 0 1 24.63 14.31"/><path d="M11.75 17H24.25A6.25 6.25 0 0 1 11.75 17Z" fill="#10b981" stroke="none"/></g><g class="logo-face-off"><circle cx="13.75" cy="14.13" r="1.38"/><circle cx="22.25" cy="14.13" r="1.38"/><path d="M13.5 22.25A5.17 5.17 0 0 1 22.5 22.25" fill="none" stroke-width="1.88" stroke-linecap="round"/></g></g></svg></span>
         <div class="hero-text">
           <h2 class="hero-title" id="overviewTitle"><span class="skeleton skeleton-title"></span></h2>
           <p class="hero-detail" id="overviewDetail"><span class="skeleton skeleton-line"></span></p>
+          <div class="hero-actions" id="pauseControls" role="group" aria-label="Pause controls">
+            <button class="btn btn-secondary btn-sm" type="button" data-pause="1h" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4.5" width="4" height="15" rx="1"/><rect x="14" y="4.5" width="4" height="15" rx="1"/></svg><span class="btn-label">Pause 1 h</span></button>
+            <button class="btn btn-secondary btn-sm" type="button" data-pause="forever" hidden><span class="btn-label">Pause until I resume</span></button>
+            <button class="btn btn-primary btn-sm" type="button" data-resume hidden><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.5 19 12 8 18.5v-13Z"/></svg><span class="btn-label">Resume all</span></button>
+          </div>
         </div>
-        <div class="hero-actions" id="pauseControls" role="group" aria-label="Pause controls">
-          <button class="btn btn-secondary btn-sm" type="button" data-pause="1h" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4.5" width="4" height="15" rx="1"/><rect x="14" y="4.5" width="4" height="15" rx="1"/></svg><span class="btn-label">Pause 1 h</span></button>
-          <button class="btn btn-secondary btn-sm" type="button" data-pause="forever" hidden><span class="btn-label">Pause until I resume</span></button>
-          <button class="btn btn-primary btn-sm" type="button" data-resume hidden><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.5 19 12 8 18.5v-13Z"/></svg><span class="btn-label">Resume all</span></button>
+        <div class="ring" id="heroRing" hidden>
+          <svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><defs><linearGradient id="sgRing" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#a3e635"/><stop offset="1" stop-color="#10b981"/></linearGradient></defs><circle class="ring-track" cx="60" cy="60" r="52"/><circle class="ring-fill" cx="60" cy="60" r="52" pathLength="100" stroke="url(#sgRing)"/></svg>
+          <p class="ring-text"><strong id="heroRingValue"></strong><span>active today</span></p>
         </div>
       </div>
       <ul class="signals" id="signals" aria-label="Status checks"></ul>
@@ -121,7 +125,7 @@
     </section>
 
     <!-- Setup checklist: shown when nothing is set up yet or something fails. Worked out from live state. -->
-    <section class="card setup-card" id="setupCard" aria-labelledby="setupTitle" hidden>
+    <section class="card card-plain setup-card" id="setupCard" aria-labelledby="setupTitle" hidden>
       <header class="card-header">
         <div>
           <h2 class="card-title" id="setupTitle">Finish setting up</h2>
@@ -138,46 +142,54 @@
 
     <div class="layout">
       <div class="col">
-        <!-- Keep me online -->
-        <section class="card" id="stayCard" aria-labelledby="stayTitle">
+        <!-- Needs you: only when a workspace has a problem Stillgreen can't fix on its own -->
+        <section class="card card-plain needs-card" id="needsCard" aria-labelledby="needsTitle" hidden>
           <header class="card-header">
             <div>
-              <h2 class="card-title" id="stayTitle">Keep me online</h2>
-              <p class="card-description">Keep helping past your schedule or a pause, just for now. It ends on its own.</p>
+              <h2 class="card-title" id="needsTitle">Needs you</h2>
+              <p class="card-description" id="needsSub">Stillgreen can't fix this on its own.</p>
             </div>
-            <span class="badge badge-success" id="stayOn" hidden><span class="dot" aria-hidden="true"></span>On</span>
           </header>
-          <div class="card-body stay-body">
-            <form class="stay-picker" id="stayUntilForm" novalidate>
-              <div class="chip-group" role="group" aria-label="Keep me online for">
-                <button class="chip" type="button" data-stay="30m" aria-pressed="false">30 min</button>
-                <button class="chip" type="button" data-stay="1h" aria-pressed="true">1 h</button>
-                <button class="chip" type="button" data-stay="2h" aria-pressed="false">2 h</button>
-                <button class="chip" type="button" data-stay="3h" aria-pressed="false">3 h</button>
-              </div>
-              <span class="stay-or" aria-hidden="true"></span>
-              <div class="stay-until" id="stayUntilBox">
-                <label class="stay-until-label" for="stayUntil">Until</label>
-                <div class="input-group">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></svg>
-                  <input class="input input-sm time-input" id="stayUntil" type="time" aria-describedby="stayUntilError">
-                </div>
-                <span class="stay-until-today">today</span>
-              </div>
-            </form>
-            <p class="field-error" id="stayUntilError" role="alert"></p>
+          <ul class="needs-list" id="needsList"></ul>
+        </section>
+
+        <!-- Activity -->
+        <section class="card card-plain" id="activityCard" aria-labelledby="activityTitle">
+          <header class="card-header">
+            <div>
+              <h2 class="card-title" id="activityTitle">Activity</h2>
+              <p class="card-description" id="activitySub">What Stillgreen did lately, newest first.</p>
+            </div>
+          </header>
+          <div class="today" id="activityToday" hidden>
+            <p class="today-head"><span class="today-big" id="todayBig"></span> <span class="today-label" id="todayLabel"></span></p>
+            <p class="today-sub" id="todaySub"></p>
+            <div class="tl" id="todayBars"></div>
+            <div class="tl-axis mono" id="todayAxis" aria-hidden="true"></div>
+            <ul class="tl-legend" aria-hidden="true">
+              <li><i data-state="active"></i>Active</li>
+              <li><i data-state="gap"></i>Short gap</li>
+              <li><i data-state="off"></i>Off, paused or asleep</li>
+            </ul>
+            <dl class="today-stats">
+              <div><dt>Gaps fixed</dt><dd id="todayFixed">0</dd></div>
+              <div><dt>Longest gap</dt><dd id="todayLongest">None</dd></div>
+              <div><dt>Active since</dt><dd id="todaySince">Not now</dd></div>
+            </dl>
           </div>
-          <footer class="card-footer stay-foot">
-            <span class="stay-preview" id="stayPreview">Pick how long to keep helping.</span>
-            <span class="form-foot-actions">
-              <button class="btn btn-secondary btn-sm" type="button" id="stayCancel" hidden><span class="btn-label">Cancel</span></button>
-              <button class="btn btn-primary btn-sm" type="submit" form="stayUntilForm" id="stayUntilSubmit"><span class="btn-label">Keep on for 1 h</span></button>
-            </span>
+          <ol class="log" id="activity" aria-labelledby="activityTitle">
+            <li class="log-skel"><span class="skeleton skeleton-line"></span></li>
+            <li class="log-skel"><span class="skeleton skeleton-line"></span></li>
+            <li class="log-skel"><span class="skeleton skeleton-line"></span></li>
+          </ol>
+          <footer class="card-footer" id="activityFoot" hidden>
+            <span id="activityShown"></span>
+            <button class="btn btn-ghost btn-sm" type="button" id="activityToggle" aria-expanded="false">Show all</button>
           </footer>
         </section>
 
         <!-- Workspaces -->
-        <section class="card" id="workspacesCard" aria-labelledby="workspacesTitle">
+        <section class="card card-plain" id="workspacesCard" aria-labelledby="workspacesTitle">
           <header class="card-header" tabindex="-1">
             <div>
               <h2 class="card-title" id="workspacesTitle">Workspaces</h2>
@@ -192,7 +204,7 @@
         </section>
 
         <!-- Schedule -->
-        <section class="card" id="scheduleCard" aria-labelledby="scheduleTitle">
+        <section class="card card-plain" id="scheduleCard" aria-labelledby="scheduleTitle">
           <form id="scheduleForm" novalidate>
             <header class="card-header">
               <div>
@@ -249,54 +261,46 @@
       </div>
 
       <aside class="col" aria-label="Activity and settings">
-        <!-- Needs you: only when a workspace has a problem Stillgreen can't fix on its own -->
-        <section class="card needs-card" id="needsCard" aria-labelledby="needsTitle" hidden>
+        <!-- Keep me online -->
+        <section class="card card-plain" id="stayCard" aria-labelledby="stayTitle">
           <header class="card-header">
             <div>
-              <h2 class="card-title" id="needsTitle">Needs you</h2>
-              <p class="card-description" id="needsSub">Stillgreen can't fix this on its own.</p>
+              <h2 class="card-title" id="stayTitle">Keep me online</h2>
+              <p class="card-description">Keep helping past your schedule or a pause, just for now. It ends on its own.</p>
             </div>
+            <span class="badge badge-success" id="stayOn" hidden><span class="dot" aria-hidden="true"></span>On</span>
           </header>
-          <ul class="needs-list" id="needsList"></ul>
-        </section>
-
-        <!-- Activity -->
-        <section class="card" id="activityCard" aria-labelledby="activityTitle">
-          <header class="card-header">
-            <div>
-              <h2 class="card-title" id="activityTitle">Activity</h2>
-              <p class="card-description" id="activitySub">What Stillgreen did lately, newest first.</p>
-            </div>
-          </header>
-          <div class="today" id="activityToday" hidden>
-            <p class="today-head"><span class="today-big" id="todayBig"></span> <span class="today-label" id="todayLabel"></span></p>
-            <p class="today-sub" id="todaySub"></p>
-            <div class="tl" id="todayBars"></div>
-            <div class="tl-axis mono" id="todayAxis" aria-hidden="true"></div>
-            <ul class="tl-legend" aria-hidden="true">
-              <li><i data-state="active"></i>Active</li>
-              <li><i data-state="gap"></i>Short gap</li>
-              <li><i data-state="off"></i>Off, paused or asleep</li>
-            </ul>
-            <dl class="today-stats">
-              <div><dt>Gaps fixed</dt><dd id="todayFixed">0</dd></div>
-              <div><dt>Longest gap</dt><dd id="todayLongest">None</dd></div>
-              <div><dt>Active since</dt><dd id="todaySince">Not now</dd></div>
-            </dl>
+          <div class="card-body stay-body">
+            <form class="stay-picker" id="stayUntilForm" novalidate>
+              <div class="chip-group" role="group" aria-label="Keep me online for">
+                <button class="chip" type="button" data-stay="30m" aria-pressed="false">30 min</button>
+                <button class="chip" type="button" data-stay="1h" aria-pressed="true">1 h</button>
+                <button class="chip" type="button" data-stay="2h" aria-pressed="false">2 h</button>
+                <button class="chip" type="button" data-stay="3h" aria-pressed="false">3 h</button>
+              </div>
+              <span class="stay-or" aria-hidden="true"></span>
+              <div class="stay-until" id="stayUntilBox">
+                <label class="stay-until-label" for="stayUntil">Until</label>
+                <div class="input-group">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></svg>
+                  <input class="input input-sm time-input" id="stayUntil" type="time" aria-describedby="stayUntilError">
+                </div>
+                <span class="stay-until-today">today</span>
+              </div>
+            </form>
+            <p class="field-error" id="stayUntilError" role="alert"></p>
           </div>
-          <ol class="log" id="activity" aria-labelledby="activityTitle">
-            <li class="log-skel"><span class="skeleton skeleton-line"></span></li>
-            <li class="log-skel"><span class="skeleton skeleton-line"></span></li>
-            <li class="log-skel"><span class="skeleton skeleton-line"></span></li>
-          </ol>
-          <footer class="card-footer" id="activityFoot" hidden>
-            <span id="activityShown"></span>
-            <button class="btn btn-ghost btn-sm" type="button" id="activityToggle" aria-expanded="false">Show all</button>
+          <footer class="card-footer stay-foot">
+            <span class="stay-preview" id="stayPreview">Pick how long to keep helping.</span>
+            <span class="form-foot-actions">
+              <button class="btn btn-secondary btn-sm" type="button" id="stayCancel" hidden><span class="btn-label">Cancel</span></button>
+              <button class="btn btn-primary btn-sm" type="submit" form="stayUntilForm" id="stayUntilSubmit"><span class="btn-label">Keep on for 1 h</span></button>
+            </span>
           </footer>
         </section>
 
         <!-- Access code -->
-        <section class="card" id="codeCard" aria-labelledby="codeTitle">
+        <section class="card card-plain" id="codeCard" aria-labelledby="codeTitle">
           <header class="card-header">
             <div>
               <h2 class="card-title" id="codeTitle">Access code</h2>
@@ -327,7 +331,7 @@
         </section>
 
         <!-- Check my setup -->
-        <section class="card" id="diagCard" aria-labelledby="diagTitle">
+        <section class="card card-plain" id="diagCard" aria-labelledby="diagTitle">
           <header class="card-header">
             <div>
               <h2 class="card-title" id="diagTitle">Check my setup</h2>
@@ -350,7 +354,7 @@
         </section>
 
         <!-- Details -->
-        <section class="card" id="daemonCard" aria-labelledby="daemonTitle">
+        <section class="card card-plain" id="daemonCard" aria-labelledby="daemonTitle">
           <header class="card-header">
             <h2 class="card-title" id="daemonTitle">Details</h2>
             <span class="badge badge-neutral" id="daemonBadge"><span class="dot" aria-hidden="true"></span><span id="daemonBadgeText">Checking</span></span>

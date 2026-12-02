@@ -1578,6 +1578,7 @@
     const end = today ? new Date(today.end).getTime() : NaN;
     if (!today || !(end > start) || !Array.isArray(today.workspaces)) {
       box.hidden = true;
+      $("#heroRing").hidden = true;
       return;
     }
     box.hidden = false;
@@ -1586,6 +1587,13 @@
     S.sigs.today = sig;
 
     const tracked = (today.active_seconds || 0) + (today.gap_seconds || 0);
+    const ring = $("#heroRing");
+    ring.hidden = !(typeof today.active_percent === "number" && tracked >= 600);
+    if (!ring.hidden) {
+      const share = Math.max(0, Math.min(100, today.active_percent));
+      ring.style.setProperty("--p", String(share));
+      $("#heroRingValue").textContent = `${Math.floor(share)}%`;
+    }
     if (typeof today.active_percent === "number" && tracked >= 600) {
       $("#todayBig").textContent = `${today.active_percent}%`;
       $("#todayLabel").textContent = "shown as active today";

@@ -2206,3 +2206,334 @@ html.has-dialog {
     font-size: var(--font-size-xs);
   }
 }
+
+/* ---------- Open layout ----------
+   Sections sit on the page (card-plain) instead of in boxes, like the web
+   dashboard. Last in the file so it wins over the boxed rules above. */
+.layout {
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: var(--space-12);
+  margin-top: var(--space-10, 40px);
+}
+
+.col {
+  gap: var(--space-12);
+}
+
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: visible;
+  padding-top: var(--space-4);
+}
+
+.hero[data-tone="green"] {
+  background: none;
+}
+
+/* A soft glow behind the mascot carries the mood. */
+.hero::before {
+  position: absolute;
+  z-index: -1;
+  top: -40px;
+  left: -60px;
+  width: 420px;
+  height: 260px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--hero-glow, var(--text-subtle)) 22%, transparent), transparent);
+  content: "";
+  pointer-events: none;
+}
+
+.hero[data-tone="green"] { --hero-glow: #10b981; }
+.hero[data-tone="amber"] { --hero-glow: var(--warning); }
+.hero[data-tone="blue"] { --hero-glow: var(--info); }
+.hero[data-tone="red"] { --hero-glow: var(--danger); }
+
+.hero-main {
+  gap: var(--space-6);
+  padding: 0;
+}
+
+.beacon.mascot {
+  width: auto;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.mascot-logo {
+  width: 132px;
+  height: auto;
+  filter: drop-shadow(0 10px 24px color-mix(in srgb, var(--hero-glow, transparent) 35%, transparent));
+}
+
+.hero[data-tone="green"] .mascot-logo {
+  animation: bob 3.2s var(--ease) infinite;
+}
+
+@keyframes bob {
+  50% { transform: translateY(-4px) rotate(-1.5deg); }
+}
+
+.hero-title {
+  font-size: clamp(2rem, 1.2rem + 2.4vw, 3.25rem);
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+}
+
+.hero-detail {
+  margin-top: var(--space-2);
+}
+
+.hero-actions {
+  justify-content: flex-start;
+  margin-top: var(--space-4);
+}
+
+.ring {
+  position: relative;
+  display: grid;
+  width: 128px;
+  height: 128px;
+  flex-shrink: 0;
+  place-items: center;
+}
+
+.ring[hidden] {
+  display: none;
+}
+
+.ring svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+
+.ring circle {
+  fill: none;
+  stroke-width: 10;
+}
+
+.ring-track {
+  stroke: var(--surface-3);
+}
+
+.ring-fill {
+  stroke-dasharray: 100;
+  stroke-dashoffset: calc(100 - var(--p, 0));
+  stroke-linecap: round;
+  transition: stroke-dashoffset 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ring-text {
+  display: grid;
+  margin: 0;
+  text-align: center;
+}
+
+.ring-text strong {
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 1.75rem;
+  font-weight: var(--font-weight-semibold);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.ring-text span {
+  margin-top: 4px;
+  color: var(--text-subtle);
+  font-size: var(--font-size-xs);
+}
+
+.signals {
+  gap: var(--space-5);
+  margin-top: var(--space-6);
+  border-top: 0;
+}
+
+.signal {
+  padding: 0;
+  animation: rise 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.signal + .signal {
+  border-left: 0;
+}
+
+.signal:nth-child(2) { animation-delay: 60ms; }
+.signal:nth-child(3) { animation-delay: 120ms; }
+
+.stats,
+.today-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+}
+
+.stats {
+  margin-top: var(--space-3);
+}
+
+.stat,
+.today-stats div {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-sm);
+}
+
+.stat + .stat,
+.today-stats div + div {
+  border-left: 0;
+}
+
+.stat dt,
+.today-stats dt {
+  font-size: inherit;
+}
+
+.stat dd,
+.today-stats dd {
+  margin: 0;
+  font-size: inherit;
+}
+
+.today {
+  padding: 0 0 var(--space-6);
+  border-bottom: 0;
+}
+
+.tl-track {
+  height: 16px;
+  margin: 4px 0;
+  border-radius: var(--radius-full);
+  animation: tl-grow 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.tl-row:nth-child(2) .tl-track { animation-delay: 90ms; }
+.tl-row:nth-child(3) .tl-track { animation-delay: 180ms; }
+
+/* The day draws in from the left. */
+@keyframes tl-grow {
+  from { clip-path: inset(0 100% 0 0 round 999px); }
+  to { clip-path: inset(-4px -4px -4px 0 round 999px); }
+}
+
+.tl-seg[data-state="active"],
+.tl-seg[data-state="active"]:first-child,
+.tl-seg[data-state="active"]:last-child {
+  border-radius: var(--radius-full);
+  background: linear-gradient(90deg, #a3e635, #10b981);
+  box-shadow: 0 0 16px color-mix(in srgb, #10b981 30%, transparent);
+}
+
+.tl-seg[data-state="gap"] {
+  border-radius: var(--radius-full);
+  box-shadow: 0 0 0 2px var(--bg);
+}
+
+.tl-legend i[data-state="active"] {
+  background: linear-gradient(90deg, #a3e635, #10b981);
+}
+
+.ws,
+.log-item,
+.log-summary {
+  padding-inline: 0;
+}
+
+.log-item {
+  animation: rise 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.log-item-group {
+  padding: 0;
+}
+
+.log-steps {
+  padding-left: calc(22px + var(--space-3));
+  padding-right: 0;
+}
+
+.log-icon {
+  border: 0;
+  border-radius: 50%;
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(6px); }
+}
+
+@media (max-width: 1023px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 767px) {
+  .hero-main {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-4);
+  }
+
+  .mascot-logo {
+    width: 88px;
+  }
+
+  .ring {
+    width: 96px;
+    height: 96px;
+    margin-left: auto;
+  }
+
+  .ring-text strong {
+    font-size: 1.375rem;
+  }
+
+  .hero-text {
+    order: 3;
+    flex-basis: 100%;
+  }
+
+  .signals {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+
+  .signal + .signal {
+    border-top: 0;
+  }
+
+  .card-plain .card-header,
+  .card-plain .card-body,
+  .card-plain .card-footer,
+  .ws,
+  .log-item {
+    padding-left: 0;
+    padding-right: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero[data-tone="green"] .mascot-logo,
+  .signal,
+  .log-item,
+  .tl-track {
+    animation: none;
+  }
+
+  .ring-fill {
+    transition: none;
+  }
+}

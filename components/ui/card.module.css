@@ -76,7 +76,7 @@
   box-shadow: none;
 }
 
-.plain > .header {
+.plain .header {
   padding: 0 0 var(--space-4);
   border-bottom: 0;
 }
@@ -87,11 +87,11 @@
   letter-spacing: var(--tracking-tight);
 }
 
-.plain > .body {
+.plain .body {
   padding: 0;
 }
 
-.plain > .footer {
+.plain .footer {
   margin-top: var(--space-4);
   padding: 0;
   border: 0;
@@ -112,9 +112,9 @@
     padding: var(--space-3) var(--space-4);
   }
 
-  .plain > .header,
-  .plain > .body,
-  .plain > .footer {
+  .plain .header,
+  .plain .body,
+  .plain .footer {
     padding-inline: 0;
   }
 }
