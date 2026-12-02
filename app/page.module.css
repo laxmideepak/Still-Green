@@ -86,15 +86,65 @@
   scroll-margin-top: 64px;
 }
 
-.narrow {
-  max-width: 720px;
+/* One section per screen: each fills the view under the header, content
+   centred, so the next heading never peeks in. Taller content just grows. */
+.section,
+.final {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100svh;
+}
+
+.narrowWide {
   text-align: center;
 }
 
-.narrow .h2,
-.narrow .lead,
-.narrow .note {
+.narrowWide .h2,
+.narrowWide .lead {
   margin-inline: auto;
+}
+
+/* The one tinted band on the page, so the dark run of sections breaks once. */
+.band {
+  background: color-mix(in srgb, var(--accent) 5%, var(--bg));
+}
+
+/* Text beside a picture. */
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: var(--space-16);
+  align-items: center;
+}
+
+.controls {
+  display: grid;
+  gap: var(--space-6);
+  margin-top: var(--space-10);
+}
+
+.controls li {
+  display: flex;
+  gap: var(--space-4);
+}
+
+.controls .icon {
+  margin: 2px 0 0;
+}
+
+.controls .h3,
+.controls .body {
+  display: block;
+}
+
+.dayWrap {
+  margin-top: var(--space-16);
+}
+
+.diagramWrap {
+  max-width: 880px;
+  margin: var(--space-12) auto 0;
 }
 
 .ctas {
@@ -128,6 +178,31 @@
 
 .heroVisual {
   min-width: 0;
+}
+
+@media (min-width: 1025px) {
+  .heroGrid {
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+    min-height: calc(100svh - 64px);
+    padding-block: var(--space-16);
+  }
+}
+
+/* The hero enters once on load: text first, then the dashboard. */
+.enter,
+.enterLate {
+  animation: enter 700ms var(--ease) both;
+}
+
+.enterLate {
+  animation-delay: 160ms;
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
 }
 
 .announce {
@@ -179,25 +254,54 @@
 
 /* ---------- Steps and features: columns divided by thin rules ---------- */
 
-.steps,
-.features {
+.steps {
   display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-10);
   margin-top: var(--space-12);
 }
 
-.steps {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.features {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.steps > li,
-.features > li {
+.steps > li {
   padding-top: var(--space-5);
   border-top: 1px solid var(--border-strong);
+}
+
+.stepIcons {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  height: 48px;
+  margin-bottom: var(--space-8);
+}
+
+.stepIcons img {
+  height: 44px;
+  width: auto;
+}
+
+.stepGlyph {
+  color: var(--accent-text);
+}
+
+.stepGlyph svg {
+  width: 40px;
+  height: 40px;
+}
+
+.term {
+  display: block;
+  margin-top: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-sm);
+}
+
+.term span {
+  color: var(--accent-text);
 }
 
 .stepNumber {
@@ -322,13 +426,41 @@
 .final {
   padding: var(--space-24) 0;
   border-top: 1px solid var(--border);
+  overflow-x: clip;
+}
+
+/* The closing word, set as large as the column allows. */
+.bigWord {
+  color: var(--text);
+  font-size: clamp(96px, 24vw, 340px);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1;
+  letter-spacing: -0.06em;
+}
+
+.bigWord span {
+  color: var(--accent);
+}
+
+.finalRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-6) var(--space-12);
+  margin-top: var(--space-12);
+}
+
+.finalRow .ctas {
+  margin-top: 0;
 }
 
 /* ---------- Smaller screens ---------- */
 
 @media (max-width: 1024px) {
   .heroGrid,
-  .faqGrid {
+  .faqGrid,
+  .split {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-12);
   }
@@ -342,8 +474,8 @@
     max-width: 640px;
   }
 
-  .features {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .steps {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -378,11 +510,13 @@
     padding: var(--space-16) 0;
   }
 
-  .steps,
-  .features {
-    grid-template-columns: minmax(0, 1fr);
+  .steps {
     gap: var(--space-8);
     margin-top: var(--space-8);
+  }
+
+  .dayWrap {
+    margin-top: var(--space-10);
   }
 
   .faqItem summary {
@@ -395,5 +529,10 @@
 @media (prefers-reduced-motion: reduce) {
   .faqItem summary svg {
     transition: none;
+  }
+
+  .enter,
+  .enterLate {
+    animation: none;
   }
 }

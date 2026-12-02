@@ -329,10 +329,10 @@
   color: var(--warning-text);
 }
 
-.violet {
-  border-color: var(--violet-border);
-  background: var(--violet-soft);
-  color: var(--violet-text);
+.neutral {
+  border-color: var(--border);
+  background: var(--surface-3);
+  color: var(--text-muted);
 }
 
 .wsText {

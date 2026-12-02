@@ -1,0 +1,410 @@
+/* Pictures for the home page sections: the schedule window, the privacy
+   diagram and the workday moment. Tokens only; both themes. */
+
+.mono {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  color: var(--text-subtle);
+}
+
+/* ---------- Schedule window ---------- */
+
+.window {
+  margin: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  user-select: none;
+}
+
+.windowBody {
+  display: grid;
+  gap: var(--space-6);
+  padding: var(--space-6);
+}
+
+.schedHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  color: var(--text);
+  font-size: var(--font-size-md);
+}
+
+.week {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.weekRow {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.weekDay {
+  color: var(--text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.weekTrack {
+  position: relative;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-3);
+}
+
+.weekOn {
+  position: absolute;
+  inset-block: 0;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+}
+
+.weekTicks {
+  position: relative;
+  height: 16px;
+  margin-left: calc(40px + var(--space-3));
+  color: var(--text-subtle);
+  font-size: var(--font-size-xs);
+}
+
+.weekTicks span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.weekTicks span:first-child {
+  transform: none;
+}
+
+.keep {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.keep svg {
+  width: 16px;
+  height: 16px;
+  color: var(--accent-text);
+}
+
+.keep strong {
+  color: var(--text);
+}
+
+/* A switch, drawn on. */
+.keepOn {
+  position: relative;
+  width: 32px;
+  height: 18px;
+  margin-left: auto;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+}
+
+.keepOn::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+}
+
+/* ---------- Privacy diagram ---------- */
+
+.flow {
+  margin: 0;
+}
+
+.flowRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(40px, 0.6fr) minmax(0, 1.1fr) minmax(40px, 0.6fr) minmax(0, 1fr);
+  align-items: center;
+}
+
+.node {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  text-align: center;
+}
+
+.node img {
+  width: 32px;
+  height: 32px;
+}
+
+.node strong {
+  color: var(--text);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+}
+
+.node > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-subtle);
+  font-size: var(--font-size-sm);
+}
+
+.node > span svg {
+  width: 12px;
+  height: 12px;
+}
+
+.nodeHub {
+  padding-block: var(--space-8);
+  border-color: var(--accent-border);
+  box-shadow: 0 0 0 6px var(--accent-ring), var(--shadow-lg);
+}
+
+.hubMark {
+  width: 64px;
+  height: 32px;
+}
+
+/* A line with a pulse running along it, both ways, every 3 s. */
+.link {
+  position: relative;
+  height: 2px;
+  background: var(--border-strong);
+  overflow: hidden;
+}
+
+.link i {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 28%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  animation: pulse-run 3s var(--ease) infinite alternate;
+}
+
+@keyframes pulse-run {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(360%);
+  }
+}
+
+.noServer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-8);
+  color: var(--text-subtle);
+  font-size: var(--font-size-sm);
+}
+
+.noServer span {
+  text-decoration: line-through;
+  text-decoration-color: var(--danger);
+}
+
+.noServer svg {
+  width: 14px;
+  height: 14px;
+  color: var(--danger);
+}
+
+/* ---------- Workday moment ---------- */
+
+.day {
+  margin: 0;
+}
+
+.dayHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--font-size-lg);
+}
+
+.dayStat {
+  color: var(--text);
+  font-size: var(--font-size-display);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-display);
+  letter-spacing: var(--tracking-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.dayTrack {
+  position: relative;
+  height: 120px;
+  margin-top: var(--space-12);
+  border-radius: var(--radius);
+  background: var(--surface-3);
+}
+
+.dayFill {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius);
+  background: var(--accent);
+  transform-origin: left;
+  transform: scaleX(0);
+}
+
+/* A gap shows amber as the fill passes it, then turns green: fixed. */
+.dayGap {
+  position: absolute;
+  top: -8px;
+  bottom: -8px;
+  width: 6px;
+  margin-left: -3px;
+  border-radius: 2px;
+  background: var(--warning);
+  opacity: 0;
+}
+
+.dayGap em {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--text-muted);
+  font-size: var(--font-size-xs);
+  font-style: normal;
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+
+.dayTicks {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--space-3);
+  color: var(--text-subtle);
+  font-size: var(--font-size-xs);
+}
+
+.day[data-play] .dayFill {
+  animation: day-fill 2.8s var(--ease) forwards;
+}
+
+.day[data-play] .dayGap {
+  animation: gap-fix 0.9s var(--ease) forwards;
+  animation-delay: calc(0.5s + var(--i) * 0.8s);
+}
+
+@keyframes day-fill {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes gap-fix {
+  0% {
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+    background: var(--warning);
+  }
+  100% {
+    opacity: 1;
+    background: var(--accent-hover);
+  }
+}
+
+/* ---------- Smaller screens ---------- */
+
+@media (max-width: 760px) {
+  .flowRow {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+
+  .node {
+    width: 100%;
+    max-width: 320px;
+  }
+
+  .link {
+    width: 2px;
+    height: 40px;
+  }
+
+  .link i {
+    width: 100%;
+    height: 28%;
+    background: linear-gradient(180deg, transparent, var(--accent), transparent);
+    animation-name: pulse-down;
+  }
+
+  @keyframes pulse-down {
+    from {
+      transform: translateY(-100%);
+    }
+    to {
+      transform: translateY(360%);
+    }
+  }
+
+  .dayStat {
+    font-size: var(--font-size-4xl);
+    line-height: var(--line-height-4xl);
+  }
+
+  /* Every other hour label, so they fit. */
+  .weekTicks span:nth-child(even) {
+    display: none;
+  }
+
+  /* Labels would collide on a phone; the head line says it. */
+  .dayGap em {
+    display: none;
+  }
+
+  .windowBody {
+    padding: var(--space-4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .link i {
+    animation: none;
+    left: 36%;
+  }
+
+  .dayFill,
+  .day[data-play] .dayFill {
+    animation: none;
+    transform: none;
+  }
+
+  .dayGap,
+  .day[data-play] .dayGap {
+    animation: none;
+    opacity: 1;
+    background: var(--accent-hover);
+  }
+}

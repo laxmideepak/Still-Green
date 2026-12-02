@@ -6,15 +6,15 @@ type Workspace = {
   initial: string;
   name: string;
   host: string;
-  tone: "info" | "warning" | "violet";
-  status: { label: string; tone: "success" | "warning" | "violet" };
+  tone: "info" | "warning" | "neutral";
+  status: { label: string; tone: "success" | "warning" | "neutral" };
 };
 
 // Example workspaces for the picture only. Not real people or data.
 const workspaces: Workspace[] = [
-  { initial: "A", name: "Acme Corp", host: "acme-corp.slack.com", tone: "info", status: { label: "Active", tone: "success" } },
-  { initial: "N", name: "Northwind", host: "northwind.slack.com", tone: "warning", status: { label: "Paused", tone: "warning" } },
-  { initial: "D", name: "Design Club", host: "designclub.slack.com", tone: "violet", status: { label: "Away (set by you)", tone: "violet" } },
+  { initial: "L", name: "Larchmere", host: "larchmere.slack.com", tone: "info", status: { label: "Active", tone: "success" } },
+  { initial: "F", name: "Fernway", host: "fernway.slack.com", tone: "warning", status: { label: "Paused", tone: "warning" } },
+  { initial: "D", name: "Design Club", host: "designclub.slack.com", tone: "neutral", status: { label: "Away (set by you)", tone: "neutral" } },
 ];
 
 const ticks = ["12 AM", "6 AM", "12 PM", "6 PM", "now"];
@@ -25,7 +25,7 @@ type Segment = { from: number; to: number; state: "active" | "gap" };
 // drawn as thin marks; the empty part is off (paused, or set away by you).
 const bars: { name: string; segments: Segment[] }[] = [
   {
-    name: "Acme Corp",
+    name: "Larchmere",
     segments: [
       { from: 0, to: 6, state: "active" },
       { from: 36, to: 100, state: "active" },
@@ -33,7 +33,7 @@ const bars: { name: string; segments: Segment[] }[] = [
       { from: 88, to: 88.6, state: "gap" },
     ],
   },
-  { name: "Northwind", segments: [{ from: 36, to: 71, state: "active" }] },
+  { name: "Fernway", segments: [{ from: 36, to: 71, state: "active" }] },
   {
     name: "Design Club",
     segments: [
@@ -115,7 +115,7 @@ export function ProductPreview() {
               </span>
               <span className={styles.eventText}>
                 <span>Away for 41 s, then fixed</span>
-                <span className={styles.eventSub}>Acme Corp · 5 steps</span>
+                <span className={styles.eventSub}>Larchmere · 5 steps</span>
               </span>
               <span className={styles.mono}>2:14 PM</span>
             </div>
@@ -144,7 +144,7 @@ export function ProductPreview() {
         </span>
         <span className={styles.toastText}>
           <strong>Schedule started</strong>
-          <span>Slack confirmed you as active in Acme Corp</span>
+          <span>Slack confirmed you as active in Larchmere</span>
         </span>
       </div>
     </figure>
