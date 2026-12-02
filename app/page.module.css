@@ -31,11 +31,6 @@
   background-image: linear-gradient(100deg, #a3e635, #10b981);
 }
 
-.center {
-  margin-inline: auto;
-  text-align: center;
-}
-
 .h2 {
   max-width: 640px;
   color: var(--text);
@@ -176,10 +171,6 @@
   align-items: center;
   gap: var(--space-3);
   margin-top: var(--space-8);
-}
-
-.ctasCenter {
-  justify-content: center;
 }
 
 /* ---------- Hero ---------- */
@@ -340,17 +331,6 @@
   font-family: var(--font-mono);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
-}
-
-.icon {
-  display: block;
-  margin-bottom: var(--space-3);
-  color: var(--accent-text);
-}
-
-.icon svg {
-  width: 18px;
-  height: 18px;
 }
 
 /* ---------- Privacy ---------- */

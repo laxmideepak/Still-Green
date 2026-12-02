@@ -22,6 +22,7 @@ const { brandMood } = await import(path.join(ROOT, "lib/dashboard.ts"));
 function workerRule() {
   const context = vm.createContext({
     chrome: { runtime: { onMessage: { addListener() {} } } },
+    importScripts: (file) => vm.runInContext(readFileSync(path.join(ROOT, "extension", file), "utf8"), context),
     URL,
     fetch: () => Promise.reject(new Error("no network in tests")),
   });

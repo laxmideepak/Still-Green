@@ -1,12 +1,6 @@
 /* Pictures for the home page sections: the week schedule, the privacy
    diagram and the workday moment. Tokens only; both themes. */
 
-.mono {
-  font-family: var(--font-mono);
-  font-size: var(--font-size-xs);
-  color: var(--text-subtle);
-}
-
 /* ---------- Week schedule: open pills, no window ---------- */
 
 .weekFig {

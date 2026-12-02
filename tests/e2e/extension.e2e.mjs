@@ -370,7 +370,7 @@ describe("capture extension", () => {
 
     const message = page.locator(".message.bad");
     await message.waitFor();
-    assert.match(await message.innerText(), /Plain http is only allowed to this machine/);
+    assert.match(await message.innerText(), /Refusing to send your Slack session over plain http/);
     assert.deepEqual(await teamIds(), []);
     await page.close();
   });

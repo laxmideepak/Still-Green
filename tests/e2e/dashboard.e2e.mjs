@@ -440,7 +440,9 @@ describe("dashboard health", () => {
       const slack = checklist.locator('[data-step="slack"]');
       assert.equal(await running.getAttribute("data-status"), "done");
       assert.equal(await slack.getAttribute("data-status"), "todo");
-      assert.equal(await checklist.locator("[data-step]").count(), 5);
+      // "Start at login" shows only where autostart works (macOS).
+      const autostart = (await daemonState()).autostart?.supported;
+      assert.equal(await checklist.locator("[data-step]").count(), autostart ? 6 : 5);
       await slack.getByRole("button", { name: "Add workspace" }).click();
       await page.getByRole("dialog", { name: "Add a Slack workspace" }).waitFor();
       assert.deepEqual(problems, []);

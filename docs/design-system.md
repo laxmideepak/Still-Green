@@ -378,7 +378,7 @@ Tones: `neutral`, `info`, `success`, `warning`, `danger`.
 
 ```tsx
 <EmptyState
-  icon={<Grid />}
+  icon={<Puzzle />}
   title="No workspaces yet"
   description="Open Slack in Chrome and click Capture from Slack in the extension."
   actions={<Button variant="primary">Add workspace</Button>}

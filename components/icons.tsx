@@ -223,25 +223,6 @@ export function CheckCircle(props: IconProps) {
   );
 }
 
-export function Moon(props: IconProps) {
-  return (
-    <Icon {...props}>
-      <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" />
-    </Icon>
-  );
-}
-
-export function Grid(props: IconProps) {
-  return (
-    <Icon {...props}>
-      <rect x="4" y="4" width="6.5" height="6.5" rx="1.5" />
-      <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" />
-      <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" />
-      <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" />
-    </Icon>
-  );
-}
-
 export function Refresh(props: IconProps) {
   return (
     <Icon {...props}>

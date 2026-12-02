@@ -16,6 +16,7 @@ requirements.in
 Formula/
 .github/
 .claude/
+.agents/
 skills-lock.json
 .pytest_cache/
 __pycache__/

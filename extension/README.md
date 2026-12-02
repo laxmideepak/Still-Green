@@ -53,8 +53,8 @@ address the notice named (for example `http://127.0.0.1:8765`). The service
 worker (`background.js`) refuses to capture when that is missing, older than
 `CONSENT_VERSION`, or for a different address than the one set now, so a
 changed notice or a new address (for example a cloud server) is shown again. When you
-change the notice text in `popup.html`, bump `CONSENT_VERSION` in both
-`popup.js` and `background.js`.
+change the notice text in `popup.html`, bump `CONSENT_VERSION` in
+`shared.js`.
 
 Slack does not officially support keeping you active, and your employer may
 not allow it. See the [privacy policy](../docs/privacy.md) and the

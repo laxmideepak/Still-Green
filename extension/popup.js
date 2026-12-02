@@ -1,8 +1,3 @@
-const DEFAULT_DAEMON = "http://127.0.0.1:8765";
-// Bump when the consent text in popup.html changes; everyone is asked again.
-// Keep in sync with CONSENT_VERSION in background.js, which enforces it.
-const CONSENT_VERSION = 1;
-const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "[::1]"]);
 const SVG_NS = "http://www.w3.org/2000/svg";
 let daemonRunning = false;
 // Only one problem shows at a time: once a capture fails, its message is the
@@ -136,32 +131,6 @@ function normalizeUrl(value) {
   return trimmed.replace(/\/+$/, "");
 }
 
-// Mirrors the check in background.js, which is the one that is enforced.
-function daemonUrlProblem(value) {
-  let url;
-  try {
-    url = new URL(value);
-  } catch {
-    return "The Stillgreen address is not a valid web address.";
-  }
-  if (url.username || url.password) {
-    return "The Stillgreen address must not contain a username or password.";
-  }
-  if (url.protocol !== "http:" && url.protocol !== "https:") {
-    return "The Stillgreen address must start with http:// or https://.";
-  }
-  if (url.protocol === "https:") return null;
-  if (url.protocol === "http:" && LOOPBACK_HOSTS.has(url.hostname)) return null;
-  return "Plain http is only allowed to this machine. Use http://127.0.0.1:8765 or an https:// URL.";
-}
-
-function normalizeCode(value) {
-  return String(value || "")
-    .replace(/[‐-―−]/g, "-")
-    .replace(/\s+/g, "")
-    .toUpperCase();
-}
-
 function currentHost() {
   try {
     return new URL(normalizeUrl(daemonInput.value)).host;
@@ -189,29 +158,10 @@ function showDestination() {
   return true;
 }
 
-// A plain next step. The worker (background.js) writes it for every refusal.
-function nextStep(item) {
-  return item.next || "";
-}
-
 // ---------------------------------------------------------------- consent
-
-function originOf(url) {
-  try {
-    return new URL(url).origin;
-  } catch {
-    return "";
-  }
-}
 
 function currentOrigin() {
   return originOf(normalizeUrl(daemonInput.value));
-}
-
-// The OK is for this notice and this Stillgreen address only.
-// Mirrors consentFits() in background.js, which is the one that is enforced.
-function consentFits(consent, origin) {
-  return Boolean(consent && consent.version === CONSENT_VERSION && origin && consent.origin === origin);
 }
 
 async function storedConsent() {
@@ -300,7 +250,7 @@ function renderItems(items) {
     detail.textContent = item.ok ? "Added to Stillgreen" : item.error;
     body.append(title, detail);
 
-    const step = item.ok ? "" : nextStep(item);
+    const step = item.ok ? "" : item.next || "";
     if (step) {
       const next = document.createElement("span");
       next.className = "result-next";
