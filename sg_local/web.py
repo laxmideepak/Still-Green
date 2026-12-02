@@ -41,7 +41,7 @@ from importlib import resources
 from typing import Any
 from urllib.parse import parse_qs, unquote, urlparse, urlsplit
 
-from . import __version__, config, diagnostics, errors, launchd, schedule, state
+from . import __version__, activity, config, diagnostics, errors, launchd, schedule, state
 from .slack import SlackAPIError, SlackClient, redact
 
 BRIDGE_PATH = config.CONFIG_DIR / "bridge.json"
@@ -408,6 +408,7 @@ _SUMMARIES: list[tuple[re.Pattern[str], Any]] = [
     (re.compile(r"^connected to slack websocket", re.I), "Connected to Slack"),
     (re.compile(r"^received hello from slack", re.I), "Slack confirmed the connection"),
     (re.compile(r"^presence is active", re.I), "Slack shows you as active"),
+    (re.compile(r"^presence still active", re.I), "Slack still shows you as active"),
     (re.compile(r"^presence is manually away", re.I), "You set yourself away, so it was left alone"),
     (re.compile(r"^presence is (\S+); reconnecting", re.I), "Slack showed you as away, so Stillgreen reconnected"),
     (re.compile(r"^reconnecting to reset presence", re.I), "Reconnecting so Slack can show you as active"),
@@ -479,10 +480,16 @@ def _log_timestamp(date: str, clock: str) -> str | None:
     return moment.isoformat(timespec="seconds")
 
 
-def _activity(limit: int = 30) -> list[dict[str, Any]]:
-    lines = state.tail_log(500).splitlines()
+# How many log lines to read for the activity card. The daemon writes a line
+# when something changes, plus a "still active" line every 15 minutes per
+# workspace, so this usually covers more than a day.
+ACTIVITY_LOG_LINES = 1200
+
+
+def _log_entries(lines: int = ACTIVITY_LOG_LINES) -> list[dict[str, Any]]:
+    """The activity lines, oldest first, each with its time as ``dt``."""
     events: list[dict[str, Any]] = []
-    for line in lines:
+    for line in state.tail_log(lines).splitlines():
         match = LOG_RE.match(line)
         if not match:
             continue
@@ -490,19 +497,41 @@ def _activity(limit: int = 30) -> list[dict[str, Any]]:
         if level == "DEBUG" or workspace == WEB_LOG_NAME:
             continue
         text = redact(message)
-        events.append(
-            {
-                "date": date,
-                "time": clock[:5],
-                "at": _log_timestamp(date, clock),
-                "workspace": workspace or "",
-                "text": text,
-                "summary": redact(summarize(message)),
-                "tone": _tone(level, message),
-                "level": level,
-            }
-        )
-    return list(reversed(events[-limit:]))
+        entry = {
+            "date": date,
+            "time": clock[:5],
+            "at": _log_timestamp(date, clock),
+            "workspace": workspace or "",
+            "text": text,
+            "summary": redact(summarize(message)),
+            "tone": _tone(level, message),
+            "level": level,
+        }
+        events.append(activity.dated(entry, date, clock) or {**entry, "dt": None})
+    return events
+
+
+def _activity(limit: int = 30, entries: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
+    if entries is None:
+        entries = _log_entries(500)
+    listed = [entry for entry in entries if not activity.is_heartbeat(entry)]
+    return [{key: value for key, value in entry.items() if key != "dt"} for entry in reversed(listed[-limit:])]
+
+
+def _activity_view(workspace_names: list[str]) -> dict[str, Any]:
+    """The flat list (for older pages), the grouped feed and today's timeline."""
+    entries = _log_entries()
+    timed = [entry for entry in entries if entry["dt"] is not None]
+    # Never let the summary break the whole page: older pages still get the list.
+    try:
+        feed: list[dict[str, Any]] | None = activity.build_feed(timed)
+    except Exception:
+        feed = None
+    try:
+        today = activity.build_today(timed, workspace_names, datetime.now().astimezone())
+    except Exception:
+        today = None
+    return {"activity": _activity(entries=entries), "activity_feed": feed, "activity_today": today}
 
 
 def build_state() -> dict[str, Any]:
@@ -568,7 +597,7 @@ def build_state() -> dict[str, Any]:
         "autostart": autostart_status(),
         "workspaces": workspaces,
         "connected_count": active_workspaces,
-        "activity": _activity(),
+        **_activity_view([str(item.get("name") or "") for item in workspaces]),
     }
 
 

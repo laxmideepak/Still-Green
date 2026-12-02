@@ -108,6 +108,17 @@ export function duration(ms: number): string {
   return rest ? `${hours} h ${rest} min` : `${hours} h`;
 }
 
+/** "41 s", "3 min", "1 h 5 min": how long a gap lasted (sg_local/activity.py _duration). */
+export function spanText(seconds: number): string {
+  const s = Math.max(0, Math.round(seconds));
+  if (s < 60) return `${s} s`;
+  const m = Math.round(s / 60);
+  if (m < 60) return `${m} min`;
+  const hours = Math.floor(m / 60);
+  const rest = m % 60;
+  return rest ? `${hours} h ${rest} min` : `${hours} h`;
+}
+
 /** "just now", "12 s ago", "4 min ago", or a clock time. */
 export function ago(value: number | null, now = Date.now()): string {
   if (!value) return "";
@@ -362,6 +373,23 @@ export function workspaceProblem(workspace: WorkspaceState): ErrorInfo | null {
     };
   }
   return null;
+}
+
+/**
+ * Problems only the person can fix. Network trouble is left out: Stillgreen
+ * keeps retrying that by itself. Same list as sg_local/static/app.js.
+ */
+export const NEEDS_YOU_CODES = ["slack_auth_rejected", "workspace_invalid", "tls_untrusted", "clock_wrong", "proxy_failed"];
+
+/** Workspaces with a problem Stillgreen can't fix on its own, for the "Needs you" card. */
+export function needsYou(state: DaemonState): { workspace: WorkspaceState; info: ErrorInfo }[] {
+  return state.workspaces.flatMap((workspace) => {
+    const info = workspaceProblem(workspace);
+    if (!info) return [];
+    const signedOut = workspace.status === "invalid_token" || workspace.auth === "rejected";
+    if (!signedOut && workspace.status !== "invalid_config" && !NEEDS_YOU_CODES.includes(info.code)) return [];
+    return [{ workspace, info }];
+  });
 }
 
 /** When Slack last confirmed you as active anywhere, as a moment in this browser's clock. */

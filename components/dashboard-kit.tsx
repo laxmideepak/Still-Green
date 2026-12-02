@@ -8,9 +8,11 @@ import Link from "next/link";
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { Brand } from "./brand";
 import {
+  AlertCircle,
   AlertTriangle,
   ArrowUpRight,
   Check,
+  ChevronDown,
   Copy,
   Eye,
   EyeOff,
@@ -20,6 +22,7 @@ import {
   Play,
   Plus,
   Puzzle,
+  Refresh,
   Trash,
 } from "./icons";
 import {
@@ -50,6 +53,9 @@ import {
   saveBlob,
   scheduleTimezone,
   todayAt,
+  type ActivityEntry,
+  type ActivityFeedItem,
+  type ActivityToday,
   type DaemonState,
   type Diagnostics,
   type WorkspaceState,
@@ -78,12 +84,14 @@ import {
   longDate,
   modeLabel,
   needsSetupHelp,
+  needsYou,
   nextChangeText,
   onlineCount,
   presenceSummary,
   brandMood,
   setupSteps,
   since,
+  spanText,
   statusSignals,
   weeklyHours,
   when,
@@ -544,6 +552,11 @@ function KeepOnlineCard({
 
 // ------------------------------------------------------------------ workspaces
 
+/** The workspace row's id, so the "Needs you" card can jump to it. */
+function workspaceRowId(teamId: string) {
+  return `ws-${String(teamId).replace(/[^A-Za-z0-9_-]/g, "")}`;
+}
+
 function WorkspaceRow({
   workspace,
   state,
@@ -567,7 +580,7 @@ function WorkspaceRow({
   const pauseKey = `pause-${workspace.team_id}`;
   const resumeKey = `resume-${workspace.team_id}`;
   return (
-    <li className={styles.wsRow}>
+    <li className={styles.wsRow} id={workspaceRowId(workspace.team_id)} tabIndex={-1}>
       <span className={styles.avatar} data-tone={avatarTone(workspace.team_id)} aria-hidden="true">
         {initial(workspace.name)}
       </span>
@@ -966,13 +979,244 @@ function ScheduleCard({
   );
 }
 
+// ------------------------------------------------------------------ needs you
+
+/** Only when a workspace has a problem Stillgreen can't fix on its own. */
+function NeedsYouCard({ state }: { state: DaemonState }) {
+  const items = needsYou(state);
+  if (items.length === 0) return null;
+  const show = (teamId: string) => {
+    const row = document.getElementById(workspaceRowId(teamId));
+    if (!row) return;
+    row.scrollIntoView({ behavior: "smooth", block: "center" });
+    row.focus({ preventScroll: true });
+  };
+  return (
+    <Card aria-labelledby="needs-title" className={styles.needsCard}>
+      <CardHeader
+        titleId="needs-title"
+        title="Needs you"
+        description={
+          items.length > 1
+            ? `${items.length} workspaces have a problem Stillgreen can't fix on its own.`
+            : "Stillgreen can't fix this on its own."
+        }
+      />
+      <ul className={styles.needsList}>
+        {items.map(({ workspace, info }) => (
+          <li key={workspace.team_id} className={styles.needsItem}>
+            <span className={styles.needsIcon} aria-hidden="true">
+              <AlertCircle />
+            </span>
+            <div className={styles.needsText}>
+              <p className={styles.needsTitle}>
+                <strong>{workspace.name || "Workspace"}</strong>: {info.title}
+              </p>
+              {info.message && <p className={styles.needsMuted}>{info.message}</p>}
+              {info.action && (
+                <p className={styles.needsMuted}>
+                  <b>What to do:</b> {info.action}
+                </p>
+              )}
+              <div className={styles.needsActions}>
+                <Button size="sm" variant="secondary" onClick={() => show(workspace.team_id)}>
+                  Show workspace
+                </Button>
+              </div>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
 // ------------------------------------------------------------------ activity
 
 const ACTIVITY_SHORT = 6;
 
+function entryTime(entry: Pick<ActivityEntry, "at" | "date" | "time">, seconds = false) {
+  const at = activityDate(entry);
+  const text = !at
+    ? entry.time
+    : seconds
+      ? new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit", second: "2-digit" }).format(at)
+      : clock(at);
+  return (
+    <time className={cx("mono", styles.activityTime)} dateTime={entry.at || `${entry.date}T${entry.time}`}>
+      {text}
+    </time>
+  );
+}
+
+/** Today at a glance: how much of the day Slack showed the person as active. */
+function TodaySummary({ today }: { today: ActivityToday }) {
+  const start = new Date(today.start).getTime();
+  const end = new Date(today.end).getTime();
+  if (!(end > start)) return null;
+  const span = end - start;
+  const pct = (iso: string) => Math.min(100, Math.max(0, ((new Date(iso).getTime() - start) / span) * 100));
+  const tracked = (today.active_seconds || 0) + (today.gap_seconds || 0);
+  const big =
+    typeof today.active_percent === "number" && tracked >= 600 ? `${today.active_percent}%` : spanText(today.active_seconds || 0);
+  const fixed = today.gaps_fixed || 0;
+  const open = (today.gaps || 0) - fixed;
+  const sub =
+    open > 0
+      ? "Slack shows you as away right now. Stillgreen is reconnecting."
+      : fixed === 0
+        ? "No gaps today."
+        : fixed === 1
+          ? "1 short gap, fixed by Stillgreen on its own."
+          : `${fixed} short gaps, each fixed by Stillgreen on its own.`;
+  const named = today.workspaces.length > 1;
+  const hour = new Intl.DateTimeFormat(undefined, { hour: "numeric" });
+  const ticks = [0, 1, 2, 3, 4].map((i) => {
+    if (i === 4) return "now";
+    const at = new Date(start + (span * i) / 4);
+    return span >= 6 * 3600000 ? hour.format(at) : clock(at);
+  });
+  const words = { active: "Active", gap: "Short gap", off: "Off, paused or asleep" } as const;
+
+  return (
+    <div className={styles.today}>
+      <p className={styles.todayHead}>
+        <span className={styles.todayBig}>{big}</span> shown as active today
+      </p>
+      <p className={styles.todaySub}>{sub}</p>
+      <div className={styles.tl}>
+        {today.workspaces.map((row) => {
+          const gaps = row.segments.filter((seg) => seg.state === "gap");
+          const label = `${row.workspace || "Workspace"}: ${
+            gaps.length
+              ? `${gaps.length} ${gaps.length === 1 ? "short gap" : "short gaps"} today, at ${gaps.map((g) => clock(g.from)).join(", ")}`
+              : "no gaps today"
+          }.`;
+          return (
+            <div key={row.workspace} className={styles.tlRow}>
+              {named && (
+                <span className={styles.tlName} aria-hidden="true">
+                  {row.workspace}
+                </span>
+              )}
+              <div className={styles.tlTrack} role="img" aria-label={label}>
+                {row.segments.map((seg) => {
+                  const left = pct(seg.from);
+                  return (
+                    <span
+                      key={`${seg.from}-${seg.state}`}
+                      className={styles.tlSeg}
+                      data-state={seg.state}
+                      style={{ left: `${left}%`, width: `${Math.max(0, pct(seg.to) - left)}%` }}
+                      title={`${words[seg.state]}, ${clock(seg.from)} to ${clock(seg.to)}`}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <div className={cx("mono", styles.tlAxis)} aria-hidden="true">
+        {ticks.map((tick, i) => (
+          <span key={i}>{tick}</span>
+        ))}
+      </div>
+      <ul className={styles.tlLegend} aria-hidden="true">
+        <li>
+          <i data-state="active" />
+          Active
+        </li>
+        <li>
+          <i data-state="gap" />
+          Short gap
+        </li>
+        <li>
+          <i data-state="off" />
+          Off, paused or asleep
+        </li>
+      </ul>
+      <dl className={styles.todayStats}>
+        <div>
+          <dt>Gaps fixed</dt>
+          <dd>{fixed}</dd>
+        </div>
+        <div>
+          <dt>Longest gap</dt>
+          <dd>{typeof today.longest_gap_seconds === "number" ? spanText(today.longest_gap_seconds) : "None"}</dd>
+        </div>
+        <div>
+          <dt>Active since</dt>
+          <dd>{today.active_since ? when(today.active_since) : "Not now"}</dd>
+        </div>
+      </dl>
+    </div>
+  );
+}
+
+function ActivityEventRow({ entry }: { entry: ActivityEntry }) {
+  return (
+    <li className={styles.activityRow}>
+      <span className={styles.activityIcon} data-tone={entry.tone} aria-hidden="true">
+        {entry.tone === "green" ? (
+          <Check />
+        ) : entry.tone === "amber" ? (
+          <AlertTriangle />
+        ) : entry.tone === "red" ? (
+          <AlertCircle />
+        ) : (
+          <i />
+        )}
+      </span>
+      <span className={styles.activityText}>
+        <span title={entry.text}>{activityLine(entry)}</span>
+        {entry.workspace && <span className={styles.activitySub}>{entry.workspace}</span>}
+      </span>
+      {entryTime(entry)}
+    </li>
+  );
+}
+
+/** One reconnect, folded into one line. Open it to see each step. */
+function ActivityGroupRow({ item }: { item: Extract<ActivityFeedItem, { kind: "reconnect" }> }) {
+  const steps = item.steps.length;
+  return (
+    <li className={styles.activityGroup}>
+      <details>
+        <summary className={styles.activitySummary}>
+          <span className={styles.activityIcon} data-tone={item.ongoing ? "amber" : "muted"} aria-hidden="true">
+            <Refresh />
+          </span>
+          <span className={styles.activityText}>
+            <span>{item.summary}</span>
+            <span className={styles.activitySub}>
+              {[item.workspace, `${steps} ${steps === 1 ? "step" : "steps"}`].filter(Boolean).join(" · ")}
+            </span>
+          </span>
+          {entryTime(item)}
+          <span className={styles.activityChevron} aria-hidden="true">
+            <ChevronDown />
+          </span>
+        </summary>
+        <ol className={styles.activitySteps}>
+          {item.steps.map((step, index) => (
+            <li key={`${step.at}-${index}`}>
+              <span title={step.text}>{activityLine(step)}</span>
+              {entryTime(step, true)}
+            </li>
+          ))}
+        </ol>
+      </details>
+    </li>
+  );
+}
+
 function ActivityCard({ state, preview, now }: { state: DaemonState; preview?: boolean; now: number }) {
   const [expanded, setExpanded] = useState(false);
-  const entries = state.activity;
+  const grouped = Array.isArray(state.activity_feed);
+  const entries: ActivityFeedItem[] = grouped
+    ? (state.activity_feed as ActivityFeedItem[])
+    : state.activity.map((entry) => ({ ...entry, kind: "event" as const }));
   const shown = expanded ? entries : entries.slice(0, ACTIVITY_SHORT);
   const dated = shown.map((entry) => ({ entry, at: activityDate(entry) }));
   // Day headings only when the list spans more than today.
@@ -990,29 +1234,22 @@ function ActivityCard({ state, preview, now }: { state: DaemonState; preview?: b
         </li>,
       );
     }
+    const key = `${entry.kind}-${entry.workspace}-${entry.at || `${entry.date}-${entry.time}`}-${index}`;
     rows.push(
-      <li key={`${entry.date}-${entry.time}-${index}`} className={styles.activityRow}>
-        <span className={styles.activityIcon} data-tone={entry.tone} aria-hidden="true">
-          {entry.tone === "green" ? <Check /> : entry.tone === "amber" ? <AlertTriangle /> : <i />}
-        </span>
-        <span className={styles.activityText}>
-          <span title={entry.text}>{activityLine(entry)}</span>
-          {entry.workspace && <span className={styles.activitySub}>{entry.workspace}</span>}
-        </span>
-        <time className={cx("mono", styles.activityTime)} dateTime={entry.at || `${entry.date}T${entry.time}`}>
-          {at ? clock(at) : entry.time}
-        </time>
-      </li>,
+      entry.kind === "reconnect" ? <ActivityGroupRow key={key} item={entry} /> : <ActivityEventRow key={key} entry={entry} />,
     );
   });
 
+  const description = preview
+    ? "Sample events, newest first."
+    : grouped
+      ? "Newest first. Each reconnect is one line: open it to see the steps."
+      : "What Stillgreen did lately, newest first.";
+
   return (
     <Card aria-labelledby="activity-title">
-      <CardHeader
-        titleId="activity-title"
-        title="Activity"
-        description={preview ? "Sample events, newest first." : "What Stillgreen did lately, newest first."}
-      />
+      <CardHeader titleId="activity-title" title="Activity" description={description} />
+      {state.activity_today && <TodaySummary today={state.activity_today} />}
       {entries.length === 0 ? (
         <CardBody>
           <p className={styles.muted}>
@@ -1398,6 +1635,7 @@ export function DashboardView({
               <ScheduleCard {...shared} />
             </div>
             <div className={styles.col}>
+              <NeedsYouCard state={state} />
               <ActivityCard state={state} preview={preview} now={now} />
               <ConnectionCard
                 state={state}

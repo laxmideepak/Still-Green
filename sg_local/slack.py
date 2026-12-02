@@ -195,6 +195,10 @@ class PresenceSession:
     PING_INTERVAL = 30.0
     TICKLE_INTERVAL = 300.0
     PRESENCE_INTERVAL = 60.0
+    # While Slack keeps showing the person as active, write a short line this
+    # often. The activity card uses these to tell "active all along" from
+    # "the computer was asleep" (sg_local/activity.py HEARTBEAT_SECONDS).
+    HEARTBEAT_INTERVAL = 900.0
     LOOP_INTERVAL = 0.5
     RECONNECT_MIN = 5.0
     RECONNECT_MAX = 60.0
@@ -250,6 +254,7 @@ class PresenceSession:
         self._last_ping = 0.0
         self._last_tickle = 0.0
         self._last_presence_check = 0.0
+        self._last_heartbeat = 0.0
         self._reconnect_delay = self.RECONNECT_MIN
         self._server_disconnect = False
 
@@ -605,6 +610,10 @@ class PresenceSession:
             self.status = "active"
             if changed:
                 self._log(logging.INFO, "presence is active")
+                self._last_heartbeat = now
+            elif now - self._last_heartbeat >= self.HEARTBEAT_INTERVAL:
+                self._log(logging.INFO, "presence still active")
+                self._last_heartbeat = now
         elif kind == "manual_away":
             self.away_count = 0
             self.status = "manual_away"

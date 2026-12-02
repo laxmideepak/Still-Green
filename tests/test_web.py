@@ -627,6 +627,19 @@ class DataSafetyTests(WebTestCase):
             self.assertNotRegex(event["summary"], r"pid|\d{4}-\d{2}-\d{2}T")
             self.assertRegex(event["at"], r"^2026-10-30T10:00:0\d[+-]\d{2}:\d{2}$")
 
+    def test_state_carries_the_grouped_feed_and_today(self) -> None:
+        config.LOG_PATH.write_text(
+            "2026-10-30 10:00:00 INFO [Acme] presence is away; reconnecting to reset it\n"
+            "2026-10-30 10:00:01 INFO [Acme] received hello from Slack\n"
+            "2026-10-30 10:00:30 INFO [Acme] presence is active\n",
+            encoding="utf-8",
+        )
+        view = web._activity_view(["Acme"])
+        self.assertEqual(len(view["activity"]), 3)
+        self.assertEqual([item["kind"] for item in view["activity_feed"]], ["reconnect"])
+        self.assertEqual(view["activity_feed"][0]["summary"], "Away for 30 s, then fixed")
+        self.assertIn("activity_today", web.build_state())
+
 
 if __name__ == "__main__":
     unittest.main()

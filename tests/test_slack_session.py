@@ -246,6 +246,19 @@ class PresenceSessionTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(after["presence"], "unknown")
         self.assertEqual(after["presence_verified_at"], live["presence_verified_at"])
 
+    async def test_a_heartbeat_line_is_written_while_active(self) -> None:
+        session = PresenceSession(workspace())
+        session.client.get_presence = lambda user_id="": {"ok": True, "presence": "active"}  # type: ignore[method-assign]
+        lines: list[str] = []
+        session._log = lambda level, message, *args: lines.append(message % args)  # type: ignore[method-assign]
+        clock = [1000.0]
+        with mock.patch("sg_local.slack.time.time", lambda: clock[0]):
+            for _ in range(20):  # 20 checks, a minute apart
+                await session._maybe_check_presence()
+                clock[0] += 60.0
+        # The change is written once, then one heartbeat each 15 minutes.
+        self.assertEqual(lines, ["presence is active", "presence still active"])
+
     async def test_away_is_not_verified(self) -> None:
         session = PresenceSession(workspace())
         session.client.get_presence = lambda user_id="": {"ok": True, "presence": "away", "manual_away": True}  # type: ignore[method-assign]

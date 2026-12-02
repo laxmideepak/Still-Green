@@ -249,6 +249,17 @@
       </div>
 
       <aside class="col" aria-label="Activity and settings">
+        <!-- Needs you: only when a workspace has a problem Stillgreen can't fix on its own -->
+        <section class="card needs-card" id="needsCard" aria-labelledby="needsTitle" hidden>
+          <header class="card-header">
+            <div>
+              <h2 class="card-title" id="needsTitle">Needs you</h2>
+              <p class="card-description" id="needsSub">Stillgreen can't fix this on its own.</p>
+            </div>
+          </header>
+          <ul class="needs-list" id="needsList"></ul>
+        </section>
+
         <!-- Activity -->
         <section class="card" id="activityCard" aria-labelledby="activityTitle">
           <header class="card-header">
@@ -257,6 +268,22 @@
               <p class="card-description" id="activitySub">What Stillgreen did lately, newest first.</p>
             </div>
           </header>
+          <div class="today" id="activityToday" hidden>
+            <p class="today-head"><span class="today-big" id="todayBig"></span> <span class="today-label" id="todayLabel"></span></p>
+            <p class="today-sub" id="todaySub"></p>
+            <div class="tl" id="todayBars"></div>
+            <div class="tl-axis mono" id="todayAxis" aria-hidden="true"></div>
+            <ul class="tl-legend" aria-hidden="true">
+              <li><i data-state="active"></i>Active</li>
+              <li><i data-state="gap"></i>Short gap</li>
+              <li><i data-state="off"></i>Off, paused or asleep</li>
+            </ul>
+            <dl class="today-stats">
+              <div><dt>Gaps fixed</dt><dd id="todayFixed">0</dd></div>
+              <div><dt>Longest gap</dt><dd id="todayLongest">None</dd></div>
+              <div><dt>Active since</dt><dd id="todaySince">Not now</dd></div>
+            </dl>
+          </div>
           <ol class="log" id="activity" aria-labelledby="activityTitle">
             <li class="log-skel"><span class="skeleton skeleton-line"></span></li>
             <li class="log-skel"><span class="skeleton skeleton-line"></span></li>
