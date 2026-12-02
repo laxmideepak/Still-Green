@@ -48,8 +48,9 @@ Optional, only if the user asks:
 - Type `sg-local` from any folder: `./install.sh`
 - Online dashboard: <https://stillgreen.vercel.app/dashboard>, then **Connect
   Stillgreen** with the same address and access code.
-- Always on, in the cloud: follow the README section "Run it in the cloud
-  (advanced)". Do not invent your own server setup.
+- Always on, in the cloud: follow `docs/cloud.md` (linked from the README
+  section "Run it in the cloud (advanced)"). Do not invent your own server
+  setup.
 
 Useful later: `./sg-local stop`, `./sg-local logs -f`,
 `./sg-local web --show-code` (the user runs this to see the access code again),
