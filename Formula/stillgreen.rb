@@ -15,8 +15,8 @@ class Stillgreen < Formula
   desc "Keep your Slack status active on your schedule, from your own Mac"
   homepage "https://stillgreen.vercel.app"
   url "https://github.com/laxmideepak/Still-Green.git",
-      revision: "f2ac2dd2cd4dbb48cb269bca84f984e4e3d45d02"
-  version "0.1.4"
+      revision: "914be9831203209a714fb32c506e780519c701bf"
+  version "0.1.5"
   license "MIT"
   head "https://github.com/laxmideepak/Still-Green.git", branch: "main"
 
