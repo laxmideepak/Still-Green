@@ -42,6 +42,20 @@ web app does, which helps Slack keep showing you as active.
 - **Needs you.** A red card appears only when something needs you, for example when Slack signs a workspace out, and says what to do.
 - **Private.** Your Slack login stays on your computer and is only sent to Slack.
 
+<details>
+<summary><strong>Screenshots</strong> (sample data)</summary>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dashboard-dark.png">
+  <img src="docs/screenshots/dashboard-light.png" alt="The dashboard: active in 2 of 3 workspaces, Keep me online until 5:00 PM, and the Activity card with today's bars and one line per reconnect." width="100%">
+</picture>
+
+| Control page on your computer | On a phone | Chrome extension |
+| --- | --- | --- |
+| <img src="docs/screenshots/server-page.png" alt="The control page, with one reconnect opened to show its steps." width="420"> | <img src="docs/screenshots/mobile.png" alt="The Activity card on a phone." width="200"> | <img src="docs/screenshots/extension.png" alt="The extension after adding a workspace." width="200"> |
+
+</details>
+
 > [!IMPORTANT]
 > Slack decides your final status. Slack's official API cannot force a person to be active, so Stillgreen uses your web session. It may stop working if Slack changes, Slack does not officially support it, and your employer may not allow it. Use it only where you are allowed to.
 
