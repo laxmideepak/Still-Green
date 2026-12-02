@@ -57,8 +57,9 @@ It saves:
 | --- | --- | --- |
 | Each workspace's name, team ID, user ID, session token and `d` cookie | `~/.config/slack-green-local/config.json` | Only your user (file mode `0600`) |
 | The access code | `~/.config/slack-green-local/bridge.json` | Only your user (`0600`) |
-| Schedule, pause and "keep me online" settings | the same folder | Only your user |
-| Status and a log of what it did | `~/.local/state/slack-green-local/` | Only your user (folder mode `0700`) |
+| The schedule | inside `config.json` | Only your user (`0600`) |
+| A key that lets `sg-local web --open` sign your browser in | `~/.config/slack-green-local/open-key` | Only your user (`0600`) |
+| Pause and "keep me online" settings, status and a log of what it did | `~/.local/state/slack-green-local/` | Only your user (folder mode `0700`) |
 
 On a cloud server with Docker, the same files are in the `stillgreen-data`
 volume (`/data/config` and `/data/state`).

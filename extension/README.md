@@ -79,7 +79,8 @@ the Slack host permission already covers.
 - No cookies other than `d`, and no reading of any site other than Slack.
 - No storage of the token itself — the token goes straight to the daemon and is
   never written to `chrome.storage`.
-- No background polling. The service worker only runs when you press a button.
+- No background polling. The service worker runs only while the popup is open:
+  it checks that Stillgreen answers, and captures when you press the button.
 
 ## Uninstall
 

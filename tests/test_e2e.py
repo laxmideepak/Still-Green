@@ -8,7 +8,6 @@ for a user, in a temporary config folder. Slack is replaced by
 from __future__ import annotations
 
 import json
-import os
 import subprocess
 import sys
 import unittest

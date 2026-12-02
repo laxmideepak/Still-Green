@@ -10,7 +10,10 @@ const DEFAULT_DAEMON = "http://127.0.0.1:8765";
 // Bump when the consent notice in popup.html changes; everyone is asked again.
 // Keep in sync with CONSENT_VERSION in popup.js.
 const CONSENT_VERSION = 1;
-const SLACK_URLS = ["https://app.slack.com/*", "https://*.slack.com/*"];
+const SLACK_URLS = ["https://*.slack.com/*"];
+// Give up on a status check before Chrome stops the worker (about 30 seconds),
+// so the popup always gets an answer.
+const PING_TIMEOUT_MS = 8000;
 const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "[::1]"]);
 
 // This worker is the trust boundary: it is the only code that sends the Slack
@@ -112,6 +115,14 @@ function unreachable(daemonUrl) {
 
 // A refused capture, in plain words: { error, next }.
 function refusal(status, payload) {
+  // First, because the daemon's own text for a refused origin talks about
+  // the dashboard website, which is the wrong advice here.
+  if (status === 403) {
+    return {
+      error: "Stillgreen refuses this extension.",
+      next: "Start it with SG_LOCAL_ALLOW_EXTENSIONS=1.",
+    };
+  }
   const info = payload && typeof payload.error_info === "object" ? payload.error_info : null;
   if (info && info.title) {
     return { error: `${info.title}. ${info.message || ""}`.trim(), next: String(info.action || "") };
@@ -121,12 +132,6 @@ function refusal(status, payload) {
     return {
       error: "The access code was not accepted.",
       next: "Copy it again from the control page, or run ./sg-local web --show-code.",
-    };
-  }
-  if (status === 403) {
-    return {
-      error: "Stillgreen refuses this extension.",
-      next: "Start it with SG_LOCAL_ALLOW_EXTENSIONS=1.",
     };
   }
   if (status === 421) {
@@ -397,6 +402,7 @@ async function readKeepingGreen(daemonUrl, bridgeCode) {
     const response = await fetch(`${daemonUrl}/api/state`, {
       cache: "no-store",
       headers: { Authorization: `Bearer ${bridgeCode}` },
+      signal: AbortSignal.timeout(PING_TIMEOUT_MS),
     });
     if (!response.ok) return {};
     return { keepingGreen: keepingGreen(await response.json()) };
@@ -412,7 +418,10 @@ async function ping() {
   }
   let health;
   try {
-    const response = await fetch(`${daemonUrl}/api/health`, { cache: "no-store" });
+    const response = await fetch(`${daemonUrl}/api/health`, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(PING_TIMEOUT_MS),
+    });
     const body = await response.json();
     health = { ok: response.ok && body.app === "stillgreen", daemonUrl, daemon: !!body.daemon };
   } catch {

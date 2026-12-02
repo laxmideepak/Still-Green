@@ -80,8 +80,8 @@
     stay: { kind: "duration", value: "1h" },
     stayWasActive: null,
     activityExpanded: false,
-    diag: { result: null, error: null, running: false },
-    sched: { base: null, draft: null, serverLocal: false, touched: false },
+    diag: { result: null, error: null },
+    sched: { base: null, draft: null, touched: false },
   };
 
   // ---------------------------------------------------------------- helpers
@@ -258,7 +258,8 @@
         action: "Copy it again, or run sg-local web --show-code (./sg-local in the Still-Green folder).",
       });
     }
-    if (status === 429) {
+    // 429 is also "a check is already running", which explains itself below.
+    if (status === 429 && !(payload && payload.error_code === "diagnostics_busy")) {
       return new ApiError("Too many wrong codes from this network. Wait a minute, then try again.", 429, "throttle", {
         code: "too_many_attempts", title: "Too many wrong codes", message: "Stillgreen saw too many wrong access codes from this network.",
         action: "Wait one minute, then try again.",
@@ -545,7 +546,6 @@
     $("#login").hidden = true;
     $("#app").hidden = false;
     document.title = "Stillgreen";
-    if (!S.data) $("#app").classList.add("is-loading");
   }
 
   function closeOpenDialogs() {
@@ -558,7 +558,7 @@
     S.sigs = {};
     S.revealCode = false;
     S.rotated = false;
-    S.diag = { result: null, error: null, running: false };
+    S.diag = { result: null, error: null };
     renderDiag();
   }
 
@@ -573,7 +573,6 @@
   function lock() {
     storageClear();
     forget();
-    $("#app").classList.add("is-loading");
     showLogin("");
     $("#accessCode").value = "";
     toast("Page locked", "info", { description: "The access code was removed from this browser." });
@@ -595,7 +594,6 @@
     S.offline = false;
     S.failures = 0;
     S.lastOk = Date.now();
-    $("#app").classList.remove("is-loading");
     render();
   }
 
@@ -919,7 +917,7 @@
     };
   }
 
-  const SIGNAL_WORDS = { pass: "OK", warn: "Check", fail: "Problem", off: "Not needed now", skip: "Skipped" };
+  const SIGNAL_WORDS = { pass: "OK", warn: "Check", fail: "Problem", off: "Not needed now" };
   function signalGlyph(tone) {
     if (tone === "pass") return icon("check", 2.4);
     if (tone === "warn") return icon("warn", 2);
@@ -949,7 +947,7 @@
     const diag = S.diag.result;
     const tls = diag && diag.checks ? diag.checks.find((c) => c.id === "tls") : null;
     const reachable = d.health ? d.health.slack_reachable : undefined;
-    const netProblem = d.workspaces.map((w) => w.last_error_info).find((i) => i && /^(tls_|dns_|proxy_|network_)/.test(i.code || ""));
+    const netProblem = d.workspaces.map((w) => w.last_error_info).find((i) => i && /^(tls_|dns_|proxy_|network_|clock_)/.test(i.code || ""));
     const steps = [];
     steps.push({ id: "running", title: "Stillgreen running", status: running ? "done" : "problem",
       detail: running ? "Stillgreen is running and this page can reach it." : "Start it with ./sg-local start (on a server: docker compose up -d)." });
@@ -1080,7 +1078,6 @@
     if (isBusy(button) || !S.code) return;
     setBusy(button, true);
     $(".btn-label", button).textContent = "Checking";
-    S.diag.running = true;
     try {
       // fresh=1: a new run, not the copy the daemon keeps for 30 seconds.
       const result = await api("/api/diagnostics?fresh=1", { timeout: 30000 });
@@ -1090,7 +1087,6 @@
       if (error && error.kind === "auth") { sessionExpired(); return; }
       S.diag.error = error && error.info ? error.info : { code: "unknown", title: "The check didn't run", message: String(error && error.message || ""), action: "Try again." };
     } finally {
-      S.diag.running = false;
       setBusy(button, false);
       renderDiag();
       if (S.data) renderSetup();
@@ -1416,7 +1412,6 @@
     const d = S.data;
     const base = scheduleFromServer(d);
     S.sched.base = base;
-    S.sched.serverLocal = base.local;
     if (!S.sched.draft || !scheduleDirty() || !S.sched.touched) {
       // Nothing unsaved: follow the server. Unsaved edits are kept as-is.
       S.sched.draft = { ...base, days: [...base.days] };
@@ -1702,7 +1697,8 @@
     $(".btn-label", submit).textContent = "Checking with Slack";
     $("#addCancel").disabled = true;
     try {
-      const result = await post("/api/workspaces", { xoxc, xoxd, name });
+      // Slack may take up to 20 seconds to answer the daemon's check.
+      const result = await api("/api/workspaces", { method: "POST", body: { xoxc, xoxd, name }, timeout: 30000 });
       S.mutationSeq += 1;
       setBusy(submit, false);
       $(".btn-label", submit).textContent = "Verify & add";

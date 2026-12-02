@@ -54,7 +54,7 @@ PROBE_DEADLINE = 15.0
 # The pages reuse a diagnostics run this recent instead of starting another.
 CACHE_SECONDS = 30.0
 # Presence counts as confirmed when Slack said "active" this recently.
-PRESENCE_FRESH_SECONDS = 600
+PRESENCE_FRESH_SECONDS = 300
 # Bigger clock differences break secure connections and Slack logins.
 CLOCK_WARN_SECONDS = 60
 CLOCK_FAIL_SECONDS = 300
@@ -697,12 +697,12 @@ def check_presence(
     if not manual and not missing:
         return _check(
             "presence", "pass",
-            f"In the last 10 minutes Slack showed you as active in: {', '.join(confirmed)}.",
+            f"In the last 5 minutes Slack showed you as active in: {', '.join(confirmed)}.",
         )
     started_age = _age_seconds(runtime.get("started_at"), now)
     parts = []
     if missing:
-        parts.append(f"Slack has not shown you as active in the last 10 minutes in: {', '.join(missing)}.")
+        parts.append(f"Slack has not shown you as active in the last 5 minutes in: {', '.join(missing)}.")
     if manual:
         parts.append(f"You set yourself away in: {', '.join(manual)}. Stillgreen leaves that alone.")
     if missing and started_age is not None and started_age < 120:
@@ -873,6 +873,11 @@ def _known_secrets() -> list[str]:
     for code in (web.env_code(), web.load_code(create=False)):
         if code:
             secrets += [code, web.normalize_code(code)]
+    try:
+        # Read, never create: the key that `sg-local web --open` puts in a URL.
+        secrets.append((config.CONFIG_DIR / "open-key").read_text(encoding="utf-8").strip())
+    except OSError:
+        pass
     values: list[str] = []
     try:
         cfg = config.load_config()

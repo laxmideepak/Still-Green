@@ -387,14 +387,6 @@
   gap: var(--space-2);
 }
 
-.label {
-  margin-bottom: calc(var(--space-2) * -1);
-  color: var(--text-subtle);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
-  line-height: var(--line-height-xs);
-}
-
 /* ── Checklist (what you need) ───────────────────────────────────── */
 
 .checklist {

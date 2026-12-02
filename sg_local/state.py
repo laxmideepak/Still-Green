@@ -297,11 +297,26 @@ def stop_daemon(timeout: float = 20.0) -> tuple[bool, str]:
     return True, f"daemon force-stopped (pid {pid})"
 
 
+# Generous: log lines are about 100 bytes, tracebacks a little longer.
+LOG_TAIL_BYTES_PER_LINE = 1024
+
+
 def tail_log(lines: int = 80) -> str:
     if not config.LOG_PATH.exists():
         return ""
+    # The pages ask for this every few seconds, so read only the end of the
+    # file: enough for the lines wanted, not the whole log (up to 1 MB).
+    wanted = max(lines, 1) * LOG_TAIL_BYTES_PER_LINE
     try:
-        content = config.LOG_PATH.read_text(encoding="utf-8", errors="replace")
+        with config.LOG_PATH.open("rb") as handle:
+            size = handle.seek(0, os.SEEK_END)
+            start = max(0, size - wanted)
+            handle.seek(start)
+            raw = handle.read()
     except OSError:
         return ""
-    return "\n".join(content.splitlines()[-lines:])
+    found = raw.decode("utf-8", errors="replace").splitlines()
+    if start > 0:
+        # The first line is most likely cut in the middle.
+        found = found[1:]
+    return "\n".join(found[-lines:])

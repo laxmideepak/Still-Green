@@ -77,6 +77,9 @@ export function DashboardLive({ config, initialState, onDisconnect, onReconnect 
   }, [config]);
 
   useEffect(() => {
+    // A rejected code stays rejected; asking again only counts toward the
+    // daemon's limit on wrong codes. "Try again" and any change still ask.
+    if (codeRejected) return;
     let cancelled = false;
     const tick = () => {
       if (!cancelled && !document.hidden) void poll();
@@ -88,7 +91,7 @@ export function DashboardLive({ config, initialState, onDisconnect, onReconnect 
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", tick);
     };
-  }, [poll]);
+  }, [poll, codeRejected]);
 
   // Every change goes through here: drop racing polls, and notice a rejected
   // code or a daemon that stopped answering.

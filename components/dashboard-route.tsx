@@ -6,14 +6,14 @@ import { DashboardLive } from "./dashboard-live";
 import { DashboardPreview } from "./dashboard-preview";
 import { DashboardSkeleton, type DashboardNotice } from "./dashboard-kit";
 import { Button } from "./ui";
-import { fetchState, loadBridge, type BridgeConfig, type DaemonState } from "@/lib/bridge";
+import { errorInfo, fetchState, loadBridge, type BridgeConfig, type DaemonState, type ErrorInfo } from "@/lib/bridge";
 
 export function DashboardRoute() {
   const [config, setConfig] = useState<BridgeConfig | null>(null);
   const [state, setState] = useState<DaemonState | null>(null);
   const [live, setLive] = useState(false);
   const [dialog, setDialog] = useState<{ open: boolean; reason?: "code" | "url" }>({ open: false });
-  const [error, setError] = useState("");
+  const [error, setError] = useState<ErrorInfo | null>(null);
   const [connecting, setConnecting] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [mounted, setMounted] = useState(false);
@@ -33,11 +33,11 @@ export function DashboardRoute() {
         setConfig(saved);
         setState(next);
         setLive(true);
-        setError("");
+        setError(null);
       })
       .catch((caught) => {
         if (cancelled) return;
-        setError(caught instanceof Error ? caught.message : "Could not reach your saved Stillgreen.");
+        setError(errorInfo(caught));
       })
       .finally(() => {
         if (!cancelled) setConnecting(false);
@@ -47,49 +47,54 @@ export function DashboardRoute() {
     };
   }, [attempt]);
 
+  // A wrong access code stays wrong until the user enters a new one, and each
+  // retry counts toward the daemon's limit on wrong codes.
+  const codeRejected = error?.code === "access_code_wrong";
+
   // While the saved daemon is unreachable, try again when the tab comes back
   // into view and every 30 seconds, so the page goes live once it is back.
   useEffect(() => {
-    if (live || !error) return;
+    if (live || !error || codeRejected) return;
     const retry = () => {
       if (!document.hidden) setAttempt((value) => value + 1);
     };
     const timer = window.setInterval(retry, 30000);
     document.addEventListener("visibilitychange", retry);
-    window.addEventListener("focus", retry);
     return () => {
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", retry);
-      window.removeEventListener("focus", retry);
     };
-  }, [live, error]);
+  }, [live, error, codeRejected]);
 
   function connected(nextConfig: BridgeConfig, nextState: DaemonState) {
     setConfig(nextConfig);
     setState(nextState);
     setLive(true);
-    setError("");
+    setError(null);
   }
 
   function disconnected() {
     setLive(false);
     setConfig(null);
     setState(null);
-    setError("");
+    setError(null);
   }
 
   const openDialog = (reason?: "code" | "url") => setDialog({ open: true, reason });
 
   let notice: DashboardNotice | undefined;
   if (error) {
+    const problem = [error.message, error.action].filter(Boolean).join(" ");
     notice = {
       tone: "warning",
-      title: "Couldn't reach your saved Stillgreen",
-      body: `${error} Sample data is shown for now. This page tries again every 30 seconds.`,
+      title: codeRejected ? "Your saved access code was not accepted" : "Couldn't reach your saved Stillgreen",
+      body: codeRejected
+        ? `${problem} Sample data is shown for now.`
+        : `${problem} Sample data is shown for now. This page tries again every 30 seconds.`,
       actions: (
         <>
-          <Button variant="primary" size="sm" onClick={() => openDialog("url")}>
-            Connect Stillgreen
+          <Button variant="primary" size="sm" onClick={() => openDialog(codeRejected ? "code" : "url")}>
+            {codeRejected ? "Enter the new code" : "Connect Stillgreen"}
           </Button>
           <Button size="sm" onClick={() => setAttempt((value) => value + 1)}>
             Try again

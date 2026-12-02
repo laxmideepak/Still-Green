@@ -319,6 +319,7 @@ function httpErrorInfo(status: number, payload: unknown): ErrorInfo {
         "Use the address Stillgreen showed when it started. On a server, add this host name to SG_LOCAL_WEB_HOSTS and restart it.",
     };
   }
+  // (429 for "a check is already running" was answered by the daemon above.)
   if (status === 429) {
     return {
       code: "too_many_attempts",

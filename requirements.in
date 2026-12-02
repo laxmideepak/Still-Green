@@ -1,0 +1,5 @@
+# The version ranges Stillgreen needs; the same as in pyproject.toml.
+# requirements.lock is made from this file (the command is at its top).
+websockets>=14,<16 ; python_version < "3.10"
+websockets>=16,<17 ; python_version >= "3.10"
+truststore>=0.10,<0.11 ; python_version >= "3.10"

@@ -60,7 +60,10 @@ class LauncherTests(unittest.TestCase):
         self.bin = root / "bin"
         self.bin.mkdir()
         for tool in TOOLS:
-            found = shutil.which(tool)
+            # Prefer the system copy: a wrapper earlier on PATH (some hosted
+            # shells put one in front of rm) may need the full PATH to work.
+            system = [p for p in (Path("/bin") / tool, Path("/usr/bin") / tool) if p.exists()]
+            found = str(system[0]) if system else shutil.which(tool)
             if found:
                 (self.bin / tool).symlink_to(found)
         self.env = {

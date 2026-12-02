@@ -357,11 +357,10 @@ def _read_timestamped(path: Path) -> dict[str, Any] | None:
     return payload
 
 
-def write_pause(until: datetime | None, reason: str = "manual") -> None:
+def write_pause(until: datetime | None) -> None:
     ensure_dirs()
     payload = {
         "until": until.astimezone(timezone.utc).isoformat(timespec="seconds") if until else None,
-        "reason": reason,
         "created_at": now_iso(),
     }
     atomic_write(PAUSE_PATH, json.dumps(payload) + "\n")
