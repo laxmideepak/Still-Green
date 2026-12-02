@@ -1,9 +1,12 @@
 import Link from "next/link";
+import Script from "next/script";
 import type { ReactNode } from "react";
 import { CopyPromptButton } from "@/components/copy-prompt";
 import { DayMoment } from "@/components/home/day-moment";
+import { HeroFloat } from "@/components/home/hero-float";
 import { PrivacyDiagram } from "@/components/home/privacy-diagram";
 import { ProductPreview } from "@/components/home/product-preview";
+import { TypedCommand } from "@/components/home/typed-command";
 import { WeekSchedule } from "@/components/home/week-schedule";
 import { ArrowRight, Calendar, ChevronDown, ChevronRight, Clock, Github, Lock, Moon, Pause, Shield } from "@/components/icons";
 import { SiteFooter } from "@/components/site-footer";
@@ -66,7 +69,7 @@ export default function HomePage() {
                 <span>A Mac app. Join the waitlist</span>
                 <ChevronRight />
               </a>
-              <h1 className={styles.h1} id="hero-title">
+              <h1 className={styles.h1} id="hero-title" data-moment="liquid-type" data-moment-opts='{"strength": 0.9}'>
                 Help keep Slack <span className={styles.green}>green</span>,
                 <br /> on your schedule.
               </h1>
@@ -85,8 +88,23 @@ export default function HomePage() {
                 not allow it.
               </p>
             </div>
-            <div className={`${styles.heroVisual} ${styles.enterLate}`}>
-              <ProductPreview />
+            <div className={styles.heroVisual}>
+              <HeroFloat />
+            </div>
+          </div>
+        </section>
+
+        <section className={`${styles.section} ${styles.clipX}`} aria-labelledby="dash-title">
+          <div className="container">
+            <h2 className={`${styles.h2} ${styles.center}`} id="dash-title">
+              Every workspace on one dashboard.
+            </h2>
+            <p className={`${styles.lead} ${styles.center}`}>
+              See who you show as active, pause one workspace, and watch each short gap get fixed. It runs in your
+              browser and talks only to Stillgreen on your computer.
+            </p>
+            <div className={styles.dashWrap}>
+              <ProductPreview bare />
             </div>
           </div>
         </section>
@@ -166,10 +184,7 @@ export default function HomePage() {
                 <span className={styles.stepNumber}>Step 1</span>
                 <h3 className={styles.h3}>Install it</h3>
                 <p className={styles.body}>One Homebrew command on a Mac, or let an AI assistant do it for you.</p>
-                <code className={styles.term}>
-                  <span aria-hidden="true">$ </span>
-                  {BREW_INSTALL}
-                </code>
+                <TypedCommand command={BREW_INSTALL} className={styles.term} />
               </li>
               <li>
                 <span className={styles.stepIcons} aria-hidden="true">
@@ -225,21 +240,31 @@ export default function HomePage() {
           </div>
         </section>
 
+        <section
+          className={styles.scene}
+          data-big-scene="dot-becomes-the-full-stop"
+          data-big-scene-opts='{"cut": true}'
+          style={{ ["--h" as string]: 1 }}
+          aria-labelledby="claim-title"
+        >
+          <div className="sc__stage">
+            <h2 className="dfs__line" id="claim-title">
+              Your status, always green.
+            </h2>
+            <p className="dfs__sub">Set it up once and let it run all week, on your own computer.</p>
+          </div>
+        </section>
+
         <section className={styles.final} aria-labelledby="final-title">
           <div className="container">
-            <p className={styles.bigWord} aria-hidden="true">
-              green<span>.</span>
-            </p>
-            <div className={styles.finalRow}>
-              <h2 className={styles.h2} id="final-title">
-                Set it up once and let it run all week.
-              </h2>
-              <div className={styles.ctas}>
-                <Button href="/setup" variant="primary" size="lg" iconRight={<ArrowRight />}>
-                  Set it up
-                </Button>
-                <CopyPromptButton />
-              </div>
+            <h2 className={styles.finalTitle} id="final-title">
+              Ready in about five minutes.
+            </h2>
+            <div className={styles.ctas}>
+              <Button href="/setup" variant="primary" size="lg" iconRight={<ArrowRight />}>
+                Set it up
+              </Button>
+              <CopyPromptButton />
             </div>
             <p className={styles.note}>
               Rather have a Mac app?{" "}
@@ -252,6 +277,9 @@ export default function HomePage() {
         </section>
       </main>
       <SiteFooter />
+      {/* The taste skill's kit, served as plain files from public/assets. */}
+      <Script src="/assets/scenes/scenes.js" type="module" strategy="afterInteractive" />
+      <Script src="/assets/moments/moments.js" type="module" strategy="afterInteractive" />
     </>
   );
 }

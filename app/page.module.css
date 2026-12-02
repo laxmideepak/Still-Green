@@ -12,8 +12,28 @@
   text-wrap: balance;
 }
 
+/* The key word in the brand's lime-to-emerald. Light mode keeps it dark
+   enough to read on white. */
 .green {
-  color: var(--accent-text);
+  background: linear-gradient(100deg, #65a30d, #059669);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .green {
+    background-image: linear-gradient(100deg, #a3e635, #10b981);
+  }
+}
+
+:root[data-theme="dark"] .green {
+  background-image: linear-gradient(100deg, #a3e635, #10b981);
+}
+
+.center {
+  margin-inline: auto;
+  text-align: center;
 }
 
 .h2 {
@@ -189,13 +209,8 @@
 }
 
 /* The hero enters once on load: text first, then the dashboard. */
-.enter,
-.enterLate {
+.enter {
   animation: enter 700ms var(--ease) both;
-}
-
-.enterLate {
-  animation-delay: 160ms;
 }
 
 @keyframes enter {
@@ -300,8 +315,28 @@
   font-size: var(--font-size-sm);
 }
 
-.term span {
+.term span:first-child {
   color: var(--accent-text);
+}
+
+/* A step lifts a little under the pointer. */
+.steps > li {
+  transition: transform var(--duration) var(--ease);
+}
+
+.steps > li:hover {
+  transform: translateY(-2px);
+}
+
+/* A picture whose glow reaches past its edge: clip it sideways so phones
+   never scroll horizontally. */
+.clipX {
+  overflow-x: clip;
+}
+
+.dashWrap {
+  max-width: 880px;
+  margin: var(--space-12) auto 0;
 }
 
 .stepNumber {
@@ -429,30 +464,82 @@
   overflow-x: clip;
 }
 
-/* The closing word, set as large as the column allows. */
-.bigWord {
-  color: var(--text);
-  font-size: clamp(96px, 24vw, 340px);
-  font-weight: var(--font-weight-semibold);
-  line-height: 1;
-  letter-spacing: -0.06em;
+/* ---------- The full-stop scene (taste skill kit, public/assets/scenes) ----------
+   The kit reads its own token names; map them to ours here. Its cut turns
+   the ground green, and the call to action below stays on that green. */
+
+.scene {
+  --ink: var(--text);
+  --muted: var(--text-muted);
+  --line: var(--border);
+  --font-display: var(--font-sans);
+  --display-weight: var(--font-weight-semibold);
+  --display-tracking: -0.045em;
+  --t-h1: var(--font-size-display);
+  --t-lead: var(--font-size-lg);
+  --s-5: var(--space-5);
+  --s-6: var(--space-6);
+  --s-7: var(--space-8);
+  --section: var(--space-24);
+  --pad: var(--gutter);
+  --nav-h: 64px;
+  --p-inv-bg: #22c55e;
+  --p-inv-ink: #04210f;
+  --p-inv-muted: #0b3d1e;
+  border-top: 1px solid var(--border);
+  /* The kit fits the claim to the window width, which counts a classic
+     scrollbar; clip so that never scrolls the page sideways. Clip keeps
+     the stage's sticky position working, unlike hidden. */
+  overflow-x: clip;
 }
 
-.bigWord span {
+.scene :global(.dfs__line) {
+  color: var(--text);
+}
+
+.scene :global(.dfs__sub) {
+  color: var(--muted);
+}
+
+.scene :global(.dfs__dot),
+.scene :global(.dfs__stop) {
+  background-color: transparent;
   color: var(--accent);
 }
 
-.finalRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--space-6) var(--space-12);
-  margin-top: var(--space-12);
+.scene :global(.dfs__dot) {
+  background-color: var(--accent);
 }
 
-.finalRow .ctas {
-  margin-top: 0;
+.scene:global(.is-cut) :global(.dfs__line),
+.scene:global(.is-cut) :global(.dfs__stop) {
+  color: var(--p-inv-ink);
+}
+
+/* The green band right after the scene's cut: a short band, not a screen. */
+.final {
+  min-height: 0;
+  padding: var(--space-24) 0;
+  background: #22c55e;
+  color: #04210f;
+}
+
+.finalTitle {
+  color: #04210f;
+  font-size: clamp(40px, 7vw, 96px);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+.final .note,
+.final .note a {
+  color: #0b3d1e;
+}
+
+.final .note a {
+  text-decoration-color: currentColor;
 }
 
 /* ---------- Smaller screens ---------- */
@@ -532,7 +619,8 @@
   }
 
   .enter,
-  .enterLate {
+  .steps > li {
     animation: none;
+    transition: none;
   }
 }

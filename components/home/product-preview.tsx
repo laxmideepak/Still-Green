@@ -48,10 +48,11 @@ const bars: { name: string; segments: Segment[] }[] = [
  * It is inert: not focusable and hidden from screen readers, which get the
  * figure's label instead.
  */
-export function ProductPreview() {
+export function ProductPreview({ bare = false }: { bare?: boolean }) {
   return (
     <figure className={styles.figure} aria-label="Preview of the Stillgreen dashboard, with sample data">
       <div className={styles.frame} inert>
+        {!bare && (
         <div className={styles.chrome}>
           <span className={styles.dots}>
             <i />
@@ -64,6 +65,7 @@ export function ProductPreview() {
           </span>
           <span className={styles.chromeSpacer} />
         </div>
+        )}
 
         <div className={styles.body}>
           <div className={`${styles.panel} ${styles.status}`}>
@@ -138,6 +140,7 @@ export function ProductPreview() {
         </div>
       </div>
 
+      {!bare && (
       <div className={styles.toast} inert>
         <span className={styles.toastIcon}>
           <CheckCircle />
@@ -147,6 +150,7 @@ export function ProductPreview() {
           <span>Slack confirmed you as active in Larchmere</span>
         </span>
       </div>
+      )}
     </figure>
   );
 }

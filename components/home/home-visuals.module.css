@@ -248,6 +248,13 @@
   font-size: var(--font-size-lg);
 }
 
+.dayMark {
+  width: 96px;
+  height: 48px;
+  align-self: center;
+  margin-right: var(--space-2);
+}
+
 .dayStat {
   color: var(--text);
   font-size: var(--font-size-display);
@@ -369,7 +376,14 @@
     }
   }
 
-  .dayStat {
+  .dayMark {
+  width: 96px;
+  height: 48px;
+  align-self: center;
+  margin-right: var(--space-2);
+}
+
+.dayStat {
     font-size: var(--font-size-4xl);
     line-height: var(--line-height-4xl);
   }
