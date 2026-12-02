@@ -5,7 +5,6 @@ import { CopyPromptButton } from "@/components/copy-prompt";
 import { DayMoment } from "@/components/home/day-moment";
 import { HeroFloat } from "@/components/home/hero-float";
 import { PrivacyDiagram } from "@/components/home/privacy-diagram";
-import { ProductPreview } from "@/components/home/product-preview";
 import { TypedCommand } from "@/components/home/typed-command";
 import { WeekSchedule } from "@/components/home/week-schedule";
 import { ArrowRight, Calendar, ChevronDown, ChevronRight, Github, Lock, Shield } from "@/components/icons";
@@ -91,21 +90,6 @@ export default function HomePage() {
             </div>
             <div className={styles.heroVisual}>
               <HeroFloat />
-            </div>
-          </div>
-        </section>
-
-        <section className={`${styles.section} ${styles.clipX}`} aria-labelledby="dash-title">
-          <div className="container">
-            <h2 className={`${styles.h2} ${styles.center}`} id="dash-title">
-              Every workspace on one dashboard.
-            </h2>
-            <p className={`${styles.lead} ${styles.center}`}>
-              See who you show as active, pause one workspace, and watch each short gap get fixed. It runs in your
-              browser and talks only to Stillgreen on your computer.
-            </p>
-            <div className={styles.dashWrap}>
-              <ProductPreview bare />
             </div>
           </div>
         </section>

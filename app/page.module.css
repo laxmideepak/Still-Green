@@ -211,7 +211,7 @@
   }
 }
 
-/* The hero enters once on load: text first, then the dashboard. */
+/* The hero text enters once on load. */
 .enter {
   animation: enter 700ms var(--ease) both;
 }
@@ -331,16 +331,7 @@
   transform: translateY(-2px);
 }
 
-/* A picture whose glow reaches past its edge: clip it sideways so phones
-   never scroll horizontally. */
-.clipX {
-  overflow-x: clip;
-}
 
-.dashWrap {
-  max-width: 880px;
-  margin: var(--space-12) auto 0;
-}
 
 .stepNumber {
   display: block;
