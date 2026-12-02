@@ -2,7 +2,20 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { CopyPromptButton } from "@/components/copy-prompt";
 import { ProductPreview } from "@/components/home/product-preview";
-import { ArrowRight, Calendar, ChevronDown, ChevronRight, Clock, Github, Lock, Moon, Pause, Shield } from "@/components/icons";
+import {
+  AlertCircle,
+  ArrowRight,
+  Calendar,
+  ChevronDown,
+  ChevronRight,
+  Clock,
+  Github,
+  Lock,
+  Moon,
+  Pause,
+  Refresh,
+  Shield,
+} from "@/components/icons";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui";
@@ -29,6 +42,8 @@ const features: { icon: ReactNode; title: string; body: string }[] = [
   { icon: <Clock />, title: "Keep me online", body: "For an hour or two, or until a time tonight." },
   { icon: <Pause />, title: "Pause anytime", body: "Everything, or one workspace at a time." },
   { icon: <Moon />, title: "Respects your away", body: "If you set yourself away, it stays that way." },
+  { icon: <Refresh />, title: "See your day", body: "How much of today you showed as active, and each short gap it fixed." },
+  { icon: <AlertCircle />, title: "Tells you when it needs you", body: "If Slack signs you out, a card says what to do." },
 ];
 
 const privacy: { icon: ReactNode; title: string }[] = [
