@@ -2113,6 +2113,20 @@
         toast("Copy it by hand", "info", { description: "This browser blocked copying. The code is selected; press Ctrl+C or ⌘C.", timeout: 7000 });
       }
     });
+    // Commands: copy buttons reuse the access-code copy icons.
+    const copyIcons = $("#codeCopy").innerHTML;
+    document.querySelectorAll("#cmdCard .code-block-copy").forEach((button) => {
+      button.innerHTML = copyIcons;
+      button.addEventListener("click", async () => {
+        if (await copyText(button.previousElementSibling.textContent)) {
+          button.classList.add("is-copied");
+          setTimeout(() => button.classList.remove("is-copied"), 1600);
+          toast("Command copied");
+        } else {
+          toast("Copy it by hand", "info", { description: "This browser blocked copying. Select the command and press Ctrl+C or ⌘C." });
+        }
+      });
+    });
     $("#codeRotate").addEventListener("click", async () => {
       const result = await confirmAction({
         title: "Change the access code?",

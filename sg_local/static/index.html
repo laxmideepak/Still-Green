@@ -368,6 +368,24 @@
             <div id="factStartupRow" hidden><dt>Start at login</dt><dd><span id="factStartup"></span><span class="fact-note" id="factStartupNote"></span></dd></div>
           </dl>
         </section>
+
+        <!-- Commands -->
+        <section class="card card-plain" id="cmdCard" aria-labelledby="cmdTitle">
+          <header class="card-header">
+            <div>
+              <h2 class="card-title" id="cmdTitle">Commands</h2>
+              <p class="card-description">Run these in Terminal. Downloaded from GitHub? Run them in the Still-Green folder and add <code>./</code> before <code>sg-local</code>.</p>
+            </div>
+          </header>
+          <div class="card-body cmd-body">
+            <div class="cmd"><p class="cmd-label">Update (Homebrew), then Restart</p><div class="code-block"><code>brew update &amp;&amp; brew upgrade stillgreen</code><button class="btn btn-ghost btn-sm btn-icon code-block-copy" type="button" aria-label="Copy update command"></button></div></div>
+            <div class="cmd"><p class="cmd-label">Update (GitHub)</p><div class="code-block"><code>git pull &amp;&amp; ./sg-local restart</code><button class="btn btn-ghost btn-sm btn-icon code-block-copy" type="button" aria-label="Copy update command"></button></div></div>
+            <div class="cmd"><p class="cmd-label">Restart</p><div class="code-block"><code>sg-local restart</code><button class="btn btn-ghost btn-sm btn-icon code-block-copy" type="button" aria-label="Copy restart command"></button></div></div>
+            <div class="cmd"><p class="cmd-label">Stop</p><div class="code-block"><code>sg-local stop</code><button class="btn btn-ghost btn-sm btn-icon code-block-copy" type="button" aria-label="Copy stop command"></button></div></div>
+            <div class="cmd"><p class="cmd-label">Find problems</p><div class="code-block"><code>sg-local doctor</code><button class="btn btn-ghost btn-sm btn-icon code-block-copy" type="button" aria-label="Copy doctor command"></button></div></div>
+            <div class="cmd"><p class="cmd-label">Watch the log</p><div class="code-block"><code>sg-local logs -f</code><button class="btn btn-ghost btn-sm btn-icon code-block-copy" type="button" aria-label="Copy log command"></button></div></div>
+          </div>
+        </section>
       </aside>
     </div>
 
