@@ -33,6 +33,7 @@ export function SiteFooter() {
         <div className={styles.bottom}>
           <p>Not made by or connected to Slack, and Slack does not officially support it. Only use it on workspaces where you are allowed to.</p>
           <p>Your Slack login stays on your own computer or server. It never goes to this website.</p>
+          <p>Product names and logos are trademarks of their owners.</p>
         </div>
       </div>
     </footer>

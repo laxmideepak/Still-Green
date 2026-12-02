@@ -12,8 +12,28 @@
   text-wrap: balance;
 }
 
+/* The key word in the brand's lime-to-emerald. Light mode keeps it dark
+   enough to read on white. */
 .green {
-  color: var(--accent-text);
+  background: linear-gradient(100deg, #65a30d, #059669);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .green {
+    background-image: linear-gradient(100deg, #a3e635, #10b981);
+  }
+}
+
+:root[data-theme="dark"] .green {
+  background-image: linear-gradient(100deg, #a3e635, #10b981);
+}
+
+.center {
+  margin-inline: auto;
+  text-align: center;
 }
 
 .h2 {
@@ -86,15 +106,68 @@
   scroll-margin-top: 64px;
 }
 
-.narrow {
-  max-width: 720px;
+/* One section per screen: each fills the view under the header, content
+   centred, so the next heading never peeks in. Taller content just grows. */
+.section,
+.final {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100svh;
+}
+
+.narrowWide {
   text-align: center;
 }
 
-.narrow .h2,
-.narrow .lead,
-.narrow .note {
+.narrowWide .h2,
+.narrowWide .lead {
   margin-inline: auto;
+}
+
+/* The one tinted band on the page, so the dark run of sections breaks once. */
+.band {
+  background: color-mix(in srgb, var(--accent) 5%, var(--bg));
+}
+
+/* Text beside a picture. */
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: var(--space-16);
+  align-items: center;
+}
+
+.controls {
+  display: grid;
+  gap: var(--space-6);
+  margin-top: var(--space-10);
+}
+
+.controls li {
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--border);
+}
+
+.controlHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.controls .body {
+  display: block;
+}
+
+.dayWrap {
+  margin-top: var(--space-16);
+}
+
+.diagramWrap {
+  max-width: 880px;
+  margin: var(--space-12) auto 0;
 }
 
 .ctas {
@@ -128,6 +201,26 @@
 
 .heroVisual {
   min-width: 0;
+}
+
+@media (min-width: 1025px) {
+  .heroGrid {
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+    min-height: calc(100svh - 64px);
+    padding-block: var(--space-16);
+  }
+}
+
+/* The hero text enters once on load. */
+.enter {
+  animation: enter 700ms var(--ease) both;
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
 }
 
 .announce {
@@ -179,26 +272,66 @@
 
 /* ---------- Steps and features: columns divided by thin rules ---------- */
 
-.steps,
-.features {
+.steps {
   display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-10);
   margin-top: var(--space-12);
 }
 
-.steps {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.features {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.steps > li,
-.features > li {
+.steps > li {
   padding-top: var(--space-5);
   border-top: 1px solid var(--border-strong);
 }
+
+.stepIcons {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  height: 48px;
+  margin-bottom: var(--space-8);
+}
+
+.stepIcons img {
+  height: 44px;
+  width: auto;
+}
+
+.stepGlyph {
+  color: var(--accent-text);
+}
+
+.stepGlyph svg {
+  width: 40px;
+  height: 40px;
+}
+
+.term {
+  display: block;
+  margin-top: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-sm);
+}
+
+.term span:first-child {
+  color: var(--accent-text);
+}
+
+/* A step lifts a little under the pointer. */
+.steps > li {
+  transition: transform var(--duration) var(--ease);
+}
+
+.steps > li:hover {
+  transform: translateY(-2px);
+}
+
+
 
 .stepNumber {
   display: block;
@@ -322,13 +455,93 @@
 .final {
   padding: var(--space-24) 0;
   border-top: 1px solid var(--border);
+  overflow-x: clip;
+}
+
+/* ---------- The full-stop scene (taste skill kit, public/assets/scenes) ----------
+   The kit reads its own token names; map them to ours here. Its cut turns
+   the ground green, and the call to action below stays on that green. */
+
+.scene {
+  --ink: var(--text);
+  --muted: var(--text-muted);
+  --line: var(--border);
+  --font-display: var(--font-sans);
+  --display-weight: var(--font-weight-semibold);
+  --display-tracking: -0.045em;
+  --t-h1: var(--font-size-display);
+  --t-lead: var(--font-size-lg);
+  --s-5: var(--space-5);
+  --s-6: var(--space-6);
+  --s-7: var(--space-8);
+  --section: var(--space-24);
+  --pad: var(--gutter);
+  --nav-h: 64px;
+  --p-inv-bg: #22c55e;
+  --p-inv-ink: #04210f;
+  --p-inv-muted: #0b3d1e;
+  border-top: 1px solid var(--border);
+  /* The kit fits the claim to the window width, which counts a classic
+     scrollbar; clip so that never scrolls the page sideways. Clip keeps
+     the stage's sticky position working, unlike hidden. */
+  overflow-x: clip;
+}
+
+.scene :global(.dfs__line) {
+  color: var(--text);
+}
+
+.scene :global(.dfs__sub) {
+  color: var(--muted);
+}
+
+.scene :global(.dfs__dot),
+.scene :global(.dfs__stop) {
+  background-color: transparent;
+  color: var(--accent);
+}
+
+.scene :global(.dfs__dot) {
+  background-color: var(--accent);
+}
+
+.scene:global(.is-cut) :global(.dfs__line),
+.scene:global(.is-cut) :global(.dfs__stop) {
+  color: var(--p-inv-ink);
+}
+
+/* The green band right after the scene's cut: a short band, not a screen. */
+.final {
+  min-height: 0;
+  padding: var(--space-24) 0;
+  background: #22c55e;
+  color: #04210f;
+}
+
+.finalTitle {
+  color: #04210f;
+  font-size: clamp(40px, 7vw, 96px);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+.final .note,
+.final .note a {
+  color: #0b3d1e;
+}
+
+.final .note a {
+  text-decoration-color: currentColor;
 }
 
 /* ---------- Smaller screens ---------- */
 
 @media (max-width: 1024px) {
   .heroGrid,
-  .faqGrid {
+  .faqGrid,
+  .split {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-12);
   }
@@ -342,8 +555,8 @@
     max-width: 640px;
   }
 
-  .features {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .steps {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -378,11 +591,13 @@
     padding: var(--space-16) 0;
   }
 
-  .steps,
-  .features {
-    grid-template-columns: minmax(0, 1fr);
+  .steps {
     gap: var(--space-8);
     margin-top: var(--space-8);
+  }
+
+  .dayWrap {
+    margin-top: var(--space-10);
   }
 
   .faqItem summary {
@@ -394,6 +609,12 @@
 
 @media (prefers-reduced-motion: reduce) {
   .faqItem summary svg {
+    transition: none;
+  }
+
+  .enter,
+  .steps > li {
+    animation: none;
     transition: none;
   }
 }

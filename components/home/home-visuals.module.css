@@ -1,0 +1,424 @@
+/* Pictures for the home page sections: the week schedule, the privacy
+   diagram and the workday moment. Tokens only; both themes. */
+
+.mono {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  color: var(--text-subtle);
+}
+
+/* ---------- Week schedule: open pills, no window ---------- */
+
+.weekFig {
+  margin: 0;
+}
+
+.week {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.weekRow {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.weekDay {
+  color: var(--text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+}
+
+.weekTrack {
+  position: relative;
+  height: 36px;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+}
+
+.weekOn,
+.weekExtra {
+  position: absolute;
+  inset-block: 0;
+  border-radius: var(--radius-full);
+  transform-origin: left;
+}
+
+.weekOn {
+  background: linear-gradient(90deg, #a3e635, #10b981);
+  box-shadow: 0 6px 24px -8px color-mix(in srgb, #10b981 70%, transparent);
+}
+
+/* Thursday's "Keep me online" stretch: the same green, see-through, with
+   a dashed edge, joined to the day's bar. */
+.weekExtra {
+  margin-left: -18px;
+  padding-left: 18px;
+  border: 1.5px dashed #10b981;
+  border-left: 0;
+  background: color-mix(in srgb, #10b981 22%, transparent);
+  z-index: -1;
+}
+
+.weekExtra em {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+  color: var(--accent-text);
+  font-size: var(--font-size-xs);
+  font-style: normal;
+  font-weight: var(--font-weight-semibold);
+}
+
+.weekTrack:has(.weekExtra) {
+  isolation: isolate;
+}
+
+.weekOff {
+  position: absolute;
+  top: 50%;
+  left: 16px;
+  transform: translateY(-50%);
+  color: var(--text-subtle);
+  font-size: var(--font-size-xs);
+}
+
+.weekTicks {
+  position: relative;
+  height: 16px;
+  margin-left: calc(44px + var(--space-4));
+  color: var(--text-subtle);
+  font-size: var(--font-size-xs);
+}
+
+.weekTicks span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.weekTicks span:first-child {
+  transform: none;
+}
+
+/* Grows in once when the week comes into view, one day after another. */
+.weekFig[data-play] .weekOn {
+  animation: week-grow 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i) * 90ms);
+}
+
+.weekFig[data-play] .weekExtra {
+  animation: week-grow 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i) * 90ms + 700ms);
+}
+
+@keyframes week-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* ---------- Privacy diagram ---------- */
+
+.flow {
+  margin: 0;
+}
+
+.flowRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(40px, 0.6fr) minmax(0, 1.1fr) minmax(40px, 0.6fr) minmax(0, 1fr);
+  align-items: center;
+}
+
+.node {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  text-align: center;
+}
+
+.node img {
+  width: 32px;
+  height: 32px;
+}
+
+.node strong {
+  color: var(--text);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+}
+
+.node > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-subtle);
+  font-size: var(--font-size-sm);
+}
+
+.node > span svg {
+  width: 12px;
+  height: 12px;
+}
+
+.nodeHub {
+  padding-block: var(--space-8);
+  border-color: var(--accent-border);
+  box-shadow: 0 0 0 6px var(--accent-ring), var(--shadow-lg);
+}
+
+.hubMark {
+  width: 64px;
+  height: 32px;
+}
+
+/* A line with a pulse running along it, both ways, every 3 s. */
+.link {
+  position: relative;
+  height: 2px;
+  background: var(--border-strong);
+  overflow: hidden;
+}
+
+.link i {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 28%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  animation: pulse-run 3s var(--ease) infinite alternate;
+}
+
+@keyframes pulse-run {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(360%);
+  }
+}
+
+.noServer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-8);
+  color: var(--text-subtle);
+  font-size: var(--font-size-sm);
+}
+
+.noServer span {
+  text-decoration: line-through;
+  text-decoration-color: var(--danger);
+}
+
+.noServer svg {
+  width: 14px;
+  height: 14px;
+  color: var(--danger);
+}
+
+/* ---------- Workday moment ---------- */
+
+.day {
+  margin: 0;
+}
+
+.dayHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--font-size-lg);
+}
+
+.dayMark {
+  width: 96px;
+  height: 48px;
+  align-self: center;
+  margin-right: var(--space-2);
+}
+
+.dayStat {
+  color: var(--text);
+  font-size: var(--font-size-display);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-display);
+  letter-spacing: var(--tracking-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.dayTrack {
+  position: relative;
+  height: 120px;
+  margin-top: var(--space-12);
+  border-radius: var(--radius);
+  background: var(--surface-3);
+}
+
+.dayFill {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius);
+  background: var(--accent);
+  transform-origin: left;
+  transform: scaleX(0);
+}
+
+/* A gap shows amber as the fill passes it, then turns green: fixed. */
+.dayGap {
+  position: absolute;
+  top: -8px;
+  bottom: -8px;
+  width: 6px;
+  margin-left: -3px;
+  border-radius: 2px;
+  background: var(--warning);
+  opacity: 0;
+}
+
+.dayGap em {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--text-muted);
+  font-size: var(--font-size-xs);
+  font-style: normal;
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+
+.dayTicks {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--space-3);
+  color: var(--text-subtle);
+  font-size: var(--font-size-xs);
+}
+
+.day[data-play] .dayFill {
+  animation: day-fill 2.8s var(--ease) forwards;
+}
+
+.day[data-play] .dayGap {
+  animation: gap-fix 0.9s var(--ease) forwards;
+  animation-delay: calc(0.5s + var(--i) * 0.8s);
+}
+
+@keyframes day-fill {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes gap-fix {
+  0% {
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+    background: var(--warning);
+  }
+  100% {
+    opacity: 1;
+    background: var(--accent-hover);
+  }
+}
+
+/* ---------- Smaller screens ---------- */
+
+@media (max-width: 760px) {
+  .flowRow {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+
+  .node {
+    width: 100%;
+    max-width: 320px;
+  }
+
+  .link {
+    width: 2px;
+    height: 40px;
+  }
+
+  .link i {
+    width: 100%;
+    height: 28%;
+    background: linear-gradient(180deg, transparent, var(--accent), transparent);
+    animation-name: pulse-down;
+  }
+
+  @keyframes pulse-down {
+    from {
+      transform: translateY(-100%);
+    }
+    to {
+      transform: translateY(360%);
+    }
+  }
+
+  .dayMark {
+  width: 96px;
+  height: 48px;
+  align-self: center;
+  margin-right: var(--space-2);
+}
+
+.dayStat {
+    font-size: var(--font-size-4xl);
+    line-height: var(--line-height-4xl);
+  }
+
+  /* Every other hour label, so they fit. */
+  .weekTicks span:nth-child(even) {
+    display: none;
+  }
+
+  /* Labels would collide on a phone; the head line says it. */
+  .dayGap em {
+    display: none;
+  }
+
+  .weekTrack {
+    height: 28px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .weekFig[data-play] .weekOn,
+  .weekFig[data-play] .weekExtra {
+    animation: none;
+  }
+
+  .link i {
+    animation: none;
+    left: 36%;
+  }
+
+  .dayFill,
+  .day[data-play] .dayFill {
+    animation: none;
+    transform: none;
+  }
+
+  .dayGap,
+  .day[data-play] .dayGap {
+    animation: none;
+    opacity: 1;
+    background: var(--accent-hover);
+  }
+}
