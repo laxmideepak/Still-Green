@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Stillgreen — Slack token capture",
+  "name": "Stillgreen",
   "version": "1.0.0",
-  "description": "Reads your own signed-in Slack session and sends it only to the Stillgreen daemon URL you set, normally http://127.0.0.1:8765 on this machine.",
+  "description": "Sends your signed-in Slack session only to your own Stillgreen (normally on this computer), so Slack can show you as active.",
   "minimum_chrome_version": "116",
   "permissions": ["cookies", "storage", "scripting"],
   "host_permissions": [

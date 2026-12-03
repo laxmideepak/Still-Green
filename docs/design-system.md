@@ -19,14 +19,17 @@ accent, no decoration that doesn't carry meaning.
 | Header / footer | `components/site-header.tsx`, `components/site-footer.tsx` | — |
 | Links | `lib/site.ts` (`GITHUB_URL`, `README_URL`, …) | — |
 
-The token block is copied into three files and `ui.css` into two. Edit
-`sg_local/static/tokens.css` (or `ui.css`) first, then copy it:
+The token block is copied into three files. Edit `sg_local/static/tokens.css`
+first, then copy it:
 
 ```sh
 cp sg_local/static/tokens.css extension/tokens.css
-cp sg_local/static/ui.css extension/ui.css
 # and paste the same @tokens block into app/globals.css
 ```
+
+`extension/ui.css` holds only the `sg_local/static/ui.css` rules the popup
+uses, copied unchanged. When you change one of those rules, or the popup starts
+using a new class, copy the rule across by hand.
 
 `tests/test_design_tokens.py` fails if the copies drift, or if a color exists
 in one theme but not the other.

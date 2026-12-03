@@ -1,5 +1,5 @@
 """The design tokens and the plain-CSS component layer exist in more than one
-place (website, daemon control page, extension). Keep the copies identical."""
+place (website, daemon control page, extension). Keep the copies identical\n(the extension's ui.css is a subset)."""
 
 from __future__ import annotations
 
@@ -24,11 +24,14 @@ class DesignTokenTests(unittest.TestCase):
         self.assertEqual(daemon, token_block(ROOT / "extension/tokens.css"))
         self.assertEqual(daemon, token_block(ROOT / "app/globals.css"))
 
-    def test_ui_layer_copies_match(self) -> None:
-        self.assertEqual(
-            (ROOT / "sg_local/static/ui.css").read_text(encoding="utf-8"),
-            (ROOT / "extension/ui.css").read_text(encoding="utf-8"),
-        )
+    def test_extension_ui_layer_is_a_copy(self) -> None:
+        # The popup keeps only the ui.css rules it uses, each copied unchanged.
+        full = (ROOT / "sg_local/static/ui.css").read_text(encoding="utf-8")
+        trimmed = (ROOT / "extension/ui.css").read_text(encoding="utf-8")
+        rules = trimmed.split("*/", 1)[1].strip().split("\n\n")
+        self.assertGreater(len(rules), 20)
+        for rule in rules:
+            self.assertIn(rule, full)
 
     def test_both_themes_define_the_same_colors(self) -> None:
         block = token_block(ROOT / "sg_local/static/tokens.css")

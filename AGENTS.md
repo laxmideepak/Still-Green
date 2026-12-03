@@ -86,7 +86,8 @@ npm run test:e2e              # build + browser tests (needs the Python packages
 
 - Python must keep working on 3.9: a fresh Mac's `python3` is 3.9.
 - The design tokens and plain-CSS UI layer are copied in several places;
-  `tests/test_design_tokens.py` keeps them the same. Change all copies together.
+  `tests/test_design_tokens.py` keeps them the same (`extension/ui.css` is a
+  subset). Change all copies together.
 - UI components and their rules are documented in `docs/design-system.md`.
 - `lib/ai-setup.ts` holds the AI setup prompt. The README has a copy;
   `tests/test_ai_setup.py` keeps them the same.
