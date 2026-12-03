@@ -77,13 +77,6 @@ samp {
   border: 0;
 }
 
-.divider {
-  height: 1px;
-  border: 0;
-  margin: 0;
-  background: var(--border);
-}
-
 /* ---------- Button ----------
    <button class="btn btn-primary">Keep on</button>
    Variants: btn-primary, btn-secondary, btn-ghost, btn-destructive, btn-link
@@ -193,15 +186,13 @@ samp {
   color: var(--text);
 }
 
-.btn-destructive,
-.btn-danger {
+.btn-destructive {
   background: var(--destructive-bg);
   color: var(--destructive-text);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
-.btn-destructive:hover,
-.btn-danger:hover {
+.btn-destructive:hover {
   background: var(--destructive-bg-hover);
 }
 
@@ -775,10 +766,6 @@ textarea.input {
   line-height: var(--line-height-base);
 }
 
-.dialog-content {
-  padding: var(--space-4) var(--space-5) 0;
-}
-
 .dialog-actions {
   display: flex;
   justify-content: flex-end;
@@ -858,10 +845,6 @@ textarea.input {
   background: var(--danger);
 }
 
-.toast-warning .toast-icon {
-  background: var(--warning);
-}
-
 .toast-info .toast-icon {
   background: var(--info);
 }
@@ -885,20 +868,6 @@ textarea.input {
   line-height: var(--line-height-sm);
 }
 
-.toast-action {
-  align-self: center;
-  height: 28px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--text);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-}
-
-.toast-action:hover,
 .toast-close:hover {
   background: var(--hover);
 }
@@ -921,7 +890,6 @@ textarea.input {
   height: 14px;
 }
 
-.toast-action:focus-visible,
 .toast-close:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
@@ -1072,24 +1040,6 @@ textarea.input {
   }
 }
 
-/* ---------- Kbd ---------- */
-.kbd {
-  display: inline-flex;
-  align-items: center;
-  height: 20px;
-  min-width: 20px;
-  justify-content: center;
-  padding: 0 5px;
-  border: 1px solid var(--border-strong);
-  border-bottom-width: 2px;
-  border-radius: var(--radius-xs);
-  background: var(--surface-2);
-  color: var(--text-muted);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  line-height: 1;
-}
-
 /* ---------- Code block ----------
    <div class="code-block"><code>npx stillgreen start</code>
    <button class="btn btn-ghost btn-sm btn-icon code-block-copy" aria-label="Copy command">…</button></div> */
@@ -1120,11 +1070,6 @@ textarea.input {
 .code-block .prompt {
   color: var(--accent-text);
   user-select: none;
-}
-
-.code-block-multiline {
-  align-items: flex-start;
-  padding: 12px 6px 12px 14px;
 }
 
 /* ---------- Menu (popover list) ---------- */
@@ -1164,14 +1109,6 @@ textarea.input {
 .menu-item:focus-visible {
   background: var(--hover);
   outline: none;
-}
-
-.menu-item-danger {
-  color: var(--danger-text);
-}
-
-.menu-item-danger svg {
-  color: currentColor;
 }
 
 /* ---------- Reduced motion ---------- */

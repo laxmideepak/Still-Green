@@ -258,7 +258,7 @@ sizing, body font, focus outline, reduced motion) come with the file.
 
 | Component | Classes |
 | --- | --- |
-| Button | `.btn` + `.btn-primary` / `.btn-secondary` / `.btn-ghost` / `.btn-destructive` (alias `.btn-danger`) / `.btn-destructive-ghost` / `.btn-link`; sizes `.btn-sm` / `.btn-lg`; `.btn-icon`, `.btn-block`; loading `.is-loading` + `aria-busy="true"` + `<span class="spinner"></span>` |
+| Button | `.btn` + `.btn-primary` / `.btn-secondary` / `.btn-ghost` / `.btn-destructive` / `.btn-destructive-ghost` / `.btn-link`; sizes `.btn-sm` / `.btn-lg`; `.btn-icon`, `.btn-block`; loading `.is-loading` + `aria-busy="true"` + `<span class="spinner"></span>` |
 | Spinner | `.spinner` |
 | Badge | `.badge` + `.badge-success` / `-neutral` / `-warning` / `-danger` / `-info` / `-violet`; dot `<span class="dot"></span>` |
 | Card | `.card`, `.card-header`, `.card-title`, `.card-description`, `.card-body`, `.card-footer` |
@@ -266,12 +266,12 @@ sizing, body font, focus outline, reduced motion) come with the file.
 | Input | `.input`, `.input-sm`, `.input.mono`, `textarea.input`, `.input-group` (leading `<svg>`), `.time-input`; error via `aria-invalid="true"` |
 | Segmented | `.segmented` > `button[aria-pressed]` (or `aria-checked`, `.is-active`) |
 | Chips | `.chip-group` > `.chip[aria-pressed]` |
-| Dialog | `dialog.dialog` (`.dialog-lg`), `.dialog-body`, `.dialog-icon` (`.dialog-icon-danger`), `.dialog-title`, `.dialog-description`, `.dialog-content`, `.dialog-actions` |
-| Toast | `.toast-region` (fixed, `aria-live="polite"`) > `.toast` (`.toast-success` / `-danger` / `-warning` / `-info`), `.toast-icon`, `.toast-text`, `.toast-title`, `.toast-description`, `.toast-action`, `.toast-close` |
+| Dialog | `dialog.dialog` (`.dialog-lg`), `.dialog-body`, `.dialog-icon` (`.dialog-icon-danger`), `.dialog-title`, `.dialog-description`, `.dialog-actions` |
+| Toast | `.toast-region` (fixed, `aria-live="polite"`) > `.toast` (`.toast-success` / `-danger` / `-info`), `.toast-icon`, `.toast-text`, `.toast-title`, `.toast-description`, `.toast-close` |
 | Banner | `.banner` + `.banner-info` / `-success` / `-warning` / `-danger`; `.banner-title`, `.banner-description`, `.banner-actions` |
 | Empty state | `.empty`, `.empty-icon`, `.empty-title`, `.empty-description`, `.empty-actions` |
-| Menu | `.menu` > `.menu-item` (`.menu-item-danger`) |
-| Other | `.skeleton`, `.kbd`, `.code-block` (`.code-block-multiline`, `.prompt`), `.divider`, `.mono`, `.tnum`, `.visually-hidden` |
+| Menu | `.menu` > `.menu-item` |
+| Other | `.skeleton`, `.code-block` (`.prompt`), `.mono`, `.tnum`, `.visually-hidden` |
 
 Examples:
 
