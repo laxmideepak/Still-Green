@@ -475,7 +475,18 @@
   color: var(--muted);
 }
 
-.scene:global(.is-cut) :global(.dfs__line) {
+.scene :global(.dfs__dot),
+.scene :global(.dfs__stop) {
+  background-color: transparent;
+  color: var(--accent);
+}
+
+.scene :global(.dfs__dot) {
+  background-color: var(--accent);
+}
+
+.scene:global(.is-cut) :global(.dfs__line),
+.scene:global(.is-cut) :global(.dfs__stop) {
   color: var(--p-inv-ink);
 }
 

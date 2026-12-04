@@ -17,7 +17,6 @@ Formula/
 .github/
 .claude/
 .agents/
-skills-lock.json
 .pytest_cache/
 __pycache__/
 *.py

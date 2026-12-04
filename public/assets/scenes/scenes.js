@@ -4,7 +4,7 @@
     <link rel="stylesheet" href="assets/scenes/scenes.css"><link rel="stylesheet" href="assets/scenes/<id>/scene.css">   in <head>
     <section class="sc" data-big-scene="<id>" data-big-scene-opts='{"hold": 1}' style="--h: 1"><div class="sc__stage">…</div></section>
     <script type="module" src="assets/scenes/scenes.js"></script>
-  style="--h" is the screens of the finished composition (the scene's meta.json restH: 1, or 2 for the three scenes whose rest is long);
+  style="--h" is the screens of the finished composition (1, or 2 for a scene whose rest is long);
   scenes.css keeps it and the page padding at rest, and the live section is hold + 1 = two screens (hold 1).
 
   It finds every [data-big-scene], links scenes.css and <id>/scene.css when the page has not (the page
