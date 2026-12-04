@@ -236,20 +236,6 @@ def _usable(pem: str) -> str:
     return "".join(good)
 
 
-def _add_certificates(context: ssl.SSLContext, pem: str) -> None:
-    """Add PEM certificates; any that cannot be read are skipped."""
-    if not pem:
-        return
-    try:
-        context.load_verify_locations(cadata=pem)
-    except (ssl.SSLError, ValueError):
-        for block in _pem_blocks(pem):
-            try:
-                context.load_verify_locations(cadata=block)
-            except (ssl.SSLError, ValueError):
-                continue
-
-
 def _load_extra(context: ssl.SSLContext) -> None:
     files, dirs = extra_ca_locations()
     for path in files:
@@ -292,9 +278,9 @@ def create_ssl_context() -> ssl.SSLContext:
         # Loads Python's default certificates; OpenSSL also reads
         # SSL_CERT_FILE and SSL_CERT_DIR here.
         context = ssl.create_default_context(ssl.Purpose.SERVER_AUTH)
-        pem = _macos_keychain_pem()
+        pem = _macos_keychain_pem()  # only certificates _usable() could load
         if pem:
-            _add_certificates(context, pem)
+            context.load_verify_locations(cadata=pem)
     _load_extra(context)
     return _require_verification(context)
 

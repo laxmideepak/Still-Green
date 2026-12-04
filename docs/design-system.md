@@ -128,7 +128,7 @@ Each size has a matching `--line-height-*`. Weights: 400, 500, 600 only.
 Tracking tightens as size grows: `--tracking-normal` (-0.006em, UI),
 `--tracking-tight` (-0.015em, 16–20px), `--tracking-tighter` (-0.025em, 24–32px),
 `--tracking-display` (-0.035em, 44px+). Use `font-variant-numeric: tabular-nums`
-(`.tnum`) for times and counts that change.
+(`.tnum` on the control page) for times and counts that change.
 
 ### Space, size, radius
 
@@ -174,8 +174,7 @@ Sizes: `sm` 32px, `md` 36px (default), `lg` 40px.
 <Button href="https://github.com/…">GitHub</Button>          {/* external: opens a new tab */}
 ```
 
-- `href` renders a link (Next `<Link>` for `/` and `#` paths). `disabled` on a
-  link sets `aria-disabled` and blocks clicks.
+- `href` renders a link (Next `<Link>` for `/` and `#` paths).
 - `icon` / `iconRight` add an icon before or after the label.
 - `block` makes it full width.
 
@@ -192,20 +191,21 @@ accessible name and the tooltip.
 ### Badge
 
 Tones: `success` (active, online), `warning` (paused), `neutral` (default).
+Every badge has a status dot.
 
 ```tsx
-<Badge tone="success" dot>Active</Badge>
-<Badge tone="warning" dot>Paused</Badge>
+<Badge tone="success">Active</Badge>
+<Badge tone="warning">Paused</Badge>
 ```
 
 Status needs words, not only a color: always keep the label.
 
 ### Banner
 
-Tones: `neutral` (default) and `warning`.
+Always the warning style.
 
 ```tsx
-<Banner tone="warning" title="Treat these like a password">
+<Banner title="Treat these like a password">
   Anyone who has them can act as you in Slack.
 </Banner>
 ```
@@ -214,10 +214,12 @@ The website only uses the tones and variants above. The control page's
 `ui.css` has more (danger, info, destructive buttons); add the matching rule to
 the React component when a page needs one.
 
-### Kbd and CodeBlock
+### kbd and CodeBlock
+
+Use a plain `<kbd>`; `globals.css` styles it.
 
 ```tsx
-Press <Kbd>Esc</Kbd> to close.
+Press <kbd>Esc</kbd> to close.
 <CodeBlock prompt="$" code="sg-local start" copyLabel="Copy start command" />
 <CodeBlock code={"git clone https://github.com/laxmideepak/Still-Green\ncd Still-Green"} />
 ```

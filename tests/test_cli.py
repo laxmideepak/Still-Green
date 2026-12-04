@@ -369,13 +369,13 @@ class HomeScreenTests(TempConfig):
     """A bare `sg-local` shows a home screen whose next step follows the setup."""
 
     def test_next_step_follows_setup(self) -> None:
-        with mock.patch.object(cli, "_daemon_running", return_value=None):
+        with mock.patch.object(cli.state, "daemon_pid", return_value=None):
             code, out, _ = self.run_cli()
         self.assertEqual(code, 0)
         self.assertIn("not running", out)
         self.assertIn("sg-local web --daemon --open", out)
 
-        with mock.patch.object(cli, "_daemon_running", return_value=123):
+        with mock.patch.object(cli.state, "daemon_pid", return_value=123):
             _, out, _ = self.run_cli()
             self.assertIn("Add your Slack", out)
             cfg = config.load_config()

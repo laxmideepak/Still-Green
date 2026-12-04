@@ -69,10 +69,6 @@
   width: var(--control-sm);
 }
 
-.icon.lg {
-  width: var(--control-lg);
-}
-
 /* Variants */
 .primary {
   background: var(--primary-bg);
@@ -103,13 +99,4 @@
 .ghost:hover {
   background: var(--hover);
   color: var(--text);
-}
-
-/* States */
-.button:disabled,
-.button[aria-disabled="true"] {
-  opacity: 0.45;
-  cursor: not-allowed;
-  box-shadow: none;
-  pointer-events: none;
 }

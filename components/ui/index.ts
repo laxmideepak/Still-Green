@@ -1,14 +1,6 @@
 // Stillgreen UI primitives. Docs and examples: docs/design-system.md
-export { Badge, type BadgeProps, type BadgeTone } from "./badge";
-export { Banner, type BannerProps, type BannerTone } from "./banner";
-export {
-  Button,
-  IconButton,
-  type ButtonProps,
-  type ButtonSize,
-  type ButtonVariant,
-  type IconButtonProps,
-} from "./button";
-export { CodeBlock, copyText, type CodeBlockProps } from "./code-block";
+export { Badge, type BadgeTone } from "./badge";
+export { Banner } from "./banner";
+export { Button, IconButton } from "./button";
+export { CodeBlock, CopyButton, useCopied } from "./code-block";
 export { cx } from "./cx";
-export { Kbd } from "./kbd";

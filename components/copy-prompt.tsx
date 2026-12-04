@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
 import { Check } from "./icons";
-import { Button, type ButtonSize, copyText } from "./ui";
+import { Button, useCopied } from "./ui";
 import { AI_SETUP_PROMPT } from "@/lib/ai-setup";
 import styles from "./copy-prompt.module.css";
 
@@ -21,7 +20,7 @@ const LOGOS: { name: string; path: string; color?: string }[] = [
 const ASSISTANTS = "Claude, ChatGPT, Cursor or Copilot";
 
 /** Three small overlapping logos, like "works with". Decorative: the button says it in words. */
-export function AiLogos() {
+function AiLogos() {
   return (
     <span className={styles.logos} aria-hidden="true">
       {LOGOS.map((logo) => (
@@ -39,27 +38,15 @@ export function AiLogos() {
  * Copies the AI setup prompt (lib/ai-setup.ts). People paste it into an AI
  * assistant, which walks them through setting up Stillgreen.
  */
-export function CopyPromptButton({ size = "lg", className }: { size?: ButtonSize; className?: string }) {
-  const [copied, setCopied] = useState(false);
-  const timer = useRef<number | undefined>(undefined);
-
-  useEffect(() => () => window.clearTimeout(timer.current), []);
-
-  const onCopy = async () => {
-    if (await copyText(AI_SETUP_PROMPT)) {
-      setCopied(true);
-      window.clearTimeout(timer.current);
-      timer.current = window.setTimeout(() => setCopied(false), 2000);
-    }
-  };
+export function CopyPromptButton() {
+  const [copied, copy] = useCopied(2000);
 
   return (
     <>
       <Button
-        size={size}
-        className={className}
+        size="lg"
         icon={copied ? <Check className={styles.check} /> : <AiLogos />}
-        onClick={onCopy}
+        onClick={() => copy(AI_SETUP_PROMPT)}
         aria-label={`Copy prompt: paste it into ${ASSISTANTS} to set up Stillgreen`}
         title={`Paste it into ${ASSISTANTS}. It walks you through the setup.`}
       >

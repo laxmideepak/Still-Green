@@ -66,14 +66,8 @@ export async function mountAll(root = document) {
   return els;
 }
 
-export function unmountAll(root = document) {
-  root.querySelectorAll('[data-big-scene-mounted]').forEach(el => { try { el.__scene?.destroy?.(); } catch { /* gone */ } delete el.__scene; el.removeAttribute('data-big-scene-mounted'); });
-}
-
 html.classList.add('sc-js');
 setTimeout(() => html.classList.add('sc-safe'), 2500);
-const start = () => { if (!window.__scenesManual) mountAll(document); };
+const start = () => mountAll(document);
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
 else start();
-
-export default { mount, mountAll, unmountAll, lib };

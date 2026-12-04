@@ -69,7 +69,7 @@
     <div class="topbar-inner">
       <a class="brand" href="/" aria-label="Stillgreen home"><svg class="logo" data-mood="off" viewBox="0 0 64 32" aria-hidden="true" focusable="false"><defs><linearGradient id="sgLogoTop" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#a3e635"/><stop offset="1" stop-color="#10b981"/></linearGradient></defs><rect class="logo-track" width="64" height="32" rx="16"/><rect class="logo-track-on" width="64" height="32" rx="16" fill="url(#sgLogoTop)"/><g class="logo-knob"><circle cx="18" cy="16" r="12.5" fill="#fff"/><g class="logo-face-on" fill="none" stroke="#10b981" stroke-width="1.88" stroke-linecap="round"><path d="M11.38 14.31A2.13 2.13 0 0 1 15.63 14.31"/><path d="M20.38 14.31A2.13 2.13 0 0 1 24.63 14.31"/><path d="M11.75 17H24.25A6.25 6.25 0 0 1 11.75 17Z" fill="#10b981" stroke="none"/></g><g class="logo-face-off"><circle cx="13.75" cy="14.13" r="1.38"/><circle cx="22.25" cy="14.13" r="1.38"/><path d="M13.5 22.25A5.17 5.17 0 0 1 22.5 22.25" fill="none" stroke-width="1.88" stroke-linecap="round"/></g></g></svg><span class="brand-word">Stillgreen</span></a>
       <span class="crumb-sep" aria-hidden="true">/</span>
-      <span class="host" id="hostLabel" title="Where this page is served from"><span class="host-dot" id="hostDot" data-tone="muted" aria-hidden="true"></span><span class="host-kind" id="hostKind">This computer</span><span class="host-name mono" id="hostName"></span></span>
+      <span class="host" title="Where this page is served from"><span class="host-dot" id="hostDot" data-tone="muted" aria-hidden="true"></span><span class="host-kind" id="hostKind">This computer</span><span class="host-name mono" id="hostName"></span></span>
       <div class="topbar-right">
         <span class="badge badge-neutral" id="statusPill" role="status"><span class="dot" aria-hidden="true"></span><span id="statusText">Connecting</span></span>
         <button class="btn btn-ghost btn-sm palette-open" type="button" id="paletteOpen" aria-keyshortcuts="Control+K Meta+K" title="Commands"><kbd class="palette-key" id="paletteKey">Ctrl K</kbd></button>
@@ -123,7 +123,7 @@
         <div class="hero-text">
           <h2 class="hero-title" id="overviewTitle"><span class="skeleton skeleton-title"></span></h2>
           <p class="hero-detail" id="overviewDetail"><span class="skeleton skeleton-line"></span></p>
-          <div class="hero-actions" id="pauseControls" role="group" aria-label="Pause controls">
+          <div class="hero-actions" role="group" aria-label="Pause controls">
             <button class="btn btn-secondary btn-sm" type="button" data-pause="1h" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4.5" width="4" height="15" rx="1"/><rect x="14" y="4.5" width="4" height="15" rx="1"/></svg><span class="btn-label">Pause 1 h</span></button>
             <button class="btn btn-secondary btn-sm" type="button" data-pause="forever" hidden><span class="btn-label">Pause until I resume</span></button>
             <button class="btn btn-primary btn-sm" type="button" data-resume hidden><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.5 19 12 8 18.5v-13Z"/></svg><span class="btn-label">Resume all</span></button>
@@ -157,7 +157,7 @@
         </section>
 
         <!-- Activity -->
-        <section class="card card-plain" id="activityCard" aria-labelledby="activityTitle">
+        <section class="card card-plain" aria-labelledby="activityTitle">
           <header class="card-header">
             <div>
               <h2 class="card-title" id="activityTitle">Activity</h2>
@@ -249,7 +249,7 @@
                     <p class="hint" id="tzHint">Start and end follow this time zone. An end before the start runs overnight.</p>
                   </div>
                 </div>
-                <p class="schedule-summary" id="scheduleSummaryLine"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12.5 5 5L20 6.5"/></svg><span id="scheduleSummaryText"></span></p>
+                <p class="schedule-summary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12.5 5 5L20 6.5"/></svg><span id="scheduleSummaryText"></span></p>
               </div>
               <p class="field-error" id="scheduleError" role="alert"></p>
             </div>
@@ -359,7 +359,7 @@
         </section>
 
         <!-- Details -->
-        <section class="card card-plain" id="daemonCard" aria-labelledby="daemonTitle">
+        <section class="card card-plain" aria-labelledby="daemonTitle">
           <header class="card-header">
             <h2 class="card-title" id="daemonTitle">Details</h2>
             <span class="badge badge-neutral" id="daemonBadge"><span class="dot" aria-hidden="true"></span><span id="daemonBadgeText">Checking</span></span>

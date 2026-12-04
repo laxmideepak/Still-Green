@@ -36,40 +36,18 @@ const consentRemote = document.getElementById("consentRemote");
 
 // Line icons (paths copied from components/icons.tsx).
 const ICONS = {
-  check: ["m4 12.5 5 5L20 6.5"],
-  alert: ["M12 7.5v5M12 16h.01", { circle: [12, 12, 9] }],
-  lock: [{ rect: [4, 10, 16, 11, 3] }, "M8 10V7a4 4 0 0 1 8 0v3"],
+  check: [["path", { d: "m4 12.5 5 5L20 6.5" }]],
+  alert: [["path", { d: "M12 7.5v5M12 16h.01" }], ["circle", { cx: 12, cy: 12, r: 9 }]],
+  lock: [["rect", { x: 4, y: 10, width: 16, height: 11, rx: 3 }], ["path", { d: "M8 10V7a4 4 0 0 1 8 0v3" }]],
 };
 
 function icon(name) {
   const svg = document.createElementNS(SVG_NS, "svg");
-  svg.setAttribute("viewBox", "0 0 24 24");
-  svg.setAttribute("fill", "none");
-  svg.setAttribute("stroke", "currentColor");
-  svg.setAttribute("stroke-width", "1.7");
-  svg.setAttribute("stroke-linecap", "round");
-  svg.setAttribute("stroke-linejoin", "round");
-  svg.setAttribute("aria-hidden", "true");
-  for (const part of ICONS[name]) {
-    let node;
-    if (typeof part === "string") {
-      node = document.createElementNS(SVG_NS, "path");
-      node.setAttribute("d", part);
-    } else if (part.circle) {
-      node = document.createElementNS(SVG_NS, "circle");
-      const [cx, cy, r] = part.circle;
-      node.setAttribute("cx", cx);
-      node.setAttribute("cy", cy);
-      node.setAttribute("r", r);
-    } else {
-      node = document.createElementNS(SVG_NS, "rect");
-      const [x, y, width, height, rx] = part.rect;
-      node.setAttribute("x", x);
-      node.setAttribute("y", y);
-      node.setAttribute("width", width);
-      node.setAttribute("height", height);
-      node.setAttribute("rx", rx);
-    }
+  const base = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.7", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" };
+  for (const [k, v] of Object.entries(base)) svg.setAttribute(k, v);
+  for (const [tag, attrs] of ICONS[name]) {
+    const node = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
     svg.append(node);
   }
   return svg;
@@ -182,13 +160,7 @@ function askConsent(previous) {
   const moved = Boolean(previous && previous.version === CONSENT_VERSION && previous.origin && previous.origin !== origin);
   consentChanged.hidden = !moved;
   if (moved) {
-    let before = previous.origin;
-    try {
-      before = new URL(previous.origin).host;
-    } catch {
-      // keep the text as it is
-    }
-    consentChangedText.textContent = `You changed the Stillgreen address from ${before} to ${host}. Your Slack login will go to the new address, so please read this again.`;
+    consentChangedText.textContent = `You changed the Stillgreen address from ${hostOf(previous.origin)} to ${host}. Your Slack login will go to the new address, so please read this again.`;
   }
   let remote = false;
   try {

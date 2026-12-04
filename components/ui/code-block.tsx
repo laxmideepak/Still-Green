@@ -18,23 +18,53 @@ export type CodeBlockProps = {
   className?: string;
 };
 
-export async function copyText(text: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    // Older browsers and non-secure pages: fall back to a hidden textarea.
-    const area = document.createElement("textarea");
-    area.value = text;
-    area.setAttribute("readonly", "");
-    area.style.position = "fixed";
-    area.style.opacity = "0";
-    document.body.appendChild(area);
-    area.select();
-    const ok = document.execCommand("copy");
-    area.remove();
-    return ok;
-  }
+/** [copied, copy(text), setCopied]: copied stays true for `ms` after a successful copy. */
+export function useCopied(ms = 1600) {
+  const [copied, setCopied] = useState(false);
+  const timer = useRef<number | undefined>(undefined);
+
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  const copy = (text: string) =>
+    navigator.clipboard.writeText(text).then(
+      () => {
+        setCopied(true);
+        window.clearTimeout(timer.current);
+        timer.current = window.setTimeout(() => setCopied(false), ms);
+      },
+      () => {},
+    );
+  return [copied, copy, setCopied] as const;
+}
+
+/** A small copy icon button that says Copied, with a polite live message. */
+export function CopyButton({
+  text,
+  label,
+  className,
+  copiedClassName,
+}: {
+  text: string;
+  label: string;
+  className?: string;
+  copiedClassName?: string;
+}) {
+  const [copied, copy] = useCopied();
+  return (
+    <>
+      <IconButton
+        label={copied ? "Copied" : label}
+        size="sm"
+        className={cx(className, copied && copiedClassName)}
+        onClick={() => copy(text)}
+      >
+        {copied ? <Check /> : <Copy />}
+      </IconButton>
+      <span className="visually-hidden" aria-live="polite">
+        {copied ? "Copied to clipboard" : ""}
+      </span>
+    </>
+  );
 }
 
 /** "Copy the AI setup prompt" -> "Code: the AI setup prompt", so each scrolling box has its own name. */
@@ -49,13 +79,9 @@ function codeName(copyLabel: string) {
  *   <CodeBlock prompt="$" code="sg-local start" copyLabel="Copy start command" />
  */
 export function CodeBlock({ code, prompt, copyLabel = "Copy", noCopy, className }: CodeBlockProps) {
-  const [copied, setCopied] = useState(false);
-  const timer = useRef<number | undefined>(undefined);
   const preRef = useRef<HTMLPreElement>(null);
   const [scrolls, setScrolls] = useState(false);
   const multiline = code.includes("\n");
-
-  useEffect(() => () => window.clearTimeout(timer.current), []);
 
   // A box whose text scrolls must be reachable with the keyboard (Safari does
   // not do this on its own). Boxes that fit stay out of the Tab order.
@@ -70,14 +96,6 @@ export function CodeBlock({ code, prompt, copyLabel = "Copy", noCopy, className 
     observer.observe(el);
     return () => observer.disconnect();
   }, [code]);
-
-  const onCopy = async () => {
-    if (await copyText(code)) {
-      setCopied(true);
-      window.clearTimeout(timer.current);
-      timer.current = window.setTimeout(() => setCopied(false), 1600);
-    }
-  };
 
   return (
     <div className={cx(styles.block, multiline && styles.multiline, className)}>
@@ -96,18 +114,8 @@ export function CodeBlock({ code, prompt, copyLabel = "Copy", noCopy, className 
         <code>{code}</code>
       </pre>
       {!noCopy && (
-        <IconButton
-          label={copied ? "Copied" : copyLabel}
-          size="sm"
-          className={cx(styles.copy, copied && styles.copied)}
-          onClick={onCopy}
-        >
-          {copied ? <Check /> : <Copy />}
-        </IconButton>
+        <CopyButton text={code} label={copyLabel} className={styles.copy} copiedClassName={styles.copied} />
       )}
-      <span className="visually-hidden" aria-live="polite">
-        {copied ? "Copied to clipboard" : ""}
-      </span>
     </div>
   );
 }

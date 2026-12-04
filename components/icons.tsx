@@ -5,7 +5,7 @@ import type { SVGProps } from "react";
  * from screen readers; give the surrounding control an accessible name.
  * Size them with width/height or with CSS (buttons size icons to 14 or 16px).
  */
-export type IconProps = SVGProps<SVGSVGElement>;
+type IconProps = SVGProps<SVGSVGElement>;
 
 function Icon({ children, ...props }: IconProps) {
   return (

@@ -4,9 +4,9 @@
   align-items: flex-start;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--border);
+  border: 1px solid var(--warning-border);
   border-radius: var(--radius);
-  background: var(--surface-2);
+  background: var(--warning-soft);
   color: var(--text);
   font-size: var(--font-size-sm);
   line-height: var(--line-height-sm);
@@ -15,7 +15,7 @@
 .icon {
   display: flex;
   margin-top: 2px;
-  color: var(--text-subtle);
+  color: var(--warning-text);
 }
 
 .icon svg {
@@ -34,13 +34,4 @@
 
 .description {
   color: var(--text-muted);
-}
-
-.warning {
-  border-color: var(--warning-border);
-  background: var(--warning-soft);
-}
-
-.warning .icon {
-  color: var(--warning-text);
 }

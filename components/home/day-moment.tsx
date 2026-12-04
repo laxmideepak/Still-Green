@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { BrandMark, type BrandMood } from "@/components/brand";
+import { useInView } from "./use-in-view";
 import styles from "./home-visuals.module.css";
 
 // Sample day for the picture: three short gaps, each fixed on its own.
@@ -18,7 +19,7 @@ const gaps = [
  */
 export function DayMoment() {
   const ref = useRef<HTMLDivElement>(null);
-  const [play, setPlay] = useState(false);
+  const play = useInView(ref, 0.5);
   const [mood, setMood] = useState<BrandMood>("on");
 
   // The mascot flips off (sad) as each gap shows amber, and back on (laughing)
@@ -31,22 +32,6 @@ export function DayMoment() {
     });
     return () => timers.forEach(clearTimeout);
   }, [play]);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setPlay(true);
-          io.disconnect();
-        }
-      },
-      { threshold: 0.5 },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
 
   return (
     <figure

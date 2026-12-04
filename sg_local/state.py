@@ -59,16 +59,8 @@ def update_pending(runtime: dict[str, Any] | None) -> bool:
     return running != build_id()
 
 
-def read_json(path: Path) -> dict[str, Any] | None:
-    try:
-        payload = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        return None
-    return payload if isinstance(payload, dict) else None
-
-
 def read_state() -> dict[str, Any] | None:
-    return read_json(config.STATE_PATH)
+    return config.read_json(config.STATE_PATH)
 
 
 def write_state(payload: dict[str, Any]) -> None:
@@ -151,11 +143,6 @@ def read_pid() -> int | None:
         return None
 
 
-def write_pid(pid: int) -> None:
-    config.ensure_dirs()
-    config.atomic_write(config.PID_PATH, f"{pid}\n")
-
-
 def clear_pid(only_if: int | None = None) -> None:
     current = read_pid()
     if only_if is not None and current != only_if:
@@ -208,6 +195,15 @@ def live_runtime() -> tuple[int | None, dict[str, Any] | None]:
     if runtime and pid and runtime.get("pid") not in (None, pid):
         runtime = None
     return pid, runtime
+
+
+def runtime_workspaces(runtime: dict[str, Any] | None) -> dict[str, dict[str, Any]]:
+    """The daemon's saved state for each workspace, by team ID."""
+    return {
+        str(item.get("team_id")): item
+        for item in (runtime or {}).get("workspaces") or []
+        if isinstance(item, dict)
+    }
 
 
 def status_label() -> str:

@@ -89,6 +89,27 @@ def parse_iso(value: str) -> datetime:
     return datetime.fromisoformat(text)
 
 
+def parse_iso_utc(value: Any) -> datetime | None:
+    """``parse_iso`` that says None for an empty or bad time and reads a time
+    without an offset as UTC."""
+    if not value:
+        return None
+    try:
+        parsed = parse_iso(str(value))
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+
+
+def read_json(path: Path) -> dict[str, Any] | None:
+    """A JSON object from ``path``, or None when it is missing or not one."""
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    return payload if isinstance(payload, dict) else None
+
+
 def default_config() -> dict[str, Any]:
     return {
         "version": 1,
@@ -236,12 +257,12 @@ def find_workspace(cfg: dict[str, Any], query: str) -> tuple[int, dict[str, Any]
     text = (query or "").strip().lower()
     workspaces = cfg.get("workspaces", [])
     for index, workspace in enumerate(workspaces):
-        if isinstance(workspace, dict) and str(workspace.get("team_id", "")).lower() == text:
+        if str(workspace.get("team_id", "")).lower() == text:
             return index, workspace
     matches = [
         (index, workspace)
         for index, workspace in enumerate(workspaces)
-        if isinstance(workspace, dict) and str(workspace.get("name", "")).lower() == text
+        if str(workspace.get("name", "")).lower() == text
     ]
     if len(matches) > 1:
         raise ConfigError(f"workspace name {query!r} is ambiguous; use the team ID")
@@ -271,7 +292,7 @@ def upsert_workspace(
     }
     workspaces = cfg.setdefault("workspaces", [])
     for index, existing in enumerate(workspaces):
-        if isinstance(existing, dict) and str(existing.get("team_id")) == team_id:
+        if str(existing.get("team_id")) == team_id:
             workspace["added_at"] = existing.get("added_at") or workspace["added_at"]
             workspace["paused"] = bool(existing.get("paused"))
             workspaces[index] = workspace
@@ -279,6 +300,33 @@ def upsert_workspace(
     else:
         workspaces.append(workspace)
     return workspace
+
+
+def set_workspace_paused(query: str, paused: bool) -> tuple[dict[str, Any], bool]:
+    """Pause or resume one workspace; returns it and whether it was paused."""
+
+    def change(cfg: dict[str, Any]) -> tuple[dict[str, Any], bool]:
+        _, workspace = find_workspace(cfg, query)
+        was_paused = bool(workspace.get("paused"))
+        workspace["paused"] = paused
+        if paused:
+            workspace["paused_at"] = now_iso()
+        else:
+            workspace.pop("paused_at", None)
+        return workspace, was_paused
+
+    return update_config(change)
+
+
+def remove_workspace(query: str) -> dict[str, Any]:
+    """Delete one workspace and its saved login; returns it."""
+
+    def change(cfg: dict[str, Any]) -> dict[str, Any]:
+        index, workspace = find_workspace(cfg, query)
+        del cfg["workspaces"][index]
+        return workspace
+
+    return update_config(change)
 
 
 MAX_DURATION = timedelta(days=366)
@@ -334,36 +382,27 @@ def parse_until(value: str) -> datetime:
 
 
 def _read_timestamped(path: Path) -> dict[str, Any] | None:
-    if not path.exists():
-        return None
-    try:
-        payload = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        return None
-    if not isinstance(payload, dict):
-        return None
-    until = payload.get("until")
-    if until:
-        try:
-            deadline = parse_iso(str(until))
-            if deadline.tzinfo is None:
-                deadline = deadline.replace(tzinfo=timezone.utc)
-            # Expired files read as absent. They are not deleted here: a
-            # writer may have just replaced the file with a new pause/stay.
-            if deadline <= datetime.now(timezone.utc):
-                return None
-        except ValueError:
+    payload = read_json(path)
+    if payload and payload.get("until"):
+        deadline = parse_iso_utc(payload["until"])
+        # Expired files read as absent. They are not deleted here: a
+        # writer may have just replaced the file with a new pause/stay.
+        if deadline is None or deadline <= datetime.now(timezone.utc):
             return None
     return payload
 
 
-def write_pause(until: datetime | None) -> None:
+def _write_until(path: Path, until: datetime | None) -> None:
     ensure_dirs()
     payload = {
         "until": until.astimezone(timezone.utc).isoformat(timespec="seconds") if until else None,
         "created_at": now_iso(),
     }
-    atomic_write(PAUSE_PATH, json.dumps(payload) + "\n")
+    atomic_write(path, json.dumps(payload) + "\n")
+
+
+def write_pause(until: datetime | None) -> None:
+    _write_until(PAUSE_PATH, until)
 
 
 def read_pause() -> dict[str, Any] | None:
@@ -375,12 +414,7 @@ def clear_pause() -> None:
 
 
 def write_stay(until: datetime) -> None:
-    ensure_dirs()
-    payload = {
-        "until": until.astimezone(timezone.utc).isoformat(timespec="seconds"),
-        "created_at": now_iso(),
-    }
-    atomic_write(STAY_PATH, json.dumps(payload) + "\n")
+    _write_until(STAY_PATH, until)
 
 
 def read_stay() -> dict[str, Any] | None:

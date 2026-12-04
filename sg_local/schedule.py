@@ -24,23 +24,11 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from .config import DAY_NAMES, ConfigError
 
 DAY_ALIASES = {
-    "mon": "monday",
-    "monday": "monday",
-    "tue": "tuesday",
+    **{day: day for day in DAY_NAMES},
+    **{day[:3]: day for day in DAY_NAMES},
     "tues": "tuesday",
-    "tuesday": "tuesday",
-    "wed": "wednesday",
-    "wednesday": "wednesday",
-    "thu": "thursday",
     "thur": "thursday",
     "thurs": "thursday",
-    "thursday": "thursday",
-    "fri": "friday",
-    "friday": "friday",
-    "sat": "saturday",
-    "saturday": "saturday",
-    "sun": "sunday",
-    "sunday": "sunday",
 }
 
 _DAY_INDEX = {name: index for index, name in enumerate(DAY_NAMES)}
@@ -58,8 +46,7 @@ def parse_time(value: str) -> time:
 
 
 def format_time(value: str) -> str:
-    parsed = parse_time(value)
-    return f"{parsed.hour:02d}:{parsed.minute:02d}"
+    return parse_time(value).strftime("%H:%M")
 
 
 def parse_days(value: str | Iterable[str]) -> list[str]:

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode, Ref } from "react";
+import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from "react";
 import { cx } from "./cx";
 import styles from "./button.module.css";
 
@@ -23,18 +23,15 @@ type CommonProps = {
   children?: ReactNode;
 };
 
-export type ButtonAsButton = CommonProps &
+type ButtonAsButton = CommonProps &
   Omit<ButtonHTMLAttributes<HTMLButtonElement>, keyof CommonProps> & {
     href?: undefined;
-    ref?: Ref<HTMLButtonElement>;
   };
 
-export type ButtonAsLink = CommonProps &
+type ButtonAsLink = CommonProps &
   Omit<AnchorHTMLAttributes<HTMLAnchorElement>, keyof CommonProps> & {
     /** Renders a link. Paths starting with "/" or "#" use Next's <Link>. */
     href: string;
-    disabled?: boolean;
-    ref?: Ref<HTMLAnchorElement>;
   };
 
 export type ButtonProps = ButtonAsButton | ButtonAsLink;
@@ -79,17 +76,10 @@ export function Button(props: ButtonProps & { iconOnly?: boolean }) {
   );
 
   if (typeof rest.href === "string") {
-    const { href, disabled, ref, onClick, target, rel, ...anchor } = rest as ButtonAsLink;
-    const shared = {
-      ...anchor,
-      className: classes,
-      "aria-disabled": disabled || undefined,
-      tabIndex: disabled ? -1 : anchor.tabIndex,
-      onClick: disabled ? (event: React.MouseEvent<HTMLAnchorElement>) => event.preventDefault() : onClick,
-    };
+    const { href, target, rel, ...anchor } = rest as ButtonAsLink;
     if (isInternal(href)) {
       return (
-        <Link ref={ref} href={href} target={target} rel={rel} {...shared}>
+        <Link href={href} target={target} rel={rel} {...anchor} className={classes}>
           {content}
         </Link>
       );
@@ -97,26 +87,20 @@ export function Button(props: ButtonProps & { iconOnly?: boolean }) {
     const external = /^https?:/.test(href);
     return (
       <a
-        ref={ref}
         href={href}
         target={target ?? (external ? "_blank" : undefined)}
         rel={rel ?? (external ? "noreferrer" : undefined)}
-        {...shared}
+        {...anchor}
+        className={classes}
       >
         {content}
       </a>
     );
   }
 
-  const { type = "button", disabled, ref, ...button } = rest as ButtonAsButton;
+  const { type = "button", ...button } = rest as ButtonAsButton;
   return (
-    <button
-      ref={ref}
-      type={type}
-      className={classes}
-      disabled={disabled}
-      {...button}
-    >
+    <button type={type} className={classes} {...button}>
       {content}
     </button>
   );

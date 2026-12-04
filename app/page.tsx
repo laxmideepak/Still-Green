@@ -101,7 +101,7 @@ export default function HomePage() {
                   <li key={item.title}>
                     <span className={styles.controlHead}>
                       <span className={styles.h3}>{item.title}</span>
-                      <Badge tone={item.tone} dot aria-hidden="true">
+                      <Badge tone={item.tone} aria-hidden="true">
                         {item.chip}
                       </Badge>
                     </span>

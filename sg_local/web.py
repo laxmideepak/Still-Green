@@ -32,7 +32,7 @@ import sys
 import threading
 import time
 from collections import deque
-from datetime import datetime, timezone
+from datetime import datetime
 from functools import lru_cache
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -89,14 +89,9 @@ def _write_code(code: str) -> str:
 def load_code(create: bool = True) -> str:
     if env_code():
         return env_code()
-    if BRIDGE_PATH.exists():
-        try:
-            payload = json.loads(BRIDGE_PATH.read_text(encoding="utf-8"))
-            code = str(payload.get("code") or "")
-            if code:
-                return code
-        except (OSError, json.JSONDecodeError):
-            pass
+    code = str((config.read_json(BRIDGE_PATH) or {}).get("code") or "")
+    if code:
+        return code
     return _write_code(generate_code()) if create else ""
 
 
@@ -318,14 +313,6 @@ def _safe_workspace(
 PRESENCE_VALUES = frozenset({"active", "away", "manual_away", "unknown"})
 
 
-def _moment(value: Any) -> datetime | None:
-    try:
-        parsed = config.parse_iso(str(value))
-    except (TypeError, ValueError):
-        return None
-    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
-
-
 def build_health(pid: int | None, runtime: dict[str, Any] | None) -> dict[str, Any]:
     """Is the daemon running, and could Slack be reached on the last try?
 
@@ -339,7 +326,7 @@ def build_health(pid: int | None, runtime: dict[str, Any] | None) -> dict[str, A
     cached = diagnostics.load_network_result()
     if cached:
         candidates.append(cached)
-    dated = [(item, _moment(item.get("checked_at"))) for item in candidates]
+    dated = [(item, config.parse_iso_utc(item.get("checked_at"))) for item in candidates]
     dated = [(item, moment) for item, moment in dated if moment is not None]
     latest = max(dated, key=lambda pair: pair[1])[0] if dated else None
     return {
@@ -541,15 +528,10 @@ def build_state() -> dict[str, Any]:
         cfg = config.default_config()
         config_error = str(exc)
     pid, runtime = state.live_runtime()
-    runtime_workspaces = {
-        str(item.get("team_id")): item
-        for item in (runtime or {}).get("workspaces", [])
-        if isinstance(item, dict)
-    }
+    runtime_workspaces = state.runtime_workspaces(runtime)
     workspaces = [
         _safe_workspace(workspace, runtime_workspaces.get(str(workspace.get("team_id"))), bool(pid))
         for workspace in cfg.get("workspaces", [])
-        if isinstance(workspace, dict)
     ]
     current_schedule = cfg.get("schedule", {})
     try:
@@ -637,25 +619,13 @@ def update_schedule(payload: dict[str, Any]) -> dict[str, Any]:
     return build_state()
 
 
-def _set_workspace_paused(query: str, paused: bool) -> None:
-    def change(cfg: dict[str, Any]) -> None:
-        _, workspace = config.find_workspace(cfg, query)
-        workspace["paused"] = paused
-        if paused:
-            workspace["paused_at"] = config.now_iso()
-        else:
-            workspace.pop("paused_at", None)
-
-    config.update_config(change)
-
-
 def set_pause(payload: dict[str, Any]) -> dict[str, Any]:
     workspace_query = str(payload.get("workspace") or "").strip()
     duration = str(payload.get("duration") or "").strip()
     if workspace_query:
         if duration:
             raise config.ConfigError("a workspace pause lasts until resume; leave out the duration")
-        _set_workspace_paused(workspace_query, True)
+        config.set_workspace_paused(workspace_query, True)
         return build_state()
     until = config.now_plus(duration) if duration else None
     config.write_pause(until)
@@ -665,7 +635,7 @@ def set_pause(payload: dict[str, Any]) -> dict[str, Any]:
 def set_resume(payload: dict[str, Any]) -> dict[str, Any]:
     workspace_query = str(payload.get("workspace") or "").strip()
     if workspace_query:
-        _set_workspace_paused(workspace_query, False)
+        config.set_workspace_paused(workspace_query, False)
         return build_state()
     # Only the global pause: a workspace paused on its own stays paused
     # until it is resumed on its own.
@@ -723,12 +693,7 @@ def add_workspace(payload: dict[str, Any]) -> dict[str, Any]:
 
 
 def remove_workspace(query: str) -> dict[str, Any]:
-    def change(cfg: dict[str, Any]) -> dict[str, Any]:
-        index, workspace = config.find_workspace(cfg, query)
-        del cfg["workspaces"][index]
-        return workspace
-
-    workspace = config.update_config(change)
+    workspace = config.remove_workspace(query)
     return {"ok": True, "removed": workspace.get("name") or query, "state": build_state()}
 
 

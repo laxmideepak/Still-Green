@@ -35,6 +35,14 @@ function normalizeCode(value) {
     .toUpperCase();
 }
 
+function hostOf(url) {
+  try {
+    return new URL(url).host;
+  } catch {
+    return url;
+  }
+}
+
 function originOf(url) {
   try {
     return new URL(url).origin;

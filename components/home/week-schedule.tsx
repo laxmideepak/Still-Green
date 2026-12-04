@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
+import { useInView } from "./use-in-view";
 import styles from "./home-visuals.module.css";
 
 // Sample week for the picture only: weekdays 9 to 5, and Thursday kept
@@ -27,23 +28,7 @@ const pct = (hour: number) => ((hour - START) / HOURS) * 100;
  */
 export function WeekSchedule() {
   const ref = useRef<HTMLElement>(null);
-  const [play, setPlay] = useState(false);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setPlay(true);
-          io.disconnect();
-        }
-      },
-      { threshold: 0.4 },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
+  const play = useInView(ref, 0.4);
 
   return (
     <figure

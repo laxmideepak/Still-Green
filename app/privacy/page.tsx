@@ -201,7 +201,7 @@ export default function PrivacyPage() {
             </Section>
 
             <Section id="slack" title="Slack and your workplace">
-              <Banner tone="warning" title="Slack does not officially support this">
+              <Banner title="Slack does not officially support this">
                 Stillgreen is not made by or connected to Slack. Slack&apos;s official API can&apos;t force a person to be
                 active, so Stillgreen uses your web session. It may stop working if Slack changes, and your employer or
                 workspace may not allow it. Check before you use it.

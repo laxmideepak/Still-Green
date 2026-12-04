@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { copyText } from "../ui";
+import { useRef, useState, type KeyboardEvent } from "react";
+import { useCopied } from "../ui";
 import { AI_SETUP_PROMPT } from "@/lib/ai-setup";
 import { BREW_INSTALL, BREW_TAP, BREW_TRUST, CURL_INSTALL, GITHUB_URL } from "@/lib/site";
 import styles from "./install-tabs.module.css";
@@ -44,12 +44,9 @@ const TABS: Tab[] = [
  */
 export function InstallTabs() {
   const [active, setActive] = useState(0);
-  const [copied, setCopied] = useState(false);
-  const timer = useRef<number | undefined>(undefined);
+  const [copied, copy, setCopied] = useCopied();
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const tab = TABS[active];
-
-  useEffect(() => () => window.clearTimeout(timer.current), []);
 
   const select = (i: number) => {
     setActive(i);
@@ -63,14 +60,6 @@ export function InstallTabs() {
     const next = (active + step + TABS.length) % TABS.length;
     select(next);
     tabRefs.current[next]?.focus();
-  };
-
-  const onCopy = async () => {
-    if (await copyText(tab.copy ?? tab.lines.join("\n"))) {
-      setCopied(true);
-      window.clearTimeout(timer.current);
-      timer.current = window.setTimeout(() => setCopied(false), 1600);
-    }
   };
 
   return (
@@ -108,7 +97,7 @@ export function InstallTabs() {
             </code>
           ))}
         </pre>
-        <button type="button" className={styles.copy} data-copied={copied || undefined} onClick={onCopy}>
+        <button type="button" className={styles.copy} data-copied={copied || undefined} onClick={() => copy(tab.copy ?? tab.lines.join("\n"))}>
           {copied ? "Copied" : tab.copy ? "Copy prompt" : "Copy"}
         </button>
       </div>

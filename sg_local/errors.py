@@ -557,12 +557,6 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("code", nargs="?", help="an error code, for example tls_untrusted")
     parser.add_argument(
-        "--text",
-        action="store_true",
-        help="read error output on standard input and explain the best match",
-    )
-    parser.add_argument("--default", default="unknown", help="code to use when nothing matches")
-    parser.add_argument(
         "--install",
         action="store_true",
         help="read pip's output on standard input and explain why the install failed",
@@ -571,11 +565,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.install:
         print(format_text(explain_install(sys.stdin.read())))
         return 0
-    if args.text:
-        code = classify_text(sys.stdin.read(), default=args.default)
-    else:
-        code = args.code or args.default
-    print(format_text(entry(code)))
+    print(format_text(entry(args.code or "unknown")))
     return 0
 
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useInView } from "./use-in-view";
 
 /**
  * A command that types itself out once when it comes into view, and again
@@ -12,21 +13,11 @@ export function TypedCommand({ command, className }: { command: string; classNam
   const [shown, setShown] = useState(command.length);
   const [run, setRun] = useState(0);
 
+  const inView = useInView(ref, 1);
+
   useEffect(() => {
-    const el = ref.current;
-    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setRun((n) => n + 1);
-          io.disconnect();
-        }
-      },
-      { threshold: 1 },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
+    if (inView && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) setRun((n) => n + 1);
+  }, [inView]);
 
   useEffect(() => {
     if (run === 0) return;

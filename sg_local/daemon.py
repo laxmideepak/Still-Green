@@ -174,17 +174,12 @@ class Daemon:
         self.reload_requested = False
         workspaces = loaded.get("workspaces", [])
         summary = schedule.schedule_summary(loaded.get("schedule", {}))
-        if initial:
-            LOGGER.info(
-                "config loaded: %d workspace(s), schedule: %s", len(workspaces), summary
-            )
-        else:
-            LOGGER.info(
-                "config reloaded: %d workspace(s), schedule: %s", len(workspaces), summary
-            )
+        LOGGER.info(
+            "config %s: %d workspace(s), schedule: %s",
+            "loaded" if initial else "reloaded", len(workspaces), summary,
+        )
         for workspace in workspaces:
-            if isinstance(workspace, dict):
-                LOGGER.debug("workspace configured: %s", workspace.get("name") or "?")
+            LOGGER.debug("workspace configured: %s", workspace.get("name") or "?")
         removed = old_keys - {config.workspace_key(w) for w in workspaces}
         for key in removed:
             LOGGER.info("workspace %s was removed from config", key)
@@ -223,8 +218,6 @@ class Daemon:
         desired_keys: set[str] = set()
 
         for workspace in self.config.get("workspaces", []):
-            if not isinstance(workspace, dict):
-                continue
             key = config.workspace_key(workspace)
             if key in desired_keys:
                 # Two entries for one team would replace each other's session
@@ -292,11 +285,7 @@ class Daemon:
                 await self._stop_session(key, "removed from config")
 
         # Clear stale invalid-token records when their workspace is gone.
-        configured = {
-            config.workspace_key(w)
-            for w in self.config.get("workspaces", [])
-            if isinstance(w, dict)
-        }
+        configured = {config.workspace_key(w) for w in self.config.get("workspaces", [])}
         for key in list(self.invalid_tokens):
             if key not in configured:
                 self.invalid_tokens.pop(key, None)
@@ -436,8 +425,6 @@ class Daemon:
     def _workspace_state(self) -> list[dict[str, Any]]:
         result: list[dict[str, Any]] = []
         for workspace in self.config.get("workspaces", []):
-            if not isinstance(workspace, dict):
-                continue
             key = config.workspace_key(workspace)
             valid, message = config.validate_workspace(workspace)
             known = self.memory.get(key) or {}
@@ -523,12 +510,8 @@ class Daemon:
                 result.append(base)
         return result
 
-    def write_state(self, force: bool = False) -> None:
-        now = time.monotonic()
-        if not force and now - self.last_state_write < STATE_WRITE_INTERVAL:
-            return
-        self.last_state_write = now
-        payload = {
+    def _state_payload(self) -> dict[str, Any]:
+        return {
             "version": 1,
             "pid": os.getpid(),
             "running": True,
@@ -547,8 +530,14 @@ class Daemon:
             "workspaces": self._workspace_state(),
             "slack": self.slack_health(),
         }
+
+    def write_state(self, force: bool = False) -> None:
+        now = time.monotonic()
+        if not force and now - self.last_state_write < STATE_WRITE_INTERVAL:
+            return
+        self.last_state_write = now
         try:
-            state.write_state(payload)
+            state.write_state(self._state_payload())
         except OSError as exc:
             LOGGER.warning("could not write state file: %s", exc)
 
@@ -568,14 +557,13 @@ class Daemon:
                 loop.add_signal_handler(sig, self.request_stop)
             except (NotImplementedError, RuntimeError):
                 pass
-        if hasattr(signal, "SIGHUP"):
-            try:
-                loop.add_signal_handler(signal.SIGHUP, self.request_reload)
-            except (NotImplementedError, RuntimeError):
-                pass
+        try:
+            loop.add_signal_handler(signal.SIGHUP, self.request_reload)
+        except (NotImplementedError, RuntimeError):
+            pass
 
         self.memory = _previous_memory()
-        state.write_pid(os.getpid())
+        config.atomic_write(config.PID_PATH, f"{os.getpid()}\n")
         LOGGER.info("daemon started (pid %s)", os.getpid())
         self.load_config(initial=True)
 
@@ -606,30 +594,9 @@ class Daemon:
         return 0
 
     def write_final_state(self) -> None:
-        current = self.config.get("schedule", {})
-        try:
-            summary = schedule.schedule_summary(current)
-        except Exception:
-            summary = "invalid schedule"
-        final = {
-            "version": 1,
-            "pid": None,
-            "running": False,
-            "started_at": iso_from_epoch(self.started_at),
-            "stopped_at": config.now_iso(),
-            "updated_at": config.now_iso(),
-            "schedule": {
-                "mode": current.get("mode", "always"),
-                "summary": summary,
-                "active": self.schedule_active,
-            },
-            "paused": self.paused,
-            "pause_until": self.pause_until,
-            "stay_active": self.stay_active,
-            "stay_until": self.stay_until,
-            "workspaces": self._workspace_state(),
-            "slack": self.slack_health(),
-        }
+        final = self._state_payload()
+        del final["build"]
+        final.update(pid=None, running=False, stopped_at=final["updated_at"])
         try:
             state.write_state(final)
         except OSError:

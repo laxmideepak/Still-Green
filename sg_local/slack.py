@@ -162,8 +162,8 @@ class SlackClient:
     def auth_test(self) -> dict[str, Any]:
         return self._request("auth.test")
 
-    def get_presence(self, user_id: str = "") -> dict[str, Any]:
-        params = {"user": user_id or self.user_id}
+    def get_presence(self) -> dict[str, Any]:
+        params = {"user": self.user_id}
         return self._request("users.getPresence", {k: v for k, v in params.items() if v}, get=True)
 
 
@@ -539,38 +539,32 @@ class PresenceSession:
 
     # --------------------------------------------------------------- actions
 
-    async def _maybe_ping(self) -> None:
-        if self._ws is None or time.time() - self._last_ping < self.PING_INTERVAL:
-            return
+    async def _maybe_send(self, kind: str, last: float, interval: float, message: dict[str, Any]) -> bool:
+        """Send a ping or tickle once ``interval`` has passed since ``last``.
+        True when it was sent; a failed send closes the socket."""
+        if self._ws is None or time.time() - last < interval:
+            return False
         try:
-            await self._ws.send(json.dumps({"id": int(time.time() * 1000), "type": "ping"}))
-            self.ping_count += 1
-            self._last_ping = time.time()
+            await self._ws.send(json.dumps(message))
         except Exception as exc:
             self._error(exc)
-            self._log(logging.WARNING, "ping failed: %s", self.last_error)
+            self._log(logging.WARNING, "%s failed: %s", kind, self.last_error)
             await self._close()
+            return False
+        return True
+
+    async def _maybe_ping(self) -> None:
+        message = {"id": int(time.time() * 1000), "type": "ping"}
+        if await self._maybe_send("ping", self._last_ping, self.PING_INTERVAL, message):
+            self.ping_count += 1
+            self._last_ping = time.time()
 
     async def _maybe_tickle(self) -> None:
-        if self._ws is None or time.time() - self._last_tickle < self.TICKLE_INTERVAL:
-            return
-        try:
-            await self._ws.send(
-                json.dumps(
-                    {
-                        "type": "tickle",
-                        "reason": "mousedown",
-                        "id": int(time.time() * 1000) + 1,
-                    }
-                )
-            )
+        message = {"type": "tickle", "reason": "mousedown", "id": int(time.time() * 1000) + 1}
+        if await self._maybe_send("tickle", self._last_tickle, self.TICKLE_INTERVAL, message):
             self.tickle_count += 1
             self._last_tickle = time.time()
             self._log(logging.DEBUG, "sent activity tickle")
-        except Exception as exc:
-            self._error(exc)
-            self._log(logging.WARNING, "tickle failed: %s", self.last_error)
-            await self._close()
 
     async def _maybe_check_presence(self) -> None:
         now = time.time()
@@ -579,7 +573,7 @@ class PresenceSession:
         self._last_presence_check = now
 
         try:
-            data = await asyncio.to_thread(self.client.get_presence, self.user_id)
+            data = await asyncio.to_thread(self.client.get_presence)
         except SlackAPIError as exc:
             if exc.token_invalid:
                 self._mark_invalid("Slack rejected the tokens during a presence check")

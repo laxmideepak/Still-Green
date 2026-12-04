@@ -229,11 +229,6 @@ class TextTests(unittest.TestCase):
             errors.main(["--install"])
         self.assertIn("could not look up the address of pypi.org", out.getvalue())
 
-        out = io.StringIO()
-        with redirect_stdout(out), mock.patch("sys.stdin", io.StringIO("nothing useful")):
-            errors.main(["--text", "--default", "install_failed"])
-        self.assertIn("Could not install", out.getvalue())
-
 
 if __name__ == "__main__":
     unittest.main()

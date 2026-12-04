@@ -132,9 +132,8 @@
     return String(value || "").replace(DASHES, "-").replace(/\s+/g, "").toUpperCase();
   }
 
-  function storageGet() { try { return localStorage.getItem(STORAGE_KEY) || ""; } catch { return ""; } }
-  function storageSet(v) { try { localStorage.setItem(STORAGE_KEY, v); } catch { /* private mode */ } }
-  function storageClear() { try { localStorage.removeItem(STORAGE_KEY); } catch { /* private mode */ } }
+  // localStorage throws in some private modes; then this returns undefined.
+  function store(fn) { try { return fn(localStorage); } catch { return undefined; } }
 
   function sentence(text) {
     const t = String(text || "").trim();
@@ -565,7 +564,7 @@
   }
 
   function sessionExpired() {
-    if (!S.embed) storageClear();
+    if (!S.embed) store((s) => s.removeItem(STORAGE_KEY));
     forget();
     showLogin(S.embed
       ? "The access code changed. Reload this page, or enter the new code."
@@ -573,7 +572,7 @@
   }
 
   function lock() {
-    storageClear();
+    store((s) => s.removeItem(STORAGE_KEY));
     forget();
     showLogin("");
     $("#accessCode").value = "";
@@ -1968,8 +1967,7 @@
   const ONBOARD_KEY = "sg-onboarded-v1";
   const onboard = { step: 0, close: null, auto: false };
 
-  function onboardSeen() { try { return localStorage.getItem(ONBOARD_KEY) === "1"; } catch { return true; } }
-  function onboardMark() { try { localStorage.setItem(ONBOARD_KEY, "1"); } catch { /* private mode */ } }
+  function onboardMark() { store((s) => s.setItem(ONBOARD_KEY, "1")); }
 
   function obLine(ok, text, waiting) {
     return h("p", { className: "ob-status", dataset: { tone: ok ? "ok" : waiting ? "wait" : "todo" } },
@@ -2158,7 +2156,7 @@
   }
 
   function maybeAutoOnboard() {
-    if (onboard.auto || onboardSeen()) return;
+    if (onboard.auto || (store((s) => s.getItem(ONBOARD_KEY) === "1") ?? true)) return;
     onboard.auto = true;
     setTimeout(openOnboard, 300);
   }
@@ -2279,7 +2277,7 @@
         const data = await api("/api/state", { code });
         S.code = code;
         S.embed = false;
-        storageSet(code);
+        store((s) => s.setItem(STORAGE_KEY, code));
         input.setAttribute("aria-invalid", "false");
         input.value = "";
         showApp();
@@ -2442,7 +2440,7 @@
       });
       if (!result || !result.code) return;
       S.code = normalizeCode(result.code);
-      storageSet(S.code);
+      store((s) => s.setItem(STORAGE_KEY, S.code));
       S.revealCode = true;
       S.rotated = true;
       renderCode();
@@ -2491,9 +2489,9 @@
       S.code = normalizeCode(boot.code);
       // The code came with this user's open key (?k=). Remember it so a
       // plain visit works later, and keep the key out of the address bar.
-      storageSet(S.code);
+      store((s) => s.setItem(STORAGE_KEY, S.code));
       try { history.replaceState(null, "", location.pathname + location.hash); } catch { /* ignore */ }
-    } else S.code = normalizeCode(storageGet());
+    } else S.code = normalizeCode(store((s) => s.getItem(STORAGE_KEY)));
     if (!S.code) { showLogin(""); bootDone(); return; }
     showApp();
     renderTop();

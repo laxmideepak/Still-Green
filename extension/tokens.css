@@ -41,10 +41,8 @@
   --tracking-tight: -0.015em;
   --tracking-tighter: -0.025em;
   --tracking-display: -0.035em;
-  --tracking-caps: 0.06em;
 
   /* Spacing: a 4px grid */
-  --space-0: 0;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -65,7 +63,6 @@
   --icon-sm: 14px;
   --icon-md: 16px;
   --container: 1200px;
-  --container-narrow: 720px;
   --gutter: 16px;
 
   /* Radius: controls 8px, cards 12px */
@@ -80,7 +77,6 @@
   /* Motion: short and quiet. Turned off under prefers-reduced-motion. */
   --duration-fast: 120ms;
   --duration: 180ms;
-  --duration-slow: 240ms;
   --ease: cubic-bezier(0.2, 0, 0, 1);
 
   /* Layers */

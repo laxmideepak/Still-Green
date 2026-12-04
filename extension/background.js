@@ -29,14 +29,6 @@ async function settings() {
   };
 }
 
-function hostOf(url) {
-  try {
-    return new URL(url).host;
-  } catch {
-    return url;
-  }
-}
-
 function isLoopback(url) {
   try {
     return LOOPBACK_HOSTS.has(new URL(url).hostname);

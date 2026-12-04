@@ -26,6 +26,7 @@ from __future__ import annotations
 import base64
 import copy
 import email.utils
+import importlib.metadata
 import json
 import os
 import platform
@@ -171,10 +172,9 @@ def check_python() -> dict[str, Any]:
 
 
 def check_daemon() -> dict[str, Any]:
-    pid = state.daemon_pid()
+    pid, runtime = state.live_runtime()
     if pid:
-        runtime = state.read_state() or {}
-        if runtime.get("pid") in (None, pid) and state.update_pending(runtime):
+        if state.update_pending(runtime):
             return _check(
                 "daemon", "warn",
                 f"Stillgreen is running (process {pid}), but it still runs the version from before the last update.",
@@ -604,21 +604,8 @@ def _human(seconds: int) -> str:
 # ------------------------------------------------------------ workspace checks
 
 
-def _runtime() -> tuple[int | None, dict[str, Any]]:
-    pid, runtime = state.live_runtime()
-    return pid, runtime or {}
-
-
-def _live(runtime: dict[str, Any]) -> dict[str, dict[str, Any]]:
-    return {
-        str(item.get("team_id")): item
-        for item in runtime.get("workspaces") or []
-        if isinstance(item, dict)
-    }
-
-
 def check_workspaces(cfg: dict[str, Any], runtime: dict[str, Any] | None = None) -> dict[str, Any]:
-    workspaces = [w for w in cfg.get("workspaces", []) if isinstance(w, dict)]
+    workspaces = cfg.get("workspaces", [])
     if not workspaces:
         return _check(
             "workspaces", "warn",
@@ -631,7 +618,7 @@ def check_workspaces(cfg: dict[str, Any], runtime: dict[str, Any] | None = None)
     if invalid:
         info = errors.entry("workspace_invalid")
         return _check("workspaces", "fail", f"{info['message']} Workspace: {names(invalid)}.", info["action"], info["code"])
-    live = _live(runtime or {})
+    live = state.runtime_workspaces(runtime)
     rejected = [
         w for w in workspaces
         if (live.get(str(w.get("team_id"))) or {}).get("auth") == "rejected"
@@ -656,27 +643,20 @@ def check_workspaces(cfg: dict[str, Any], runtime: dict[str, Any] | None = None)
 
 
 def _age_seconds(value: Any, now: datetime) -> float | None:
-    if not value:
-        return None
-    try:
-        moment = config.parse_iso(str(value))
-    except ValueError:
-        return None
-    if moment.tzinfo is None:
-        moment = moment.replace(tzinfo=timezone.utc)
-    return (now - moment).total_seconds()
+    moment = config.parse_iso_utc(value)
+    return None if moment is None else (now - moment).total_seconds()
 
 
 def check_presence(
     cfg: dict[str, Any], pid: int | None, runtime: dict[str, Any], now: datetime | None = None
 ) -> dict[str, Any]:
     now = now or datetime.now(timezone.utc)
-    workspaces = [w for w in cfg.get("workspaces", []) if isinstance(w, dict)]
+    workspaces = cfg.get("workspaces", [])
     if not workspaces:
         return _check("presence", "skip", "No workspaces to check.")
     if not pid:
         return _check("presence", "skip", "Not checked, because Stillgreen is not running.")
-    live = _live(runtime)
+    live = state.runtime_workspaces(runtime)
     wanted = [
         (w, live.get(str(w.get("team_id"))) or {})
         for w in workspaces
@@ -737,7 +717,7 @@ def save_network_result(tls_check: dict[str, Any], when: str) -> None:
 
 
 def load_network_result() -> dict[str, Any] | None:
-    payload = state.read_json(network_cache_path())
+    payload = config.read_json(network_cache_path())
     if not payload or not isinstance(payload.get("reachable"), bool):
         return None
     return payload
@@ -747,7 +727,8 @@ def run_checks(network: bool = True) -> dict[str, Any]:
     """Run every check. ``network=False`` skips the ones that contact Slack."""
     generated_at = config.now_iso()
     config_check, cfg = check_config()
-    pid, runtime = _runtime()
+    pid, runtime = state.live_runtime()
+    runtime = runtime or {}
     checks = [check_python(), check_daemon(), config_check, check_permissions()]
     if network:
         proxy = proxy_for(SLACK_HOST)
@@ -885,11 +866,10 @@ def _known_secrets() -> list[str]:
         cfg = config.default_config()
         values += _secrets_in_raw_config()
     for workspace in cfg.get("workspaces", []):
-        if isinstance(workspace, dict):
-            for field in ("xoxc", "xoxd"):
-                value = str(workspace.get(field) or "")
-                if value:
-                    values.append(value)
+        for field in ("xoxc", "xoxd"):
+            value = str(workspace.get(field) or "")
+            if value:
+                values.append(value)
     for value in values:
         secrets += [value, urllib.parse.unquote(value), urllib.parse.quote(value, safe="")]
     return [secret for secret in secrets if secret.strip()]
@@ -926,10 +906,9 @@ def _os_text() -> str:
 
 def _package_version(name: str) -> str:
     try:
-        module = __import__(name)
-    except ImportError:
+        return importlib.metadata.version(name)
+    except importlib.metadata.PackageNotFoundError:
         return "not installed"
-    return str(getattr(module, "__version__", "installed"))
 
 
 def report_text(result: dict[str, Any] | None = None, log_lines: int = 100) -> str:
@@ -939,7 +918,7 @@ def report_text(result: dict[str, Any] | None = None, log_lines: int = 100) -> s
     cached one), so the report does not contact Slack again.
     """
     result = result or run_checks()
-    pid, runtime = _runtime()
+    runtime = state.live_runtime()[1] or {}
     lines = [
         "Stillgreen diagnostics report",
         "=============================",

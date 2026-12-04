@@ -295,7 +295,7 @@ class UpdateNoticeTests(TempConfig):
     def test_status_start_and_doctor_say_restart_after_an_update(self) -> None:
         self.runtime("0000000000000000")
         with mock.patch.object(state, "daemon_pid", return_value=os.getpid()), \
-                mock.patch.object(cli, "_daemon_running", return_value=os.getpid()):
+                mock.patch.object(cli.state, "daemon_pid", return_value=os.getpid()):
             _, status_out, _ = self.run_cli("status")
             code, start_out, _ = self.run_cli("start")
             daemon_check = diagnostics.check_daemon()
@@ -308,7 +308,7 @@ class UpdateNoticeTests(TempConfig):
     def test_no_notice_when_the_daemon_runs_the_current_files(self) -> None:
         self.runtime(state.build_id())
         with mock.patch.object(state, "daemon_pid", return_value=os.getpid()), \
-                mock.patch.object(cli, "_daemon_running", return_value=os.getpid()):
+                mock.patch.object(cli.state, "daemon_pid", return_value=os.getpid()):
             _, out, _ = self.run_cli("status")
             check = diagnostics.check_daemon()
         self.assertNotIn("finish the update", out)

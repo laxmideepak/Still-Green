@@ -15,12 +15,8 @@ LABEL = "com.slackgreenlocal.daemon"
 PLIST_PATH = Path.home() / "Library" / "LaunchAgents" / f"{LABEL}.plist"
 
 
-def _uid() -> int:
-    return os.getuid()
-
-
 def _domain() -> str:
-    return f"gui/{_uid()}"
+    return f"gui/{os.getuid()}"
 
 
 def build_plist(python: str | None = None) -> dict[str, Any]:
@@ -28,19 +24,13 @@ def build_plist(python: str | None = None) -> dict[str, Any]:
         "PYTHONUNBUFFERED": "1",
         "PATH": "/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin",
     }
-    # Preserve non-default config/state locations if the user installed with
-    # custom environment variables.
-    defaults = {
-        "SG_LOCAL_CONFIG_DIR": str(Path.home() / ".config" / "slack-green-local"),
-        "SG_LOCAL_STATE_DIR": str(Path.home() / ".local" / "state" / "slack-green-local"),
-    }
-    for name, default in defaults.items():
-        value = os.environ.get(name)
-        if value and value != default:
-            environment[name] = value
-    # The daemon serves the control page, so carry its settings along. The
-    # access code is deliberately not copied into the plist file.
-    for name in ("SG_LOCAL_WEB_PORT", "SG_LOCAL_DAEMON_WEB", "SG_LOCAL_WEB_ORIGIN", "SG_LOCAL_WEB_HOSTS"):
+    # Keep custom config/state folders, and the control page's settings (the
+    # daemon serves it). The access code is deliberately not copied into the
+    # plist file.
+    for name in (
+        "SG_LOCAL_CONFIG_DIR", "SG_LOCAL_STATE_DIR",
+        "SG_LOCAL_WEB_PORT", "SG_LOCAL_DAEMON_WEB", "SG_LOCAL_WEB_ORIGIN", "SG_LOCAL_WEB_HOSTS",
+    ):
         if os.environ.get(name):
             environment[name] = os.environ[name]
 

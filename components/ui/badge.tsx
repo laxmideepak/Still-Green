@@ -7,18 +7,16 @@ export type BadgeTone = "success" | "neutral" | "warning";
 export type BadgeProps = HTMLAttributes<HTMLSpanElement> & {
   /** success = active/online, warning = paused, neutral = everything else. */
   tone?: BadgeTone;
-  /** Shows a small status dot before the label. */
-  dot?: boolean;
   children: ReactNode;
 };
 
 /**
- *   <Badge tone="success" dot>Active</Badge>
+ *   <Badge tone="success">Active</Badge>
  */
-export function Badge({ tone = "neutral", dot, className, children, ...rest }: BadgeProps) {
+export function Badge({ tone = "neutral", className, children, ...rest }: BadgeProps) {
   return (
     <span className={cx(styles.badge, tone !== "neutral" && styles[tone], className)} {...rest}>
-      {dot && <span className={styles.dot} aria-hidden="true" />}
+      <span className={styles.dot} aria-hidden="true" />
       {children}
     </span>
   );

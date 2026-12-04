@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Check, Copy } from "../icons";
-import { IconButton, copyText, cx } from "../ui";
+import type { ReactNode } from "react";
+import { CopyButton } from "../ui";
 import styles from "../start-guide.module.css";
 
 export type CommandRow = {
@@ -31,37 +30,6 @@ function renderCommand(command: string) {
   return parts;
 }
 
-function CopyCommand({ command }: { command: string }) {
-  const [copied, setCopied] = useState(false);
-  const timer = useRef<number | undefined>(undefined);
-
-  useEffect(() => () => window.clearTimeout(timer.current), []);
-
-  const onCopy = async () => {
-    if (await copyText(command)) {
-      setCopied(true);
-      window.clearTimeout(timer.current);
-      timer.current = window.setTimeout(() => setCopied(false), 1600);
-    }
-  };
-
-  return (
-    <>
-      <IconButton
-        label={copied ? "Copied" : `Copy: ${command}`}
-        size="sm"
-        className={cx(styles.copy, copied && styles.copied)}
-        onClick={onCopy}
-      >
-        {copied ? <Check /> : <Copy />}
-      </IconButton>
-      <span className="visually-hidden" aria-live="polite">
-        {copied ? "Copied to clipboard" : ""}
-      </span>
-    </>
-  );
-}
-
 /** A card-style table of commands, each with a copy button. */
 export function CommandTable({ rows, caption }: { rows: CommandRow[]; caption: string }) {
   return (
@@ -85,7 +53,12 @@ export function CommandTable({ rows, caption }: { rows: CommandRow[]; caption: s
               </td>
               <td className={styles.description}>{row.description}</td>
               <td className={styles.copyCell}>
-                <CopyCommand command={row.command} />
+                <CopyButton
+                  text={row.command}
+                  label={`Copy: ${row.command}`}
+                  className={styles.copy}
+                  copiedClassName={styles.copied}
+                />
               </td>
             </tr>
           ))}

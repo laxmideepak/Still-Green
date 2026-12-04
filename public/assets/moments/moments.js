@@ -13,7 +13,7 @@
   Mounting is idempotent: an element mounts once however many times mount() or mountAll() is called
   (the mount promise is kept on the element as __momentP, before any await), mountAll(document) is
   one cached promise, and `ready` is that promise: it resolves with the mounted elements. Importing
-  this module starts mountAll(document) on its own unless window.__momentsManual is set first.
+  this module starts mountAll(document) on its own.
 
   Marks on <html>: .mo-js as soon as this runs (a moment's CSS may hide what it will reveal only under
   .mo-js, and .mo-safe arrives 2.5 s later as a fallback that shows everything); data-moments-ready="n"
@@ -95,15 +95,8 @@ export function mountAll(root = document) {
   return p;
 }
 
-export function unmountAll(root = document) {
-  root.querySelectorAll('[data-moment-mounted]').forEach(el => { try { el.__moment?.destroy?.(); } catch { /* gone */ } delete el.__moment; delete el.__momentP; el.removeAttribute('data-moment-mounted'); });
-  if (root === document) docP = null;
-}
-
 html.classList.add('mo-js');
 setTimeout(() => html.classList.add('mo-safe'), 2500);
-const start = () => { if (!window.__momentsManual) mountAll(document); };
+const start = () => mountAll(document);
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
 else start();
-
-export default { mount, mountAll, unmountAll, ready, lib };

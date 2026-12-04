@@ -86,10 +86,6 @@ def _explain_from_log() -> None:
         _eprint(errors.format_text(errors.entry(code)))
 
 
-def _workspaces(cfg: dict[str, Any]) -> list[dict[str, Any]]:
-    return [w for w in cfg.get("workspaces", []) if isinstance(w, dict)]
-
-
 def _table(headers: list[str], rows: list[list[str]]) -> None:
     if not rows:
         return
@@ -101,18 +97,6 @@ def _table(headers: list[str], rows: list[list[str]]) -> None:
     print("  ".join("-" * width for width in widths))
     for row in rows:
         print("  ".join(cell.ljust(widths[index]) for index, cell in enumerate(row)))
-
-
-def _parse_iso(value: Any) -> datetime | None:
-    if not value:
-        return None
-    try:
-        parsed = config.parse_iso(str(value))
-    except ValueError:
-        return None
-    if parsed.tzinfo is None:
-        parsed = parsed.replace(tzinfo=timezone.utc)
-    return parsed
 
 
 def _human_duration(seconds: float) -> str:
@@ -130,7 +114,7 @@ def _human_duration(seconds: float) -> str:
 
 
 def _until_text(value: Any, empty: str = "until resumed") -> str:
-    parsed = _parse_iso(value)
+    parsed = config.parse_iso_utc(value)
     if not parsed:
         return empty
     remaining = (parsed - datetime.now(timezone.utc)).total_seconds()
@@ -145,10 +129,6 @@ def _next_change(cfg: dict[str, Any]) -> str:
     if not boundary:
         return ""
     return boundary.strftime("%a %Y-%m-%d %H:%M %Z")
-
-
-def _daemon_running() -> int | None:
-    return state.daemon_pid()
 
 
 def _wait_for_daemon(timeout: float = 15.0) -> int | None:
@@ -187,7 +167,7 @@ def cmd_add(args: argparse.Namespace) -> int:
     print()
     print(f"Added {workspace['name']} (team {team_id}, user {user_id}).")
     print("Tokens verified and stored locally; values were not printed.")
-    if _daemon_running():
+    if state.daemon_pid():
         print("The running daemon will pick up the change automatically.")
     else:
         print("Next: ./sg-local start")
@@ -204,18 +184,14 @@ def cmd_list(_: argparse.Namespace) -> int:
     print(f"Config:   {config.CONFIG_PATH}")
     print()
 
-    workspaces = _workspaces(cfg)
+    workspaces = cfg["workspaces"]
     if not workspaces:
         print("No workspaces yet. Run: ./sg-local add")
         return 0
 
-    pid = _daemon_running()
+    pid = state.daemon_pid()
     runtime = state.read_state() if pid else None
-    live = {
-        str(entry.get("team_id")): entry
-        for entry in (runtime or {}).get("workspaces", [])
-        if isinstance(entry, dict)
-    }
+    live = state.runtime_workspaces(runtime)
     rows: list[list[str]] = []
     for workspace in workspaces:
         team_id = str(workspace.get("team_id") or "?")
@@ -241,15 +217,10 @@ def cmd_list(_: argparse.Namespace) -> int:
 
 
 def cmd_remove(args: argparse.Namespace) -> int:
-    def change(cfg: dict[str, Any]) -> dict[str, Any]:
-        index, workspace = config.find_workspace(cfg, args.workspace)
-        del cfg["workspaces"][index]
-        return workspace
-
-    workspace = config.update_config(change)
+    workspace = config.remove_workspace(args.workspace)
     name = workspace.get("name") or workspace.get("team_id")
     print(f"Removed {name}. Its saved Slack login was deleted from this computer.")
-    if _daemon_running():
+    if state.daemon_pid():
         print("The daemon will stop that workspace's session within a few seconds.")
     print()
     print(REVOKE_TIP)
@@ -278,51 +249,45 @@ def cmd_schedule(args: argparse.Namespace) -> int:
         _print_schedule_detail(config.load_config())
         return 0
 
-    if action == "always":
-        config.update_config(lambda cfg: cfg["schedule"].update(mode="always", saved_at=config.now_iso()))
-        print("Schedule set to always on.")
-        if _daemon_running():
+    if action in {"always", "manual"}:
+        config.update_config(lambda cfg: cfg["schedule"].update(mode=action, saved_at=config.now_iso()))
+        print(
+            "Schedule set to always on." if action == "always" else
+            "Schedule set to only when you ask. Use Keep me online on the control page to turn it on for a while."
+        )
+        if state.daemon_pid():
             print("The daemon will apply it within a few seconds.")
         return 0
 
-    if action == "manual":
-        config.update_config(lambda cfg: cfg["schedule"].update(mode="manual", saved_at=config.now_iso()))
-        print("Schedule set to only when you ask. Use Keep me online on the control page to turn it on for a while.")
-        if _daemon_running():
-            print("The daemon will apply it within a few seconds.")
-        return 0
+    # "set": argparse allows no other action.
+    if not any(
+        [
+            args.days is not None,
+            args.start is not None,
+            args.end is not None,
+            args.timezone_value is not None,
+        ]
+    ):
+        return _fail("pass --days, --start, --end, or --timezone (or use 'schedule show')")
 
-    if action == "set":
-        if not any(
-            [
-                args.days is not None,
-                args.start is not None,
-                args.end is not None,
-                args.timezone_value is not None,
-            ]
-        ):
-            return _fail("pass --days, --start, --end, or --timezone (or use 'schedule show')")
+    def change(cfg: dict[str, Any]) -> dict[str, Any]:
+        current = cfg["schedule"]
+        currently_scheduled = current.get("mode") == "scheduled"
+        days = args.days
+        if days is None:
+            days = current.get("active_days") if currently_scheduled else "weekdays"
+        start = args.start or (current.get("start_time") if currently_scheduled else None) or "09:00"
+        end = args.end or (current.get("end_time") if currently_scheduled else None) or "17:00"
+        tz = args.timezone_value or current.get("timezone") or "local"
+        cfg["schedule"] = {**schedule.make_schedule(days, start, end, tz), "saved_at": config.now_iso()}
+        return cfg["schedule"]
 
-        def change(cfg: dict[str, Any]) -> dict[str, Any]:
-            current = cfg["schedule"]
-            currently_scheduled = current.get("mode") == "scheduled"
-            days = args.days
-            if days is None:
-                days = current.get("active_days") if currently_scheduled else "weekdays"
-            start = args.start or (current.get("start_time") if currently_scheduled else None) or "09:00"
-            end = args.end or (current.get("end_time") if currently_scheduled else None) or "17:00"
-            tz = args.timezone_value or current.get("timezone") or "local"
-            cfg["schedule"] = {**schedule.make_schedule(days, start, end, tz), "saved_at": config.now_iso()}
-            return cfg["schedule"]
-
-        updated = config.update_config(change)
-        print(f"Schedule set: {schedule.schedule_summary(updated)}")
-        print(f"Now: {'active' if schedule.is_within_schedule(updated) else 'inactive'}")
-        if _daemon_running():
-            print("The daemon will apply it within a few seconds.")
-        return 0
-
-    return _fail(f"unknown schedule action {action!r}")
+    updated = config.update_config(change)
+    print(f"Schedule set: {schedule.schedule_summary(updated)}")
+    print(f"Now: {'active' if schedule.is_within_schedule(updated) else 'inactive'}")
+    if state.daemon_pid():
+        print("The daemon will apply it within a few seconds.")
+    return 0
 
 
 # ---------------------------------------------------------- daemon control
@@ -335,30 +300,42 @@ def _update_note(pid: int | None) -> None:
         print(state.UPDATE_MESSAGE)
 
 
+def _bring_up(restart: bool) -> int | None:
+    """Start the daemon (stopping it first for a restart); its pid, or None
+    after saying why it did not come up."""
+    if launchd.loaded():
+        ok, message = launchd.kickstart()
+        print(message)
+        if not ok:
+            return None
+    else:
+        if restart:
+            ok, message = state.stop_daemon()
+            if not ok:
+                _eprint(message)
+                return None
+        ok, message = state.start_daemon()
+        print(message)
+        if not ok:
+            _explain_from_log()
+            return None
+    pid = _wait_for_daemon()
+    if not pid:
+        _explain_from_log()
+        _fail(f"daemon is not running; check: {config.LOG_PATH}")
+    return pid
+
+
 def cmd_start(_: argparse.Namespace) -> int:
-    pid = _daemon_running()
+    pid = state.daemon_pid()
     if pid:
         print(f"Daemon is already running (pid {pid}).")
         _update_note(pid)
         return 0
 
-    if launchd.loaded():
-        ok, message = launchd.kickstart()
-        print(message)
-        if not ok:
-            return 1
-        pid = _wait_for_daemon()
-    else:
-        ok, message = state.start_daemon()
-        print(message)
-        if not ok:
-            _explain_from_log()
-            return 1
-        pid = _wait_for_daemon()
-
+    pid = _bring_up(restart=False)
     if not pid:
-        _explain_from_log()
-        return _fail(f"daemon is not running; check: {config.LOG_PATH}")
+        return 1
 
     cfg = config.load_config()
     print(f"Daemon running (pid {pid}).")
@@ -379,27 +356,9 @@ def cmd_stop(_: argparse.Namespace) -> int:
 
 
 def cmd_restart(_: argparse.Namespace) -> int:
-    if launchd.loaded():
-        ok, message = launchd.kickstart()
-        print(message)
-        if not ok:
-            return 1
-        pid = _wait_for_daemon()
-    else:
-        ok, message = state.stop_daemon()
-        if not ok:
-            _eprint(message)
-            return 1
-        ok, message = state.start_daemon()
-        print(message)
-        if not ok:
-            _explain_from_log()
-            return 1
-        pid = _wait_for_daemon()
-
+    pid = _bring_up(restart=True)
     if not pid:
-        _explain_from_log()
-        return _fail(f"daemon is not running; check: {config.LOG_PATH}")
+        return 1
     print(f"Daemon running (pid {pid}).")
     return 0
 
@@ -409,21 +368,18 @@ def cmd_restart(_: argparse.Namespace) -> int:
 
 def cmd_status(_: argparse.Namespace) -> int:
     cfg = config.load_config()
-    pid = _daemon_running()
-    runtime = state.read_state()
+    pid, runtime = state.live_runtime()
     print(f"Daemon:   {state.status_label()}")
 
-    if pid and runtime and runtime.get("pid") not in (None, pid):
-        runtime = None
     if pid and runtime and state.update_pending(runtime):
         print(f"Update:   {state.UPDATE_MESSAGE}")
 
     if pid and runtime:
-        started = _parse_iso(runtime.get("started_at"))
+        started = config.parse_iso_utc(runtime.get("started_at"))
         if started:
             uptime = (datetime.now(timezone.utc) - started).total_seconds()
             print(f"Uptime:   {_human_duration(uptime)}")
-        updated = _parse_iso(runtime.get("updated_at"))
+        updated = config.parse_iso_utc(runtime.get("updated_at"))
         if updated:
             age = (datetime.now(timezone.utc) - updated).total_seconds()
             if age > 30:
@@ -455,17 +411,13 @@ def cmd_status(_: argparse.Namespace) -> int:
         print(f"Stay:     {_until_text(stay)}")
 
     print()
-    workspaces = _workspaces(cfg)
+    workspaces = cfg["workspaces"]
     if not workspaces:
         print("No workspaces configured. Run: ./sg-local add")
         print(f"Config: {config.CONFIG_PATH}")
         return 0
 
-    live = {
-        str(entry.get("team_id")): entry
-        for entry in (runtime or {}).get("workspaces", [])
-        if isinstance(entry, dict)
-    }
+    live = state.runtime_workspaces(runtime)
     rows: list[list[str]] = []
     problems: list[tuple[str, dict[str, str]]] = []
     for workspace in workspaces:
@@ -520,7 +472,7 @@ def cmd_status(_: argparse.Namespace) -> int:
 
 
 def _ago(value: Any) -> str:
-    moment = _parse_iso(value)
+    moment = config.parse_iso_utc(value)
     if not moment:
         return "never"
     seconds = (datetime.now(timezone.utc) - moment).total_seconds()
@@ -537,22 +489,16 @@ def cmd_pause(args: argparse.Namespace) -> int:
         if args.duration:
             return _fail("--for is for a global pause; a per-workspace pause lasts until resume")
 
-        def change(cfg: dict[str, Any]) -> dict[str, Any]:
-            _, workspace = config.find_workspace(cfg, args.workspace)
-            workspace["paused"] = True
-            workspace["paused_at"] = config.now_iso()
-            return workspace
-
-        workspace = config.update_config(change)
+        workspace, _ = config.set_workspace_paused(args.workspace, True)
         print(f"Paused {workspace.get('name') or workspace.get('team_id')}.")
-        if _daemon_running():
+        if state.daemon_pid():
             print("The daemon will stop that session within a few seconds.")
         return 0
 
     until = config.now_plus(args.duration) if args.duration else None
     config.write_pause(until)
     print(f"Presence paused {_until_text(until.isoformat() if until else None)}.")
-    if _daemon_running():
+    if state.daemon_pid():
         print("The daemon will disconnect sessions within a few seconds.")
     stay = config.read_stay()
     if stay:
@@ -562,14 +508,7 @@ def cmd_pause(args: argparse.Namespace) -> int:
 
 def cmd_resume(args: argparse.Namespace) -> int:
     if args.workspace:
-        def resume_one(cfg: dict[str, Any]) -> tuple[dict[str, Any], bool]:
-            _, workspace = config.find_workspace(cfg, args.workspace)
-            was_paused = bool(workspace.get("paused"))
-            workspace["paused"] = False
-            workspace.pop("paused_at", None)
-            return workspace, was_paused
-
-        workspace, was_paused = config.update_config(resume_one)
+        workspace, was_paused = config.set_workspace_paused(args.workspace, False)
         label = workspace.get("name") or workspace.get("team_id")
         print(f"Resumed {label}." if was_paused else f"{label} is not paused.")
         return 0
@@ -578,7 +517,7 @@ def cmd_resume(args: argparse.Namespace) -> int:
 
     def resume_all(cfg: dict[str, Any]) -> list[str]:
         names = []
-        for workspace in _workspaces(cfg):
+        for workspace in cfg["workspaces"]:
             if workspace.get("paused"):
                 workspace["paused"] = False
                 workspace.pop("paused_at", None)
@@ -608,7 +547,7 @@ def cmd_stay(args: argparse.Namespace) -> int:
     until = config.parse_until(args.until) if args.until else config.now_plus(args.duration)
     config.write_stay(until)
     print(f"Staying online {_until_text(until.isoformat())} (overrides pause and schedule).")
-    if not _daemon_running():
+    if not state.daemon_pid():
         print("Daemon is not running. Run: ./sg-local start")
     return 0
 
@@ -665,7 +604,7 @@ def cmd_doctor(args: argparse.Namespace) -> int:
         print("[info] Stillgreen stops while the Mac sleeps. To stay connected, keep the Mac awake or use a server.")
 
     if args.check_tokens:
-        workspaces = _workspaces(cfg)
+        workspaces = cfg["workspaces"]
         if not workspaces:
             line("warn", "Token check", "no workspaces to check", "Add one with ./sg-local add.")
         for workspace in workspaces:
@@ -785,9 +724,8 @@ def _restart_if_outdated(args: argparse.Namespace, port: int) -> bool:
     would serve this copy's page files with its own older code, and the page
     can fail to load. Returns False only if the restart failed.
     """
-    pid = state.daemon_pid()
-    runtime = state.read_state() if pid else None
-    if not (runtime and runtime.get("pid") in (None, pid) and state.update_pending(runtime)):
+    pid, runtime = state.live_runtime()
+    if not (pid and runtime and state.update_pending(runtime)):
         return True
     print(OUTDATED_MESSAGE)
     if cmd_restart(args) != 0:
@@ -1009,7 +947,7 @@ def cmd_install_launchd(_: argparse.Namespace) -> int:
     if sys.platform != "darwin":
         return _fail("launchd is only available on macOS")
     config.ensure_dirs()
-    pid = _daemon_running()
+    pid = state.daemon_pid()
     if pid:
         ok, message = state.stop_daemon()
         print(message)
@@ -1395,7 +1333,7 @@ def cmd_home(_: argparse.Namespace) -> int:
         return f"\033[{code}m{text}\033[0m" if color else text
 
     cfg = config.load_config()
-    running = bool(_daemon_running())
+    running = bool(state.daemon_pid())
     count = len(cfg["workspaces"])
     sched = cfg["schedule"]
     dot = paint("32", "\u25cf") if running else paint("2", "\u25cb")
@@ -1444,7 +1382,7 @@ def main(argv: list[str] | None = None) -> int:
         from . import tui
 
         if tui.wanted():
-            return tui.run(main, _daemon_running, __version__)
+            return tui.run(main, state.daemon_pid, __version__)
         try:
             return cmd_home(args)
         except config.ConfigError as exc:
