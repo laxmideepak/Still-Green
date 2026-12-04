@@ -155,11 +155,15 @@ describe("daemon control page (cloud mode)", () => {
     const welcome = page.getByRole("dialog", { name: "Keep Slack green, on your schedule." });
     await welcome.waitFor();
     await page.keyboard.press("Enter");
-    await page.getByRole("heading", { name: "Connect your Slack." }).waitFor();
+    await page.getByRole("heading", { name: "Download the extension." }).waitFor();
     await page.keyboard.press("ArrowRight");
-    await page.getByRole("heading", { name: "When should you look active?" }).waitFor();
+    await page.getByRole("heading", { name: "Add it to Chrome." }).waitFor();
+    await page.keyboard.press("ArrowRight");
+    await page.getByRole("heading", { name: "Connect it to this computer." }).waitFor();
+    await page.keyboard.press("ArrowRight");
+    await page.getByRole("heading", { name: /Capture your Slack login|Slack is connected/ }).waitFor();
     await page.keyboard.press("ArrowLeft");
-    await page.getByRole("heading", { name: "Connect your Slack." }).waitFor();
+    await page.getByRole("heading", { name: "Connect it to this computer." }).waitFor();
     await page.keyboard.press("Escape");
     await page.locator("#onboardDialog").waitFor({ state: "hidden" });
 

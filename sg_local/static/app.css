@@ -3139,3 +3139,16 @@ html.has-dialog {
     animation: none;
   }
 }
+
+.ob-list code {
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--surface-2);
+  font-size: 13px;
+}
+
+.ob-note {
+  margin: 0 0 var(--space-8);
+  color: var(--text-subtle);
+  font-size: 13px;
+}

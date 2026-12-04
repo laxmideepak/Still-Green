@@ -1976,6 +1976,14 @@
       h("span", { className: "ob-dot", attrs: { "aria-hidden": "true" } }), text);
   }
 
+  function obCopy(label, value) {
+    const b = h("button", { className: "btn btn-secondary btn-sm ob-copy", type: "button", text: label });
+    b.addEventListener("click", async () => { if (await copyText(value)) b.textContent = "Copied"; });
+    return b;
+  }
+
+  const EXTENSION_ZIP_URL = "https://github.com/laxmideepak/Still-Green/releases/latest/download/stillgreen-extension.zip";
+
   function obKbd(keys, text) {
     return h("li", {}, h("span", { className: "ob-keys" }, ...keys.map((k) => h("kbd", { text: k }))), h("span", { text }));
   }
@@ -1999,20 +2007,53 @@
         primary: ["Get started", () => obGo(1)],
       };
     },
+    () => ({
+      title: "Download the extension.",
+      lead: "A small Chrome extension carries your Slack login to this computer. Get it from the Stillgreen website.",
+      body: [
+        h("ol", { className: "ob-list" },
+          h("li", {}, "Click ", h("b", { text: "Download extension" }), " below. You get stillgreen-extension.zip."),
+          h("li", {}, "Double-click the zip in Downloads to unzip it."),
+          h("li", {}, "Keep the unzipped folder. Chrome loads the extension from it.")),
+      ],
+      primary: ["Download extension", () => { window.open(EXTENSION_ZIP_URL, "_blank", "noopener"); obGo(1); }],
+      secondary: ["I have it", () => obGo(1)],
+    }),
+    () => ({
+      title: "Add it to Chrome.",
+      lead: "Works the same in Chrome, Edge and Brave.",
+      body: [
+        h("ol", { className: "ob-list" },
+          h("li", {}, "Open ", h("code", { text: "chrome://extensions" }), " in a new tab. ", obCopy("Copy address", "chrome://extensions")),
+          h("li", {}, "Turn on ", h("b", { text: "Developer mode" }), " (top right)."),
+          h("li", {}, "Click ", h("b", { text: "Load unpacked" }), " and choose the unzipped ", h("code", { text: "stillgreen-extension" }), " folder."),
+          h("li", {}, "Pin it: click the puzzle icon in the toolbar, then the pin next to Stillgreen.")),
+      ],
+      primary: ["It's added", () => obGo(1)],
+    }),
+    () => ({
+      title: "Connect it to this computer.",
+      lead: "Click the Stillgreen icon in the toolbar and fill in two things.",
+      body: [
+        h("ol", { className: "ob-list" },
+          h("li", {}, "Stillgreen address: ", h("code", { text: location.origin }), " ", obCopy("Copy", location.origin)),
+          h("li", {}, "Access code: ", S.code ? obCopy("Copy access code", S.code) : h("span", { text: "shown under Access code on this page." }))),
+        h("p", { className: "ob-note", text: "The code stays between this page and the extension. Never paste it into a chat." }),
+      ],
+      primary: ["Done", () => obGo(1)],
+    }),
     (st) => {
       const slack = st.find((x) => x.id === "slack");
       const done = slack.status === "done";
-      const copy = h("button", { className: "btn btn-secondary btn-sm ob-copy", type: "button", text: "Copy access code" });
-      copy.addEventListener("click", async () => { if (S.code && await copyText(S.code)) copy.textContent = "Copied"; });
       return {
-        title: "Connect your Slack.",
-        lead: "The Stillgreen browser extension picks up your Slack login and hands it to this computer. Nothing goes anywhere else.",
+        title: done ? "Slack is connected." : "Capture your Slack login.",
+        lead: "The extension copies your Slack session token and cookie straight to this computer. Nothing goes to any website.",
         body: [
           h("ol", { className: "ob-list" },
-            h("li", {}, "Load the Stillgreen extension in Chrome, Edge or Brave."),
-            h("li", {}, "In the extension, paste your access code. ", S.code ? copy : null),
-            h("li", {}, "Open ", h("a", { href: "https://app.slack.com", target: "_blank", rel: "noreferrer", text: "app.slack.com" }), " and click ", h("b", { text: "Capture from Slack" }), ".")),
-          obLine(done, done || slack.status === "problem" ? slack.detail : "Waiting for the extension. This ticks itself off.", !done),
+            h("li", {}, "Open ", h("a", { href: "https://app.slack.com", target: "_blank", rel: "noreferrer", text: "app.slack.com" }), " in the same window and sign in to your workspace."),
+            h("li", {}, "Click the Stillgreen icon, then ", h("b", { text: "Capture from Slack" }), "."),
+            h("li", {}, "Read the notice and confirm. Your workspace appears here within seconds.")),
+          obLine(done, done || slack.status === "problem" ? slack.detail : "Waiting for your workspace. This ticks itself off.", !done),
         ],
         primary: done ? ["Continue", () => obGo(1)] : ["Add it by hand", () => { obClose(); setTimeout(() => openAdd({ manual: true }), 0); }],
         secondary: done ? null : ["Skip for now", () => obGo(1)],
@@ -2084,6 +2125,8 @@
       h("p", { className: "ob-lead", text: view.lead }),
       ...view.body,
       h("div", { className: "ob-actions" }, primary, secondary));
+    const bar = $("#onboardProgress");
+    if (bar.children.length !== n) bar.replaceChildren(...OB_STEPS.map(() => h("li")));
     $$("#onboardProgress li").forEach((li, i) => { li.dataset.state = i < onboard.step ? "done" : i === onboard.step ? "current" : ""; });
     if (moved) {
       body.classList.toggle("ob-anim-a");
