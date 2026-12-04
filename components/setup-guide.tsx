@@ -7,7 +7,16 @@ import { Banner, Button, CodeBlock, Kbd } from "./ui";
 import { DocsNav, type DocsNavItem } from "./setup/docs-nav";
 import { AI_SETUP_PROMPT } from "@/lib/ai-setup";
 import { CopyPromptButton } from "./copy-prompt";
-import { BREW_INSTALL, BREW_TAP, BREW_TRUST, CLOUD_GUIDE_URL, GITHUB_URL, ISSUES_URL, LOCAL_URL } from "@/lib/site";
+import {
+  BREW_INSTALL,
+  BREW_TAP,
+  BREW_TRUST,
+  CLOUD_GUIDE_URL,
+  EXTENSION_ZIP_URL,
+  GITHUB_URL,
+  ISSUES_URL,
+  LOCAL_URL,
+} from "@/lib/site";
 import docs from "./setup/docs.module.css";
 import styles from "./setup-guide.module.css";
 
@@ -345,13 +354,15 @@ export function SetupGuide() {
               <ol className={docs.list}>
                 <li>
                   <p>
-                    Open <code>chrome://extensions</code> and turn on <strong>Developer mode</strong> (top right).
+                    Download <Ext href={EXTENSION_ZIP_URL}>stillgreen-extension.zip</Ext> and double-click it to unzip.
+                    Keep the folder: Chrome loads the extension from it. (The <code>extension</code> folder inside{" "}
+                    <code>Still-Green</code>, or the one Homebrew printed, works too.)
                   </p>
                 </li>
                 <li>
                   <p>
-                    Click <strong>Load unpacked</strong> and choose the <code>extension</code> folder. It&apos;s inside{" "}
-                    <code>Still-Green</code>, or wherever Homebrew printed it.
+                    Open <code>chrome://extensions</code>, turn on <strong>Developer mode</strong> (top right), click{" "}
+                    <strong>Load unpacked</strong> and choose the unzipped folder.
                   </p>
                 </li>
                 <li>

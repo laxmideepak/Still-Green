@@ -89,8 +89,8 @@ Then use `sg-local` wherever this guide says `./sg-local`. If `brew trust` is an
 
 **2. Add Slack with the Chrome extension**
 
-1. Open `chrome://extensions` and turn on **Developer mode** (top right).
-2. Click **Load unpacked** and choose the `extension` folder inside `Still-Green`. No `Still-Green` folder (for example, you used Homebrew)? Download [stillgreen-extension.zip](https://github.com/laxmideepak/Still-Green/releases/latest/download/stillgreen-extension.zip), double-click it to unzip, and choose that folder instead. Keep the folder: Chrome loads the extension from it.
+1. Download [stillgreen-extension.zip](https://github.com/laxmideepak/Still-Green/releases/latest/download/stillgreen-extension.zip) and double-click it to unzip. Keep the folder: Chrome loads the extension from it. (Already have the `Still-Green` folder? Its `extension` folder works too.)
+2. Open `chrome://extensions`, turn on **Developer mode** (top right), click **Load unpacked** and choose the unzipped folder.
 3. Click the Stillgreen icon in the toolbar. Leave the address as `http://127.0.0.1:8765` and paste your **access code**.
 4. Sign in at <https://app.slack.com> in the same Chrome window.
 5. Click **Capture from Slack**. The first time, it explains what it reads and where it goes. Read it and click **I understand, continue**.

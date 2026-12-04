@@ -6,6 +6,7 @@ export const LOCAL_URL = "http://127.0.0.1:8765";
 export const GITHUB_URL = "https://github.com/laxmideepak/Still-Green";
 export const README_URL = `${GITHUB_URL}#readme`;
 export const ISSUES_URL = `${GITHUB_URL}/issues`;
+export const EXTENSION_ZIP_URL = `${GITHUB_URL}/releases/latest/download/stillgreen-extension.zip`;
 export const CLOUD_GUIDE_URL = `${GITHUB_URL}/blob/main/docs/cloud.md`;
 /** Mac app waitlist: a GitHub issue people 👍 or subscribe to. Swap for a form link later. */
 export const MAC_WAITLIST_URL = `${GITHUB_URL}/issues/28`;
