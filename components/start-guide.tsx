@@ -32,7 +32,7 @@ const groups: Array<{
     rows: [
       {
         command: "./sg-local",
-        description: "Show whether it's running, your next step, and a few handy commands.",
+        description: "Open the full-screen view: live status, and single keys to pause, resume, keep you online or open the control page. Press q to quit.",
       },
       {
         command: "./sg-local start",

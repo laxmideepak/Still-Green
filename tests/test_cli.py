@@ -385,3 +385,20 @@ class HomeScreenTests(TempConfig):
         self.assertIn("1 workspace", out)
         self.assertIn("All set", out)
         self.assertNotIn("\033[", out)
+
+
+class FullScreenTests(unittest.TestCase):
+    def test_every_key_runs_a_real_command(self) -> None:
+        from sg_local import tui
+
+        parser = cli.build_parser()
+        for key, _, command in tui.KEYS:
+            if command:
+                with self.subTest(key=key):
+                    parser.parse_args(command)
+
+    def test_pipes_get_plain_text(self) -> None:
+        from sg_local import tui
+
+        with mock.patch.dict(os.environ, {"SG_LOCAL_NO_TUI": "1"}):
+            self.assertFalse(tui.wanted())

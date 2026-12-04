@@ -606,6 +606,8 @@
     renderOverview();
     renderSignals();
     renderSetup();
+    renderOnboard(false);
+    maybeAutoOnboard();
     renderStay();
     renderWorkspaces();
     renderSchedule();
@@ -1958,6 +1960,166 @@
 
   // ----------------------------------------------------------------- wiring
 
+  // ---------------------------------------------------------------- welcome
+  // A full-screen first run: four short steps, driven by the same live
+  // checks as the setup list, so each one ticks itself off. Opens once on a
+  // first visit; "Getting started" in the menu or Ctrl+K opens it again.
+
+  const ONBOARD_KEY = "sg-onboarded-v1";
+  const onboard = { step: 0, close: null, auto: false };
+
+  function onboardSeen() { try { return localStorage.getItem(ONBOARD_KEY) === "1"; } catch { return true; } }
+  function onboardMark() { try { localStorage.setItem(ONBOARD_KEY, "1"); } catch { /* private mode */ } }
+
+  function obLine(ok, text, waiting) {
+    return h("p", { className: "ob-status", dataset: { tone: ok ? "ok" : waiting ? "wait" : "todo" } },
+      h("span", { className: "ob-dot", attrs: { "aria-hidden": "true" } }), text);
+  }
+
+  function obKbd(keys, text) {
+    return h("li", {}, h("span", { className: "ob-keys" }, ...keys.map((k) => h("kbd", { text: k }))), h("span", { text }));
+  }
+
+  function chooseHours(kind) {
+    editSchedule((d) => {
+      d.mode = kind === "weekdays" ? "scheduled" : kind;
+      if (kind === "weekdays") { d.days = [...WEEKDAYS]; d.start = "09:00"; d.end = "17:00"; }
+    });
+    saveSchedule().then(() => obGo(1));
+  }
+
+  const OB_STEPS = [
+    (st) => {
+      const running = st.find((x) => x.id === "running");
+      const ok = running.status === "done";
+      return {
+        title: "Keep Slack green, on your schedule.",
+        lead: "Stillgreen runs on this computer and keeps a Slack connection open during the hours you pick. Your Slack login never leaves this machine.",
+        body: [obLine(ok, ok ? "Stillgreen is running on this computer." : running.detail)],
+        primary: ["Get started", () => obGo(1)],
+      };
+    },
+    (st) => {
+      const slack = st.find((x) => x.id === "slack");
+      const done = slack.status === "done";
+      const copy = h("button", { className: "btn btn-secondary btn-sm ob-copy", type: "button", text: "Copy access code" });
+      copy.addEventListener("click", async () => { if (S.code && await copyText(S.code)) copy.textContent = "Copied"; });
+      return {
+        title: "Connect your Slack.",
+        lead: "The Stillgreen browser extension picks up your Slack login and hands it to this computer. Nothing goes anywhere else.",
+        body: [
+          h("ol", { className: "ob-list" },
+            h("li", {}, "Load the Stillgreen extension in Chrome, Edge or Brave."),
+            h("li", {}, "In the extension, paste your access code. ", S.code ? copy : null),
+            h("li", {}, "Open ", h("a", { href: "https://app.slack.com", target: "_blank", rel: "noreferrer", text: "app.slack.com" }), " and click ", h("b", { text: "Capture from Slack" }), ".")),
+          obLine(done, done || slack.status === "problem" ? slack.detail : "Waiting for the extension. This ticks itself off.", !done),
+        ],
+        primary: done ? ["Continue", () => obGo(1)] : ["Add it by hand", () => { obClose(); setTimeout(() => openAdd({ manual: true }), 0); }],
+        secondary: done ? null : ["Skip for now", () => obGo(1)],
+      };
+    },
+    (st) => {
+      const hours = st.find((x) => x.id === "hours");
+      const sched = (S.data && S.data.schedule) || {};
+      const current = sched.mode === "scheduled" ? "weekdays" : sched.mode || "always";
+      const choice = (kind, label, detail) => {
+        const b = h("button", { className: "ob-choice", type: "button", attrs: { "aria-pressed": String(hours.status === "done" && current === kind) } },
+          h("span", { className: "ob-choice-title", text: label }), h("span", { className: "ob-choice-detail", text: detail }));
+        b.addEventListener("click", () => chooseHours(kind));
+        return b;
+      };
+      return {
+        title: "When should you look active?",
+        lead: "Pick one. You can fine-tune days and times under Schedule later.",
+        body: [h("div", { className: "ob-choices" },
+          choice("always", "Always on", "All day, every day, until you pause."),
+          choice("weekdays", "Weekdays, 9 to 5", "Monday to Friday, work hours."),
+          choice("manual", "Only when I ask", "Off until you press Keep me online."))],
+        primary: ["Continue", () => obGo(1)],
+      };
+    },
+    (st) => {
+      const presence = st.find((x) => x.id === "presence");
+      const left = st.find((x) => (x.id === "running" || x.id === "slack") && x.status !== "done");
+      const mac = /Mac|iPhone|iPad/.test(navigator.platform || "");
+      return {
+        title: presence.status === "done" ? "You're green." : left ? "Almost there." : "You're set.",
+        lead: left
+          ? (left.id === "slack" ? "Connect Slack with the extension and the dashboard ticks it off. Here's how to get around:" : `${left.detail} Here's how to get around:`)
+          : presence.detail,
+        body: [h("ul", { className: "ob-keylist" },
+          obKbd([mac ? "⌘" : "Ctrl", "K"], "Command menu: pause, keep me online, add Slack"),
+          obKbd(["/"], "Opens the same menu from anywhere on this page"),
+          obKbd(["sg-local"], "Live status in your terminal, one key per action"))],
+        primary: ["Open my dashboard", () => obClose()],
+      };
+    },
+  ];
+
+  function obGo(delta) {
+    onboard.step = Math.max(0, Math.min(OB_STEPS.length - 1, onboard.step + delta));
+    renderOnboard(true);
+  }
+
+  function obClose() { onboardMark(); if (onboard.close) onboard.close(); }
+
+  function renderOnboard(moved) {
+    if (!onboard.close || !S.data) return;
+    const view = OB_STEPS[onboard.step](setupSteps(S.data));
+    const n = OB_STEPS.length;
+    const body = $("#onboardBody");
+    const primary = h("button", { className: "btn btn-primary btn-lg ob-primary", type: "button" },
+      h("span", { className: "btn-label", text: view.primary[0] }), h("kbd", { className: "ob-enter", text: "↵", attrs: { "aria-hidden": "true" } }));
+    primary.addEventListener("click", view.primary[1]);
+    const secondary = view.secondary ? h("button", { className: "btn btn-ghost btn-lg", type: "button", text: view.secondary[0] }) : null;
+    if (secondary) secondary.addEventListener("click", view.secondary[1]);
+    const active = document.activeElement;
+    const focused = active && body.contains(active) ? active.textContent : "";
+    const sig = JSON.stringify([onboard.step, view.title, view.lead, view.body.map((n2) => n2.outerHTML), view.primary[0]]);
+    if (!moved && body.dataset.sig === sig) return;
+    body.dataset.sig = sig;
+    body.replaceChildren(
+      h("p", { className: "ob-count mono", text: `${String(onboard.step + 1).padStart(2, "0")} / ${String(n).padStart(2, "0")}` }),
+      h("h1", { className: "ob-title", id: "onboardTitle", text: view.title }),
+      h("p", { className: "ob-lead", text: view.lead }),
+      ...view.body,
+      h("div", { className: "ob-actions" }, primary, secondary));
+    $$("#onboardProgress li").forEach((li, i) => { li.dataset.state = i < onboard.step ? "done" : i === onboard.step ? "current" : ""; });
+    if (moved) {
+      body.classList.toggle("ob-anim-a");
+      body.classList.toggle("ob-anim-b", !body.classList.contains("ob-anim-a"));
+      primary.focus();
+    } else if (focused) {
+      const again = $$("button", body).find((b) => b.textContent === focused);
+      if (again) again.focus();
+    }
+  }
+
+  function openOnboard() {
+    if ($("#app").hidden || document.querySelector("dialog[open]") || !S.data) return;
+    onboard.step = 0;
+    $("#onboardBody").dataset.sig = "";
+    onboard.close = openDialog($("#onboardDialog"), { onCancel: obClose, onClosed: () => { onboard.close = null; onboardMark(); } });
+    renderOnboard(true);
+  }
+
+  function bindOnboard() {
+    $("#onboardSkip").addEventListener("click", obClose);
+    $("#menuOnboard").addEventListener("click", () => setTimeout(openOnboard, 0));
+    $("#onboardDialog").addEventListener("keydown", (event) => {
+      if (event.target.closest("a, input")) return;
+      if (event.key === "ArrowLeft") { event.preventDefault(); obGo(-1); }
+      else if (event.key === "ArrowRight") { event.preventDefault(); obGo(1); }
+      else if (event.key === "Enter" && !event.target.closest("button")) { event.preventDefault(); $(".ob-primary", $("#onboardDialog"))?.click(); }
+    });
+  }
+
+  function maybeAutoOnboard() {
+    if (onboard.auto || onboardSeen()) return;
+    onboard.auto = true;
+    setTimeout(openOnboard, 300);
+  }
+
   // ---------------------------------------------------------------- command menu
   // Ctrl+K (or Cmd+K, or "/") opens a list of what you can do right now.
   // Each command presses a control that is already on the page, so it
@@ -1974,6 +2136,7 @@
     { label: "Stop keeping me online", el: "#stayCancel" },
     { label: "Add a Slack workspace", el: "#addOpen" },
     { label: "Edit schedule", el: "#scheduleCard", run: () => { $("#scheduleCard").scrollIntoView({ block: "start" }); $('#scheduleCard [aria-pressed="true"]')?.focus(); } },
+    { label: "Getting started", el: "#menuOnboard", run: () => openOnboard() },
     { label: "Refresh now", el: '[data-menu="refresh"]' },
     { label: "Lock this page", el: '[data-menu="lock"]' },
   ];
@@ -2278,6 +2441,7 @@
     $("#stayUntil").value = defaultUntil();
     bind();
     bindPalette();
+    bindOnboard();
     paintEmptySchedule();
     paintStayPicker();
     if (S.embed) {

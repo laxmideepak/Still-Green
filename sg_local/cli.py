@@ -1441,6 +1441,10 @@ def main(argv: list[str] | None = None) -> int:
     except (KeyError, OSError) as exc:
         return _fail(f"could not switch to the app user: {exc}")
     if not getattr(args, "command", None):
+        from . import tui
+
+        if tui.wanted():
+            return tui.run(main, _daemon_running, __version__)
         try:
             return cmd_home(args)
         except config.ConfigError as exc:

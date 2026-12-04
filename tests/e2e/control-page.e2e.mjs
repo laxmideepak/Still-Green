@@ -120,8 +120,10 @@ after(async () => {
 
 // Opens the page in a fresh context. Any window.alert/confirm/prompt fails
 // the test: the page must use its own in-page dialogs.
-async function openPage() {
+async function openPage({ welcome = false } = {}) {
   const context = await browser.newContext({ timezoneId: zone });
+  // The full-screen welcome opens once on a first visit; most tests skip it.
+  if (!welcome) await context.addInitScript(() => localStorage.setItem("sg-onboarded-v1", "1"));
   const page = await context.newPage();
   const problems = [];
   page.on("dialog", (dialog) => {
@@ -147,6 +149,32 @@ async function ensureWorkspace() {
 }
 
 describe("daemon control page (cloud mode)", () => {
+  test("shows the full-screen welcome once, steps through it with the keyboard", async () => {
+    const { context, page, problems } = await openPage({ welcome: true });
+    await unlock(page);
+    const welcome = page.getByRole("dialog", { name: "Keep Slack green, on your schedule." });
+    await welcome.waitFor();
+    await page.keyboard.press("Enter");
+    await page.getByRole("heading", { name: "Connect your Slack." }).waitFor();
+    await page.keyboard.press("ArrowRight");
+    await page.getByRole("heading", { name: "When should you look active?" }).waitFor();
+    await page.keyboard.press("ArrowLeft");
+    await page.getByRole("heading", { name: "Connect your Slack." }).waitFor();
+    await page.keyboard.press("Escape");
+    await page.locator("#onboardDialog").waitFor({ state: "hidden" });
+
+    // Seen once: a reload stays on the dashboard; the menu opens it again.
+    await page.reload();
+    await page.locator("#overviewTitle", { hasText: /\w/ }).waitFor();
+    assert.equal(await page.locator("#onboardDialog").isVisible(), false);
+    await page.getByRole("button", { name: "Menu" }).click();
+    await page.getByRole("menuitem", { name: "Getting started" }).click();
+    await page.getByRole("heading", { name: "Keep Slack green, on your schedule." }).waitFor();
+
+    assert.deepEqual(problems, []);
+    await context.close();
+  });
+
   test("asks for the access code and rejects a wrong one", async () => {
     const { context, page, problems } = await openPage();
     await page.getByRole("heading", { name: "Enter the access code" }).waitFor();
