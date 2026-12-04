@@ -61,5 +61,6 @@ jobs:
 
           git tag "v$version" "$sha"
           git push origin "v$version"
-          gh release create "v$version" --title "Stillgreen $version" --generate-notes --verify-tag
+          (cd extension && zip -qrX ../stillgreen-extension.zip . -x README.md -x ".*")
+          gh release create "v$version" stillgreen-extension.zip --title "Stillgreen $version" --generate-notes --verify-tag
           echo "Released $version" >> "$GITHUB_STEP_SUMMARY"
