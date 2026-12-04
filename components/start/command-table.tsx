@@ -10,25 +10,17 @@ export type CommandRow = {
   description: ReactNode;
 };
 
-const PLACEHOLDER = /\b([A-Z][A-Z_]{2,})\b/g;
-
-/** Show placeholders such as NAME in a quieter style. */
-function renderCommand(command: string) {
-  const parts: ReactNode[] = [];
-  let last = 0;
-  for (const match of command.matchAll(PLACEHOLDER)) {
-    const index = match.index ?? 0;
-    if (index > last) parts.push(command.slice(last, index));
-    parts.push(
-      <span key={index} className={styles.placeholder}>
-        {match[0]}
-      </span>,
-    );
-    last = index + match[0].length;
-  }
-  if (last < command.length) parts.push(command.slice(last));
-  return parts;
-}
+/** Show placeholders such as NAME in a quieter style (the capture group puts them at odd indices). */
+const renderCommand = (command: string) =>
+  command.split(/\b([A-Z][A-Z_]{2,})\b/).map((part, i) =>
+    i % 2 ? (
+      <span key={i} className={styles.placeholder}>
+        {part}
+      </span>
+    ) : (
+      part
+    ),
+  );
 
 /** A card-style table of commands, each with a copy button. */
 export function CommandTable({ rows, caption }: { rows: CommandRow[]; caption: string }) {

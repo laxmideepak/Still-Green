@@ -81,9 +81,6 @@ LABELS = {
     "workspaces": "Workspaces",
     "presence": "Slack status confirmed",
 }
-CHECK_IDS = tuple(LABELS)
-
-
 def network_cache_path() -> Path:
     return config.STATE_DIR / "network.json"
 
@@ -145,13 +142,9 @@ def _plural(count: int, one: str, many: str) -> str:
 
 
 def check_python() -> dict[str, Any]:
+    import websockets
+
     version = platform.python_version()
-    if sys.version_info < (3, 9):
-        return _problem("python", "fail", "python_too_old", f"This is Python {version}. Stillgreen needs 3.9 or newer.")
-    try:
-        import websockets
-    except ImportError:
-        return _problem("python", "fail", "missing_dependency", f"Python {version}, but the websockets package is missing.")
     ws_version = str(getattr(websockets, "__version__", "unknown"))
     try:
         major = int(ws_version.split(".")[0])
@@ -233,22 +226,21 @@ def check_permissions() -> dict[str, Any]:
     bridge = config.CONFIG_DIR / "bridge.json"
     secret_files = [(config.CONFIG_PATH, 0o600), (bridge, 0o600)]
     folders = [(config.CONFIG_DIR, 0o700), (config.STATE_DIR, 0o700)]
-    bad_files = [p for p in (_mode_problem(path, mode) for path, mode in secret_files) if p]
-    bad_folders = [p for p in (_mode_problem(path, mode) for path, mode in folders) if p]
+    bad_files = [(path, why) for path, why in ((p, _mode_problem(p, m)) for p, m in secret_files) if why]
+    bad_folders = [(path, why) for path, why in ((p, _mode_problem(p, m)) for p, m in folders) if why]
     if bad_files:
-        targets = [path for path, mode in secret_files if _mode_problem(path, mode)]
         return _check(
             "permissions", "fail",
             "Other people on this computer may be able to read your saved Slack login: "
-            + "; ".join(bad_files) + ".",
-            f"Run: {_chmod_command('600', targets)}",
+            + "; ".join(why for _, why in bad_files) + ".",
+            f"Run: {_chmod_command('600', [path for path, _ in bad_files])}",
         )
     if bad_folders:
-        targets = [path for path, mode in folders if _mode_problem(path, mode)]
         return _check(
             "permissions", "warn",
-            "A Stillgreen folder is open to other people on this computer: " + "; ".join(bad_folders) + ".",
-            f"Run: {_chmod_command('700', targets)}",
+            "A Stillgreen folder is open to other people on this computer: "
+            + "; ".join(why for _, why in bad_folders) + ".",
+            f"Run: {_chmod_command('700', [path for path, _ in bad_folders])}",
         )
     return _check("permissions", "pass", "Your settings and saved logins can only be read by you.")
 
@@ -298,16 +290,15 @@ class _Deadline:
     def __init__(self, seconds: float) -> None:
         self.end = time.monotonic() + seconds
 
-    def left(self, cap: float | None = None) -> float:
+    def left(self, cap: float) -> float:
         remaining = self.end - time.monotonic()
         if remaining <= 0:
             raise socket.timeout("timed out")
-        return min(remaining, cap) if cap is not None else remaining
+        return min(remaining, cap)
 
 
-def _connect(host: str, port: int, timeout: float, deadline: _Deadline | None = None) -> socket.socket:
+def _connect(host: str, port: int, timeout: float, deadline: _Deadline) -> socket.socket:
     """socket.create_connection, but the name lookup has a time limit too."""
-    deadline = deadline or _Deadline(timeout)
     try:
         # An IP address needs no lookup, so no thread either.
         addresses = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM, flags=socket.AI_NUMERICHOST)
@@ -361,9 +352,8 @@ class ProxyConnectError(OSError):
     """The proxy refused or failed the CONNECT request. Not a secret."""
 
 
-def _read_head(sock: socket.socket, limit: int = 16384, deadline: _Deadline | None = None) -> bytes:
+def _read_head(sock: socket.socket, deadline: _Deadline, limit: int = 16384) -> bytes:
     """Read an HTTP head. A slow sender cannot stretch this past the deadline."""
-    deadline = deadline or _Deadline(TIMEOUT)
     data = b""
     while b"\r\n\r\n" not in data and len(data) < limit:
         sock.settimeout(deadline.left(TIMEOUT))
@@ -375,7 +365,7 @@ def _read_head(sock: socket.socket, limit: int = 16384, deadline: _Deadline | No
 
 
 def _connect_via_proxy(
-    proxy: str, host: str, port: int, timeout: float, deadline: _Deadline | None = None
+    proxy: str, host: str, port: int, timeout: float, deadline: _Deadline
 ) -> socket.socket:
     parsed = urllib.parse.urlsplit(proxy if "://" in proxy else f"http://{proxy}")
     scheme = (parsed.scheme or "http").lower()
@@ -383,7 +373,6 @@ def _connect_via_proxy(
         raise ProxyConnectError(f"Stillgreen cannot test a {scheme} proxy")
     proxy_host = parsed.hostname or ""
     proxy_port = parsed.port or (443 if scheme == "https" else 80)
-    deadline = deadline or _Deadline(timeout)
     try:
         sock = _connect(proxy_host, proxy_port, timeout, deadline)
     except OSError as exc:
@@ -757,8 +746,6 @@ def run_checks(network: bool = True) -> dict[str, Any]:
 class DiagnosticsBusy(Exception):
     """Another diagnostics run is still going, and waiting for it took too long."""
 
-    code = "diagnostics_busy"
-
 
 _RUN_LOCK = threading.Lock()
 _CACHE: dict[str, Any] = {}
@@ -794,10 +781,6 @@ def cached_checks(max_age: float = CACHE_SECONDS, wait: float = PROBE_DEADLINE +
         return result
     finally:
         _RUN_LOCK.release()
-
-
-def clear_cache() -> None:
-    _CACHE.clear()
 
 
 # ---------------------------------------------------------------------- report
@@ -911,13 +894,12 @@ def _package_version(name: str) -> str:
         return "not installed"
 
 
-def report_text(result: dict[str, Any] | None = None, log_lines: int = 100) -> str:
+def report_text(result: dict[str, Any]) -> str:
     """The redacted diagnostics report as plain text.
 
     Pass the result of a run that just happened (the web page passes the
     cached one), so the report does not contact Slack again.
     """
-    result = result or run_checks()
     runtime = state.live_runtime()[1] or {}
     lines = [
         "Stillgreen diagnostics report",
@@ -957,7 +939,7 @@ def report_text(result: dict[str, Any] | None = None, log_lines: int = 100) -> s
         lines.append(f"[{check['status']}] {check['label']}: {check['detail']}")
         if check.get("action"):
             lines.append(f"       What to do: {check['action']}")
-    lines += ["", f"Recent log lines (last {log_lines})", "-------------------------------"]
-    log = state.tail_log(log_lines)
+    lines += ["", "Recent log lines (last 100)", "-------------------------------"]
+    log = state.tail_log(100)
     lines.append(log if log else "(no log yet)")
     return redact_report("\n".join(lines) + "\n")

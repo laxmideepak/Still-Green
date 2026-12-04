@@ -70,7 +70,7 @@ export default function HomePage() {
                 <span>A Mac app. Join the waitlist</span>
                 <ChevronRight />
               </a>
-              <h1 className={styles.h1} id="hero-title" data-moment="liquid-type" data-moment-opts='{"strength": 0.9}'>
+              <h1 className={styles.h1} id="hero-title" data-moment="liquid-type">
                 Help keep Slack <span className={styles.green}>green</span>,
                 <br /> on your schedule.
               </h1>
@@ -224,8 +224,6 @@ export default function HomePage() {
         <section
           className={styles.scene}
           data-big-scene="dot-becomes-the-full-stop"
-          data-big-scene-opts='{"cut": true}'
-          style={{ ["--h" as string]: 1 }}
           aria-labelledby="claim-title"
         >
           <div className="sc__stage">
@@ -260,7 +258,7 @@ export default function HomePage() {
       <SiteFooter />
       {/* The taste skill's kit, served as plain files from public/assets. */}
       <Script src="/assets/scenes/scenes.js" type="module" strategy="afterInteractive" />
-      <Script src="/assets/moments/moments.js" type="module" strategy="afterInteractive" />
+      <Script src="/assets/moments/liquid-type/moment.js" type="module" strategy="afterInteractive" />
     </>
   );
 }

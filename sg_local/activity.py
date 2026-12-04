@@ -12,7 +12,7 @@ This module gives the control page two things:
 * ``today``: today's timeline per workspace (active, short gaps, off) and a
   few numbers for the summary at the top of the card.
 
-Both are built from the same entries ``web._activity`` sends, so the words stay
+Both are built from the same entries ``web._log_entries`` reads, so the words stay
 the same. Each entry needs ``dt`` (an aware datetime) plus the usual fields.
 """
 
@@ -111,12 +111,10 @@ def _episode(steps: list[dict[str, Any]], cause: str, ended: dict[str, Any] | No
     first = steps[0]
     item: dict[str, Any] = {
         "kind": "reconnect",
-        "cause": cause,
         "workspace": first["workspace"],
         "date": first["date"],
         "time": first["time"],
         "at": first["at"],
-        "end_at": ended["at"] if ended else None,
         "seconds": None,
         "ongoing": ended is None,
         "steps": [_public(step) for step in steps],
@@ -132,7 +130,7 @@ def _episode(steps: list[dict[str, Any]], cause: str, ended: dict[str, Any] | No
     return item
 
 
-def build_feed(entries: Iterable[dict[str, Any]], limit: int = FEED_LIMIT) -> list[dict[str, Any]]:
+def build_feed(entries: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
     """Entries oldest first in, feed items newest first out."""
     items: list[dict[str, Any]] = []
     open_: dict[str, dict[str, Any]] = {}  # workspace -> {"cause", "steps", "index"}
@@ -146,7 +144,7 @@ def build_feed(entries: Iterable[dict[str, Any]], limit: int = FEED_LIMIT) -> li
         current = open_.pop(workspace)
         current["steps"].append(last)
         item = _episode(current["steps"], current["cause"], None)
-        item.update(ongoing=False, tone="muted", summary=_TITLES[current["cause"]], end_at=last["at"])
+        item.update(ongoing=False, tone="muted", summary=_TITLES[current["cause"]])
         items[current["index"]] = item
 
     for entry in entries:
@@ -192,7 +190,7 @@ def build_feed(entries: Iterable[dict[str, Any]], limit: int = FEED_LIMIT) -> li
         items.append(item)
 
     items.reverse()
-    return items[:limit]
+    return items[:FEED_LIMIT]
 
 
 # ------------------------------------------------------------------- today
@@ -324,14 +322,3 @@ def build_today(
         "active_since": active_since.isoformat(timespec="seconds") if active_since else None,
     }
 
-
-def dated(entry: dict[str, Any], date: str, clock: str) -> dict[str, Any] | None:
-    """The entry with its ``dt``, or None when the time can't be read."""
-    try:
-        moment = datetime.strptime(f"{date} {clock}", "%Y-%m-%d %H:%M:%S").astimezone()
-    except ValueError:
-        return None
-    return {**entry, "dt": moment}
-
-
-__all__ = ["build_feed", "build_today", "dated", "is_heartbeat", "FEED_LIMIT", "HEARTBEAT_SECONDS"]

@@ -5,8 +5,8 @@ import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from "reac
 import { cx } from "./cx";
 import styles from "./button.module.css";
 
-export type ButtonVariant = "primary" | "secondary" | "ghost";
-export type ButtonSize = "sm" | "md" | "lg";
+type ButtonVariant = "primary" | "secondary" | "ghost";
+type ButtonSize = "sm" | "md" | "lg";
 
 type CommonProps = {
   /** primary: the one main action in a view. Default: secondary. */
@@ -34,7 +34,7 @@ type ButtonAsLink = CommonProps &
     href: string;
   };
 
-export type ButtonProps = ButtonAsButton | ButtonAsLink;
+type ButtonProps = ButtonAsButton | ButtonAsLink;
 
 function isInternal(href: string) {
   return href.startsWith("/") || href.startsWith("#");
@@ -106,7 +106,7 @@ export function Button(props: ButtonProps & { iconOnly?: boolean }) {
   );
 }
 
-export type IconButtonProps = Omit<ButtonProps, "children" | "icon" | "iconRight"> & {
+type IconButtonProps = Omit<ButtonProps, "children" | "icon" | "iconRight" | "variant"> & {
   /** Accessible name; also shown as a tooltip. Required. */
   label: string;
   /** The icon to show. */
@@ -114,15 +114,15 @@ export type IconButtonProps = Omit<ButtonProps, "children" | "icon" | "iconRight
 };
 
 /**
- * A square button with only an icon. Default variant: ghost.
+ * A square, ghost button with only an icon.
  *
  *   <IconButton label="Copy access code" onClick={copy}><Copy /></IconButton>
  */
-export function IconButton({ label, children, variant = "ghost", ...rest }: IconButtonProps) {
+export function IconButton({ label, children, ...rest }: IconButtonProps) {
   return (
     <Button
       {...(rest as ButtonProps)}
-      variant={variant}
+      variant="ghost"
       iconOnly
       aria-label={label}
       title={label}

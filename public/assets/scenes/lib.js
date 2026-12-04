@@ -1,77 +1,33 @@
 /*
-  scenes/lib.js - the helpers every big scene shares (taste-skill, references/scenes.md). One ES module, no
-  dependencies, no GSAP: a scene is a function of the scroll position, drawn with transforms, opacity
-  and clip-paths only. The page always scrolls natively: nothing captures the wheel, the scrollbar
-  tells the truth, keyboard and trackpad work as everywhere else.
+  scenes/lib.js - helpers for the big scene. A scene is a function of the scroll position, drawn with
+  transforms and opacity only; the page always scrolls natively.
 
-  scene(root, spec)     the held stage. root is the <section data-big-scene>; its first child (.sc__stage)
-                        is the stage. While the scene fits (motion allowed, no reduced motion, the phone
-                        plan allows it) root gets .is-live and --sc-hold: the section is (hold + 1) screens
-                        tall, the stage sticks for `hold` screens, and spec.update(p, ctx) is called from a
-                        requestAnimationFrame whenever the smoothed progress p (0 at the top of the hold,
-                        1 at its end) changes. Otherwise root gets .is-rest and the CSS shows the finished
-                        composition (spec.rest(ctx) is called so the scene clears its inline styles).
-                        spec: hold (1; whole screens: the section is hold + 1 screens, so 1 keeps it at two and the page rhythm holds), phone ('rest' | { hold }: phones get the
-                        finished composition or a light version, never the full scene; 'same' is for tests only), tau (seconds of smoothing, 0.07;
-                        0 locks p to the scrollbar), minWidth, minHeight, start(ctx) once (return false to
-                        rest), enter(ctx) on every move to live (after a resize across 768px or a
-                        reduced-motion change the scene is rebuilt: split the text again here, since
-                        rest() has put it back), measure(ctx) after enter, on resize and on ready(),
-                        update(p, ctx), rest(ctx), destroy(ctx). ctx = { root, stage, q(sel), phone, vw, vh, p, hold, v }
-                        (v: progress per second, signed, for scenes that read the pace).
-                        Live, the stage carries data-edge-free (the layout check skips a held stage: it is one screen of a two-screen section and its pieces move);
-                        at rest the attribute goes and the finished composition is checked like any section.
-                        Returns { ctx, p, refresh(), at(p), destroy() }.
-  ready()               fonts and the scenes' pictures decoded, then every live scene measured again.
-  seg(p, a, b, e)       0 before a, 1 after b, eased between (linear without e): every frame is built from it.
-  ease                  linear, in, out, inOut, in2, out2, out5, quint, expo, back, outBack, smooth(t), smoothstep(a, b, x)
-  clamp, lerp
-  split(el, { chars })  wraps the words of el in <span class="w"> (and the letters in <span class="c">);
-                        the host keeps its text for readers (aria-label). Returns the spans.
-  unsplit(el)           puts the plain text back.
+  scene(root, spec)     the held stage. While motion is allowed, root gets .is-live: the section is two
+                        screens tall, the stage sticks for one, and spec.update(p, ctx) runs whenever the
+                        smoothed progress p (0 at the top of the hold, 1 at its end) changes.
+                        Otherwise root gets .is-rest and spec.rest(ctx) clears the scene's inline styles.
+                        spec: enter(ctx) on every move to live, measure(ctx) after enter and on
+                        resize, update(p, ctx), rest(ctx). ctx = { root, stage, phone, vw, vh, p }.
+  seg(p, a, b, e)       0 before a, 1 after b, eased between (linear without e).
+  split(el) / unsplit(el)  wrap el's words in <span class="w"> (el keeps its text as aria-label) / put it back.
   fitLine(el, w, opts)  the font size at which el's text fits one line in width w.
-  near(ctx, isNear)     a spec hook: called when the section comes within a screen of the viewport and
-                        when it leaves.
-  phone()               true under 768px.  reduced()  true under prefers-reduced-motion.
 */
-const HAS_DOM = typeof window !== 'undefined';
-const mq = q => (HAS_DOM && window.matchMedia ? window.matchMedia(q) : { matches: false, addEventListener() {}, removeEventListener() {} });
-const rq = mq('(prefers-reduced-motion: reduce)');
-const pq = mq('(max-width: 767px)');
-const prq = mq('print');   // printing (or saving a PDF): every scene shows its finished composition, nothing waits for a scroll
-export const reduced = () => rq.matches;
-export const phone = () => pq.matches;
+const rq = matchMedia('(prefers-reduced-motion: reduce)');
+const pq = matchMedia('(max-width: 767px)');
+const prq = matchMedia('print');   // printing (or saving a PDF): the scene shows its finished composition
+const reduced = () => rq.matches;
+const phone = () => pq.matches;
 export const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 export const lerp = (a, b, t) => a + (b - a) * t;
-export const ease = {
-  linear: t => t,
-  lin: t => t,
-  in: t => t * t * t,
-  out: t => 1 - Math.pow(1 - t, 3),
-  inOut: t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2),
-  in2: t => t * t,
-  out2: t => 1 - (1 - t) * (1 - t),
-  out5: t => 1 - Math.pow(1 - t, 5),
-  quint: t => 1 - Math.pow(1 - t, 5),
-  expo: t => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t)),
-  back: t => { const c = 1.4; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); },
-  outBack: t => { const c = 1.70158, d = c + 1; return 1 + d * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); },
-  smooth: t => t * t * (3 - 2 * t),
-  smoothstep: (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); },
-};
+export const easeOut = t => 1 - Math.pow(1 - t, 3);
 export const seg = (p, a, b, e) => { const t = clamp((p - a) / (b - a)); return e ? e(t) : t; };
 
 /* ------------------------------------------------------------------ the held stage */
-const scenes = new Set();
+const TAU = 0.07;   // seconds of smoothing
 export function scene(root, spec = {}) {
-  if (!HAS_DOM || !root) return null;
-  root.classList.add('sc');
   const stageEl = root.querySelector(':scope > .sc__stage') || root.firstElementChild;
-  const q = sel => [...root.querySelectorAll(sel)];
-  const tau = spec.tau ?? 0.07;
-  const minWidth = spec.minWidth ?? 0, minHeight = spec.minHeight ?? 420;
-  const ctx = { root, stage: stageEl, q, phone: false, vw: 0, vh: 0, p: 0, v: 0, hold: spec.hold ?? 1 };
-  let live = false, raf = 0, target = 0, shown = -1, last = 0, near = true, top = 0, range = 1, built = false;
+  const ctx = { root, stage: stageEl, phone: false, vw: 0, vh: 0, p: 0 };
+  let live = false, raf = 0, target = 0, shown = -1, last = 0, near = true, top = 0, range = 1;
 
   const measure = () => {
     ctx.vw = window.innerWidth; ctx.vh = window.innerHeight;
@@ -82,114 +38,69 @@ export function scene(root, spec = {}) {
   const step = now => {
     raf = 0;
     const dt = last ? Math.min(0.1, (now - last) / 1000) : 1 / 60; last = now;
-    const k = tau > 0 ? 1 - Math.exp(-dt / tau) : 1;
-    let p = ctx.p + (target - ctx.p) * k;
+    let p = ctx.p + (target - ctx.p) * (1 - Math.exp(-dt / TAU));
     if (Math.abs(target - p) < 0.0006) p = target;
     if (p !== shown) {
-      ctx.v = dt > 0 ? (p - ctx.p) / dt : 0;
       ctx.p = p; shown = p;
-      root.style.setProperty('--p', p.toFixed(4));
-      try { spec.update && spec.update(p, ctx); } catch (e) { console.error('scene', root.dataset.bigScene, e); }
-    } else ctx.v = 0;
+      try { spec.update(p, ctx); } catch (e) { console.error('scene', root.dataset.bigScene, e); }
+    }
     if (p !== target) raf = requestAnimationFrame(step); else last = 0;
   };
   const tick = () => { if (!live) return; target = progress(); if (!raf && (target !== shown || shown < 0)) raf = requestAnimationFrame(step); };
   const onScroll = () => { if (near) tick(); };
-  const remeasure = () => { try { spec.measure && spec.measure(ctx); } catch (e) { console.error('scene measure', root.dataset.bigScene, e); } };
+  const remeasure = () => { try { spec.measure(ctx); } catch (e) { console.error('scene measure', root.dataset.bigScene, e); } };
   const onResize = () => { if (!live) return; measure(); remeasure(); shown = -1; tick(); };
 
   const toRest = () => {
     if (live) { live = false; window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onResize); if (raf) cancelAnimationFrame(raf); raf = 0; }
     root.classList.remove('is-live'); root.classList.add('is-rest');
-    root.style.removeProperty('--sc-hold'); root.style.removeProperty('--p');
-    if (stageEl) stageEl.removeAttribute('data-edge-free');
-    try { spec.rest && spec.rest(ctx); } catch (e) { console.error('scene rest', e); }
+    try { spec.rest(ctx); } catch (e) { console.error('scene rest', e); }
   };
-  const toLive = hold => {
+  const toLive = () => {
     root.classList.remove('is-rest'); root.classList.add('is-live');
-    ctx.hold = hold; root.style.setProperty('--sc-hold', String(hold));
-    // live, the stage is one screen of a two-screen section and its pieces move with the scroll: the layout check (assets/layout/layout-check.js) would read it as a sparse section and judge its pieces by their edges at one instant; data-edge-free tells it to skip the live stage (the finished composition at rest is checked like any section)
-    if (stageEl) stageEl.setAttribute('data-edge-free', '');
     live = true; shown = -1; last = 0;
     measure();
-    try { spec.enter && spec.enter(ctx); } catch (e) { console.error('scene enter', root.dataset.bigScene, e); }
+    try { spec.enter(ctx); } catch (e) { console.error('scene enter', root.dataset.bigScene, e); }
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onResize);
     target = progress(); ctx.p = target; shown = -1;
     step(performance.now());
   };
-  const fits = () => !reduced() && !prq.matches && window.innerWidth >= minWidth && window.innerHeight >= minHeight;
+  const fits = () => !reduced() && !prq.matches && window.innerHeight >= 420;
   const build = () => {
     ctx.phone = phone();
-    const plan = ctx.phone
-      ? ((spec.phone && typeof spec.phone === 'object') ? { hold: spec.phone.hold ?? 1 } : spec.phone === 'same' ? { hold: spec.hold ?? 1 } : null)   // default: the finished composition
-      : { hold: spec.hold ?? 1 };
-    if (!fits() || !plan) { toRest(); return; }
+    if (!fits()) { toRest(); return; }
     measure();
-    let ok = true;
-    if (!built) { built = true; try { ok = spec.start ? spec.start(ctx) !== false : true; } catch (e) { console.error('scene start', root.dataset.bigScene, e); ok = false; } }
-    if (!ok) { toRest(); return; }
-    toLive(plan.hold);
+    toLive();
     remeasure(); shown = -1; tick();
     if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(() => { if (live) { measure(); remeasure(); shown = -1; tick(); } });
   };
-  // the stage runs only while the section is within a screen of the viewport; spec.near hears both edges
-  const io = new IntersectionObserver(es => {
-    const was = near; near = es[es.length - 1].isIntersecting;
+  // the stage runs only while the section is within a screen of the viewport
+  new IntersectionObserver(es => {
+    near = es[es.length - 1].isIntersecting;
     if (near) { measure(); tick(); }
-    if (near !== was) { try { spec.near && spec.near(ctx, near); } catch (e) { console.error('scene near', root.dataset.bigScene, e); } }
-  }, { rootMargin: '100% 0px' });
-  io.observe(root);
+  }, { rootMargin: '100% 0px' }).observe(root);
   let t = 0;
   const onMedia = () => { clearTimeout(t); t = setTimeout(() => { toRest(); build(); }, 60); };
-  // print: the section goes to rest (the finished picture and its copy, in the page's flow) and goes live again afterwards
-  const onPrint = e => { clearTimeout(t); if (e && e.matches === false) onMedia(); else if (!e || e.matches) { toRest(); } };
-  const beforePrint = () => { clearTimeout(t); toRest(); }, afterPrint = () => onMedia();
   rq.addEventListener('change', onMedia);
   pq.addEventListener('change', onMedia);
-  prq.addEventListener('change', onPrint);
-  window.addEventListener('beforeprint', beforePrint);
-  window.addEventListener('afterprint', afterPrint);
+  // print: the section goes to rest (the finished composition, in the page's flow) and goes live again afterwards
+  window.addEventListener('beforeprint', () => { clearTimeout(t); toRest(); });
+  window.addEventListener('afterprint', onMedia);
   build();
-  const ctrl = {
-    ctx,
-    get p() { return ctx.p; },
-    get live() { return live; },
-    get near() { return near; },
-    refresh() { if (live) { measure(); remeasure(); shown = -1; tick(); } },
-    /** a page scroll position for a progress 0..1 (shoot scripts, "skip" links) */
-    at(p) { measure(); return top + range * clamp(p); },
-    destroy() {
-      io.disconnect(); rq.removeEventListener('change', onMedia); pq.removeEventListener('change', onMedia); prq.removeEventListener('change', onPrint);
-      window.removeEventListener('beforeprint', beforePrint); window.removeEventListener('afterprint', afterPrint);
-      toRest(); root.classList.remove('is-rest'); scenes.delete(ctrl);
-      try { spec.destroy && spec.destroy(ctx); } catch (_) { /* gone */ }
-    },
-  };
-  scenes.add(ctrl);
-  return ctrl;
-}
-
-/** fonts and the scenes' pictures, then every live scene measured again */
-export function ready() {
-  if (!HAS_DOM) return Promise.resolve();
-  const imgs = [...document.querySelectorAll('.sc img')].map(i => (i.complete ? null : i.decode().catch(() => {}))).filter(Boolean);
-  return Promise.all([document.fonts ? document.fonts.ready : null, ...imgs]).then(() => { for (const s of scenes) s.refresh(); });
 }
 
 /* ------------------------------------------------------------------ text */
-export function split(el, { chars = false, cls = 'w', ccls = 'c' } = {}) {
-  if (!el || el.dataset.split) return [...el.querySelectorAll(chars ? '.' + ccls : '.' + cls)];
+export function split(el) {
   const text = el.textContent.replace(/\s+/g, ' ').trim();
   el.setAttribute('aria-label', text);
-  el.dataset.split = chars ? 'chars' : 'words';
+  el.dataset.split = 'words';
   const frag = document.createDocumentFragment();
   const out = [];
   text.split(' ').forEach((w, i) => {
     if (i) frag.appendChild(document.createTextNode(' '));
-    const ws = document.createElement('span'); ws.className = cls; ws.setAttribute('aria-hidden', 'true');
-    if (chars) { for (const ch of [...w]) { const cs = document.createElement('span'); cs.className = ccls; cs.textContent = ch; ws.appendChild(cs); out.push(cs); } }
-    else { ws.textContent = w; out.push(ws); }
+    const ws = document.createElement('span'); ws.className = 'w'; ws.setAttribute('aria-hidden', 'true');
+    ws.textContent = w; out.push(ws);
     frag.appendChild(ws);
   });
   el.replaceChildren(frag);

@@ -12,8 +12,6 @@ export type DocsNavItem = {
   number?: string;
   /** A small icon in place of the number. */
   icon?: ReactNode;
-  /** Indented sub-item, no number. */
-  sub?: boolean;
 };
 
 /** Distance from the top of the window at which a section counts as "current". */
@@ -56,7 +54,6 @@ export function DocsNav({ items, label = "On this page" }: { items: DocsNavItem[
     };
   }, [items]);
 
-  const numbered = items.some((item) => item.number || item.icon);
   const current = items.find((item) => item.id === active)?.label;
 
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
@@ -82,12 +79,12 @@ export function DocsNav({ items, label = "On this page" }: { items: DocsNavItem[
         {current && <span className={styles.navToggleCurrent}>{current}</span>}
         <ChevronDown className={styles.navToggleIcon} aria-hidden="true" />
       </button>
-      <ol id={listId} className={cx(styles.navList, !numbered && styles.navPlain)}>
+      <ol id={listId} className={styles.navList}>
         {items.map((item) => (
           <li key={item.id}>
             <a
               href={`#${item.id}`}
-              className={cx(styles.navLink, item.sub && styles.navSub)}
+              className={styles.navLink}
               aria-current={active === item.id ? "location" : undefined}
               onClick={() => setOpen(false)}
             >

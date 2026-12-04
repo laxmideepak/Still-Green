@@ -96,7 +96,7 @@
     catch { return {}; }
   }
 
-  // h("div", {className, text, attrs, dataset, on}, ...children)
+  // h("div", {className, text, attrs, dataset}, ...children)
   function h(tag, props = {}, ...children) {
     const el = document.createElement(tag);
     for (const [key, value] of Object.entries(props || {})) {
@@ -105,7 +105,6 @@
       else if (key === "text") el.textContent = String(value);
       else if (key === "dataset") Object.assign(el.dataset, value);
       else if (key === "attrs") for (const [a, v] of Object.entries(value)) { if (v !== undefined && v !== null && v !== false) el.setAttribute(a, String(v)); }
-      else if (key === "on") for (const [ev, fn] of Object.entries(value)) el.addEventListener(ev, fn);
       else el[key] = value;
     }
     for (const child of children.flat()) {
@@ -151,9 +150,7 @@
   const weekdayFmt = safeFormat({ weekday: "short" });
   const dateFmt = safeFormat({ month: "short", day: "numeric" });
   const longDateFmt = safeFormat({ weekday: "long", month: "short", day: "numeric" });
-  function safeFormat(opts) {
-    try { return new Intl.DateTimeFormat(undefined, opts); } catch { return new Intl.DateTimeFormat("en-GB", opts); }
-  }
+  function safeFormat(opts) { return new Intl.DateTimeFormat(undefined, opts); }
   function startOfDay(d) { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; }
   function dayDiff(d) { return Math.round((startOfDay(d) - startOfDay(new Date())) / 86400000); }
 
@@ -217,9 +214,7 @@
     return hours % 24 ? `${plural(days, "day", "days")} ${hours % 24} h` : plural(days, "day", "days");
   }
 
-  function browserZone() {
-    try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch { return ""; }
-  }
+  function browserZone() { return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; }
   function isLocalZone(tz) { return !tz || /^(local|system|machine)$/i.test(String(tz).trim()); }
   function validZone(tz) {
     if (isLocalZone(tz)) return true;
@@ -243,9 +238,8 @@
 
   // `info` is the problem in plain words: { code, title, message, action }.
   class ApiError extends Error {
-    constructor(message, status, kind, info) {
+    constructor(message, kind, info) {
       super(message);
-      this.status = status;
       this.kind = kind;
       this.info = info || { code: kind || "unknown", title: "That didn't work", message, action: "" };
     }
@@ -254,39 +248,39 @@
   function apiError(status, payload) {
     const text = payload && payload.error ? String(payload.error) : "";
     if (status === 401) {
-      return new ApiError("The access code was not accepted.", 401, "auth", {
+      return new ApiError("The access code was not accepted.", "auth", {
         code: "access_code_wrong", title: "Access code not accepted", message: "The access code was not accepted.",
         action: "Copy it again, or run sg-local web --show-code (./sg-local in the Still-Green folder).",
       });
     }
     // 429 is also "a check is already running", which explains itself below.
     if (status === 429 && !(payload && payload.error_code === "diagnostics_busy")) {
-      return new ApiError("Too many wrong codes from this network. Wait a minute, then try again.", 429, "throttle", {
+      return new ApiError("Too many wrong codes from this network. Wait a minute, then try again.", "throttle", {
         code: "too_many_attempts", title: "Too many wrong codes", message: "Stillgreen saw too many wrong access codes from this network.",
         action: "Wait one minute, then try again.",
       });
     }
     if (status === 421) {
-      return new ApiError("Stillgreen doesn't know this address.", 421, "request", {
+      return new ApiError("Stillgreen doesn't know this address.", "request", {
         code: "wrong_host", title: "Stillgreen doesn't know this address", message: "It only accepts the host names it was set up with.",
         action: "Use the address Stillgreen showed when it started, or add this name to SG_LOCAL_WEB_HOSTS and restart it.",
       });
     }
     if (status === 404) {
-      return new ApiError("This Stillgreen is too old for that.", 404, "request", {
+      return new ApiError("This Stillgreen is too old for that.", "request", {
         code: "not_supported", title: "This Stillgreen can't do that yet", message: "Your Stillgreen does not know this request.",
         action: "Update Stillgreen (git pull in its folder), then restart it. You can also run ./sg-local doctor in a terminal.",
       });
     }
     const kind = status >= 500 || status === 0 ? "server" : "request";
-    // Newer daemons explain the problem themselves (shared error catalogue).
+    // The daemon explains the problem itself (shared error catalogue).
     const own = payload && payload.error_info && typeof payload.error_info === "object" ? payload.error_info : null;
     if (own && own.title) {
       const info = { code: own.code || "unknown", title: String(own.title), message: String(own.message || ""), action: String(own.action || "") };
-      return new ApiError(info.message || info.title, status, kind, info);
+      return new ApiError(info.message || info.title, kind, info);
     }
     const message = sentence(text) || `Request failed (${status}).`;
-    return new ApiError(message, status, kind, {
+    return new ApiError(message, kind, {
       code: kind === "server" ? "server_error" : "request_refused",
       title: kind === "server" ? "Stillgreen had a problem" : "That didn't work",
       message,
@@ -296,10 +290,8 @@
 
   // fetch with the access code. `raw` returns the Response (for files).
   async function api(path, { method = "GET", body, code = S.code, raw = false, timeout = 15000 } = {}) {
-    if (!/^[\x21-\x7e]+$/.test(code || "")) throw new ApiError("That access code isn't valid.", 401, "auth");
+    if (!/^[\x21-\x7e]+$/.test(code || "")) throw new ApiError("That access code isn't valid.", "auth");
     let response;
-    const controller = typeof AbortController === "function" ? new AbortController() : null;
-    const timer = controller ? setTimeout(() => controller.abort(), timeout) : 0;
     try {
       response = await fetch(path, {
         method,
@@ -310,15 +302,13 @@
         body: body !== undefined ? JSON.stringify(body) : undefined,
         cache: "no-store",
         credentials: "omit",
-        signal: controller ? controller.signal : undefined,
+        signal: AbortSignal.timeout(timeout),
       });
     } catch (error) {
-      const slow = error && error.name === "AbortError";
-      throw new ApiError(slow ? "Stillgreen took too long to answer." : "Can't reach Stillgreen.", 0, "network", slow
+      const slow = error && error.name === "TimeoutError";
+      throw new ApiError(slow ? "Stillgreen took too long to answer." : "Can't reach Stillgreen.", "network", slow
         ? { code: "network_timeout", title: "Stillgreen took too long to answer", message: "It did not answer in time.", action: "Check that it is running, then try again." }
         : { code: "daemon_not_running", title: "Can't reach Stillgreen", message: "Nothing answered at this address.", action: "Check that Stillgreen is running (./sg-local start, or docker compose up -d on a server)." });
-    } finally {
-      clearTimeout(timer);
     }
     if (raw && response.ok) return response;
     let payload = {};
@@ -463,14 +453,14 @@
     dialog.addEventListener("click", backdrop);
     dialog.addEventListener("close", cleanup);
     document.documentElement.classList.add("has-dialog");
-    if (typeof dialog.showModal === "function") dialog.showModal(); else dialog.setAttribute("open", "");
+    dialog.showModal();
     (initialFocus || $(FOCUSABLE, dialog))?.focus();
     return close;
   }
 
   // In-page replacement for window.confirm. `action` runs while the dialog
   // shows a busy button; errors stay in the dialog.
-  function confirmAction({ title, body, confirmLabel, glyph = "trash", action }) {
+  function confirmAction({ title, body, confirmLabel, glyph, action }) {
     const dialog = $("#confirmDialog");
     const ok = $("#confirmOk");
     const cancelBtn = $("#confirmCancel");
@@ -532,16 +522,19 @@
     $("#app").hidden = true;
     $("#login").hidden = false;
     $("#loginHost").textContent = location.host || "this server";
-    $("#loginError").replaceChildren(...(message ? [icon("alert"), h("span", { text: message })] : []));
+    loginError(message);
     $("#accessCode").setAttribute("aria-invalid", message ? "true" : "false");
     document.title = "Stillgreen · Locked";
     renderMood();
     setTimeout(() => $("#accessCode").focus(), 30);
   }
 
-  function loginError(message) {
-    $("#loginError").replaceChildren(...(message ? [icon("alert"), h("span", { text: message })] : []));
+  // An alert icon and the message, or nothing when there is no message.
+  function errorLine(box, message) {
+    box.replaceChildren(...(message ? [icon("alert"), h("span", { text: message })] : []));
   }
+
+  function loginError(message) { errorLine($("#loginError"), message); }
 
   function showApp() {
     $("#login").hidden = true;
@@ -722,12 +715,8 @@
 
   // ------------------------------------------------------ verified presence
 
-  function reportsPresence(w) { return w.presence_verified_at !== undefined || w.presence !== undefined; }
-
   function dateMs(value) {
-    if (!value) return NaN;
-    const ms = new Date(value).getTime();
-    return Number.isNaN(ms) ? NaN : ms;
+    return value ? new Date(value).getTime() : NaN;
   }
 
   // Milliseconds between Slack's last "active" answer and the daemon's clock.
@@ -738,11 +727,9 @@
     return Math.max(0, (Number.isNaN(server) ? Date.now() : server) - verified);
   }
 
-  // Slack itself recently said you are active here. Older daemons only say
-  // "active" after Slack did, so a live "active" counts there.
+  // Slack itself recently said you are active here.
   function presenceConfirmed(w, d) {
     if (w.paused) return false;
-    if (!reportsPresence(w)) return Boolean(w.connected && w.status === "active");
     if (w.presence === "away" || w.presence === "manual_away") return false;
     const age = presenceAge(w, d);
     return age !== null && age <= PRESENCE_FRESH_MS;
@@ -753,12 +740,6 @@
     return d.workspaces.filter((w) => presenceConfirmed(w, d)).length;
   }
 
-  function workspaceAuth(w) {
-    if (["ok", "rejected", "unknown"].includes(w.auth)) return w.auth;
-    if (w.status === "invalid_token") return "rejected";
-    if (w.connected || ["active", "away", "auto_away", "manual_away", "connected"].includes(w.status)) return "ok";
-    return "unknown";
-  }
 
   // The workspace's problem in plain words; the daemon's own words when sent.
   function workspaceProblem(w) {
@@ -786,7 +767,7 @@
 
   // The three signals: running, login, presence.
   function statusSignals(d) {
-    const running = d.health ? Boolean(d.health.daemon) : Boolean(d.daemon && d.daemon.running);
+    const running = d.daemon.running;
     const total = d.workspaces.length;
     const sig = (id, label, tone, value, detail) => ({ id, label, tone, value, detail });
 
@@ -800,7 +781,7 @@
     }
 
     let two;
-    const auths = d.workspaces.map(workspaceAuth);
+    const auths = d.workspaces.map((w) => w.auth);
     const rejected = d.workspaces.filter((_, i) => auths[i] === "rejected");
     const accepted = auths.filter((a) => a === "ok").length;
     if (!total) two = sig("login", "Slack login valid", "off", "No workspace yet", "Add your Slack with the Stillgreen browser extension.");
@@ -824,7 +805,7 @@
     let three;
     const sched = d.schedule || {};
     const pausedAll = d.paused && !d.stay_active;
-    const live = d.workspaces.filter((w) => !w.paused && workspaceAuth(w) !== "rejected");
+    const live = d.workspaces.filter((w) => !w.paused && w.auth !== "rejected");
     const wanted = live.filter((w) => w.status !== "manual_away" && w.presence !== "manual_away");
     const confirmed = wanted.filter((w) => presenceConfirmed(w, d));
     const latest = latestConfirmation(d);
@@ -855,7 +836,6 @@
   // keepingGreen marks the summaries where the logo switch is on.
   function presenceSummary(d) {
     const total = d.workspaces.length;
-    const online = onlineCount(d);
     const confirmed = confirmedCount(d);
     const connected = d.workspaces.filter((w) => w.connected && !w.paused).length;
     const sched = d.schedule || {};
@@ -875,7 +855,7 @@
       if (confirmed) {
         return { tone: "green", keepingGreen: true, title: "Active", detail: d.stay_until ? `Staying online until ${fmtWhen(d.stay_until)}` : "Staying online", description: `${confirmedIn} ${after}` };
       }
-      if (online || connected) return { ...waiting, description: `Keep me online is on. Stillgreen is connected and waiting for Slack to confirm. ${after}` };
+      if (connected) return { ...waiting, description: `Keep me online is on. Stillgreen is connected and waiting for Slack to confirm. ${after}` };
       return { tone: "amber", title: "Connecting", detail: d.stay_until ? `Staying online until ${fmtWhen(d.stay_until)}` : "Staying online", description: `Stillgreen is connecting to Slack. ${after}` };
     }
     if (d.paused) {
@@ -912,7 +892,7 @@
       };
     }
     if (!confirmed) {
-      if (online || connected) return waiting;
+      if (connected) return waiting;
       return {
         tone: "amber",
         title: "Not active yet",
@@ -970,7 +950,7 @@
   // Worked out from live state each time
 
   function setupSteps(d) {
-    const running = !S.offline && (d.health ? Boolean(d.health.daemon) : Boolean(d.daemon && d.daemon.running));
+    const running = !S.offline && d.daemon.running;
     const total = d.workspaces.length;
     const diag = S.diag.result;
     const tls = diag && diag.checks ? diag.checks.find((c) => c.id === "tls") : null;
@@ -983,11 +963,11 @@
     if (tls && tls.status === "fail") tlsStep = { status: "problem", detail: tls.action || tls.detail };
     else if (netProblem) tlsStep = { status: "problem", detail: `${netProblem.title}. ${netProblem.action}` };
     else if (reachable === false) tlsStep = { status: "problem", detail: "Stillgreen can't reach Slack. Use Check my setup to see why." };
-    else if ((tls && tls.status === "pass") || reachable === true || d.workspaces.some((w) => workspaceAuth(w) === "ok")) tlsStep = { status: "done", detail: "Stillgreen can reach Slack over a secure connection." };
+    else if ((tls && tls.status === "pass") || reachable === true || d.workspaces.some((w) => w.auth === "ok")) tlsStep = { status: "done", detail: "Stillgreen can reach Slack over a secure connection." };
     else if (tls && tls.status === "warn") tlsStep = { status: "waiting", detail: tls.action || tls.detail };
     else tlsStep = { status: running ? "todo" : "waiting", detail: "Not tested yet. Click Check my setup to test it." };
     steps.push({ id: "tls", title: "Secure connection to Slack", ...tlsStep });
-    const rejected = d.workspaces.filter((w) => workspaceAuth(w) === "rejected");
+    const rejected = d.workspaces.filter((w) => w.auth === "rejected");
     steps.push({ id: "slack", title: "Add your Slack", status: !total ? "todo" : rejected.length ? "problem" : "done",
       detail: !total ? "Open Slack in Chrome, then click Capture from Slack in the Stillgreen extension."
         : rejected.length ? `Slack signed you out of ${rejected.map((w) => w.name).join(", ")}. Capture it again with the extension.`
@@ -995,7 +975,7 @@
     const sched = d.schedule || {};
     const scheduled = sched.mode === "scheduled";
     // Done only once the person saved or confirmed their hours.
-    const chosen = typeof sched.saved === "boolean" ? sched.saved : scheduled;
+    const chosen = sched.saved;
     const hoursNow = scheduled ? `Scheduled: ${sched.summary || daysLabel(sched.active_days)}.` : sched.mode === "manual" ? "Only when I ask." : "Always on.";
     steps.push({ id: "hours", title: "Choose your hours", status: chosen ? "done" : "todo",
       detail: chosen ? `${hoursNow} Change it under Schedule any time.`
@@ -1009,7 +989,7 @@
     // The same checks as the "Presence confirmed" signal.
     const pausedAll = d.paused && !d.stay_active;
     const offSchedule = (scheduled || sched.mode === "manual") && !sched.active && !d.stay_active;
-    const wanted = d.workspaces.filter((w) => !w.paused && workspaceAuth(w) !== "rejected" && w.status !== "manual_away" && w.presence !== "manual_away");
+    const wanted = d.workspaces.filter((w) => !w.paused && w.auth !== "rejected" && w.status !== "manual_away" && w.presence !== "manual_away");
     const confirmed = pausedAll || offSchedule ? 0 : wanted.filter((w) => presenceConfirmed(w, d)).length;
     const wantedNow = !pausedAll && !offSchedule && wanted.length > 0;
     let presence;
@@ -1141,15 +1121,13 @@
     try {
       const response = await api("/api/diagnostics/report", { raw: true, timeout: 30000 });
       const text = await response.text();
-      const match = /filename="?([^";]+)"?/i.exec(response.headers.get("Content-Disposition") || "");
-      const filename = match && /^[\w.-]+$/.test(match[1]) ? match[1] : REPORT_FILENAME;
       const href = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
-      const link = h("a", { href, download: filename, attrs: { hidden: "" } });
+      const link = h("a", { href, download: REPORT_FILENAME, attrs: { hidden: "" } });
       document.body.append(link);
       link.click();
       link.remove();
       setTimeout(() => URL.revokeObjectURL(href), 10000);
-      toast("Report saved", "success", { description: `${filename} is in your downloads. It has no passwords, tokens or access code.` });
+      toast("Report saved", "success", { description: `${REPORT_FILENAME} is in your downloads. It has no passwords, tokens or access code.` });
     } catch (error) {
       handleError(error);
     } finally {
@@ -1284,7 +1262,7 @@
 
   function setStayError(message) {
     const input = $("#stayUntil");
-    $("#stayUntilError").replaceChildren(...(message ? [icon("alert"), h("span", { text: message })] : []));
+    errorLine($("#stayUntilError"), message);
     if (message) input.setAttribute("aria-invalid", "true"); else input.removeAttribute("aria-invalid");
   }
 
@@ -1456,7 +1434,6 @@
       S.sched.touched = false;
       paintScheduleFields();
     }
-    $("#scheduleSummary").textContent = "All changes saved";
     updateScheduleState();
   }
 
@@ -1501,7 +1478,7 @@
     if (!isBusy(save)) save.disabled = !(dirty || unconfirmed) || Boolean(problem);
     save.classList.toggle("btn-primary", dirty || unconfirmed);
     save.classList.toggle("btn-secondary", !(dirty || unconfirmed));
-    $("#scheduleError").replaceChildren(...(problem ? [icon("alert"), h("span", { text: problem })] : []));
+    errorLine($("#scheduleError"), problem);
     $("#timezone").setAttribute("aria-invalid", String(Boolean(problem) && /time zone/i.test(problem)));
     const zone = browserZone();
     $("#tzHint").textContent = zone && draft.timezone.trim() !== zone
@@ -1584,8 +1561,8 @@
 
   // --------------------------------------------------------------- activity
 
-  // When an entry happened, in this browser's time zone. Older daemons send
-  // only their own local date and time.
+  // When an entry happened, in this browser's time zone. Without "at" (a line
+  // with no readable time) only the daemon's own local date and time are sent.
   function activityDate(entry) {
     const d = new Date(entry.at || `${entry.date}T${entry.time}`);
     return Number.isNaN(d.getTime()) ? null : d;
@@ -1603,7 +1580,7 @@
   }
 
   // Today at a glance: how much of the day Slack showed the person as active,
-  // and a bar per workspace. Older daemons don't send it.
+  // and a bar per workspace. Null when the daemon could not build it.
   function renderToday() {
     const today = S.data.activity_today;
     const box = $("#activityToday");
@@ -1621,19 +1598,15 @@
 
     const tracked = (today.active_seconds || 0) + (today.gap_seconds || 0);
     const ring = $("#heroRing");
-    ring.hidden = !(typeof today.active_percent === "number" && tracked >= 600);
-    if (!ring.hidden) {
+    const pctOk = typeof today.active_percent === "number" && tracked >= 600;
+    ring.hidden = !pctOk;
+    if (pctOk) {
       const share = Math.max(0, Math.min(100, today.active_percent));
       ring.style.setProperty("--p", String(share));
       $("#heroRingValue").textContent = `${Math.floor(share)}%`;
     }
-    if (typeof today.active_percent === "number" && tracked >= 600) {
-      $("#todayBig").textContent = `${today.active_percent}%`;
-      $("#todayLabel").textContent = "shown as active today";
-    } else {
-      $("#todayBig").textContent = spanText(today.active_seconds || 0);
-      $("#todayLabel").textContent = "shown as active today";
-    }
+    $("#todayBig").textContent = pctOk ? `${today.active_percent}%` : spanText(today.active_seconds || 0);
+    $("#todayLabel").textContent = "shown as active today";
     const open = (today.gaps || 0) - (today.gaps_fixed || 0);
     const fixed = today.gaps_fixed || 0;
     let sub;
@@ -1884,7 +1857,7 @@
   // it is seen on a phone too.
   function addError(message) {
     const box = $("#addError");
-    box.replaceChildren(...(message ? [icon("alert"), h("span", { text: message })] : []));
+    errorLine(box, message);
     if (message) box.scrollIntoView({ block: "nearest" });
   }
 
@@ -1957,12 +1930,10 @@
     else if (event.key === "Tab") setMenu(false);
   }
 
-  // ----------------------------------------------------------------- wiring
-
   // ---------------------------------------------------------------- welcome
-  // A full-screen first run: four short steps, driven by the same live
-  // checks as the setup list, so each one ticks itself off. Opens once on a
-  // first visit; "Getting started" in the menu or Ctrl+K opens it again.
+  // A full-screen first run, one step per screen, driven by the same live
+  // checks as the setup list. Opens once on a first visit; "Getting started"
+  // in the menu or the command palette opens it again.
 
   const ONBOARD_KEY = "sg-onboarded-v1";
   const onboard = { step: 0, close: null, auto: false };
@@ -2471,7 +2442,7 @@
 
   function fillZones() {
     let zones = [];
-    try { zones = Intl.supportedValuesOf ? Intl.supportedValuesOf("timeZone") : []; } catch { zones = []; }
+    try { zones = Intl.supportedValuesOf("timeZone"); } catch { zones = []; }
     const list = $("#tzList");
     list.replaceChildren(...["local", ...zones].map((z) => h("option", { value: z })));
   }

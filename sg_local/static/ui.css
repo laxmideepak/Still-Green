@@ -2,7 +2,7 @@
  * Stillgreen UI: the plain-CSS component layer for pages without React
  * (the daemon control page and the Chrome extension popup).
  * Load order: tokens.css, then ui.css, then the page's own CSS.
- * The same file lives at sg_local/static/ui.css and extension/ui.css.
+ * extension/ui.css keeps a subset of these rules (tests/test_design_tokens.py).
  * Class names and examples: docs/design-system.md
  */
 
@@ -151,10 +151,6 @@ samp {
   width: var(--control-sm);
 }
 
-.btn-icon.btn-lg {
-  width: var(--control-lg);
-}
-
 .btn-primary {
   background: var(--primary-bg);
   color: var(--primary-text);
@@ -220,8 +216,7 @@ samp {
   text-decoration-color: currentColor;
 }
 
-.btn:disabled,
-.btn[aria-disabled="true"] {
+.btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
   box-shadow: none;
@@ -509,11 +504,6 @@ samp {
   box-shadow: 0 0 0 3px var(--danger-ring);
 }
 
-.input:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
 .input.mono {
   font-size: var(--font-size-sm);
   letter-spacing: 0.02em;
@@ -523,14 +513,6 @@ samp {
   height: var(--control-sm);
   padding: 0 10px;
   font-size: var(--font-size-sm);
-}
-
-textarea.input {
-  height: auto;
-  min-height: 80px;
-  padding: 8px 12px;
-  line-height: var(--line-height-base);
-  resize: vertical;
 }
 
 /* An input with a leading icon: <div class="input-group"><svg …/><input class="input"></div> */
@@ -621,9 +603,7 @@ textarea.input {
   color: var(--text);
 }
 
-.segmented > button[aria-pressed="true"],
-.segmented > button[aria-checked="true"],
-.segmented > button.is-active {
+.segmented > button[aria-pressed="true"] {
   background: var(--surface);
   color: var(--text);
   box-shadow: var(--shadow-sm), 0 0 0 1px var(--border);
@@ -669,9 +649,7 @@ textarea.input {
   background: var(--control-bg-hover);
 }
 
-.chip[aria-pressed="true"],
-.chip[aria-checked="true"],
-.chip.is-active {
+.chip[aria-pressed="true"] {
   border-color: var(--selected-border);
   background: var(--selected-bg);
   color: var(--selected-text);
@@ -681,11 +659,6 @@ textarea.input {
 .chip:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
-}
-
-.chip:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
 }
 
 /* ---------- Dialog ----------

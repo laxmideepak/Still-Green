@@ -80,7 +80,6 @@ const STATUS_TONES = {
 // not asked, null to leave the switch as it is (while checking).
 function setStatus(kind, text, keepingGreen) {
   status.className = `badge ${STATUS_TONES[kind] || STATUS_TONES.idle}`;
-  status.dataset.state = kind;
   statusText.textContent = text;
   // The mark is hidden from screen readers; say its state in words here.
   statusMood.textContent =
@@ -146,11 +145,6 @@ function currentOrigin() {
   return originOf(normalizeUrl(daemonInput.value));
 }
 
-async function storedConsent() {
-  const { consent } = await chrome.storage.local.get({ consent: null });
-  return consent;
-}
-
 // Show the notice and wait for an answer: true for "I understand, continue".
 // `previous` is the earlier OK, if any, to say what changed.
 function askConsent(previous) {
@@ -162,13 +156,7 @@ function askConsent(previous) {
   if (moved) {
     consentChangedText.textContent = `You changed the Stillgreen address from ${hostOf(previous.origin)} to ${host}. Your Slack login will go to the new address, so please read this again.`;
   }
-  let remote = false;
-  try {
-    remote = !LOOPBACK_HOSTS.has(new URL(origin).hostname);
-  } catch {
-    remote = false;
-  }
-  consentRemote.hidden = !remote;
+  consentRemote.hidden = !origin || isLoopback(origin);
   mainView.hidden = true;
   consentView.hidden = false;
   consentTitle.focus();
@@ -203,7 +191,6 @@ function askConsent(previous) {
 
 function renderItems(items) {
   results.textContent = "";
-  results.className = "results";
   results.hidden = false;
 
   const list = document.createElement("ul");
@@ -243,17 +230,16 @@ function renderItems(items) {
   results.append(list);
 }
 
-function renderMessage(kind, text) {
+function renderMessage(text) {
   results.textContent = "";
-  results.className = "results";
   results.hidden = false;
   const box = document.createElement("div");
-  box.className = `banner ${kind === "bad" ? "banner-danger" : "banner-success"} message ${kind}`;
-  box.setAttribute("role", kind === "bad" ? "alert" : "status");
+  box.className = "banner banner-danger message bad";
+  box.setAttribute("role", "alert");
   const words = document.createElement("p");
   words.className = "banner-description";
   words.textContent = text;
-  box.append(icon(kind === "bad" ? "alert" : "check"), words);
+  box.append(icon("alert"), words);
   results.append(box);
 }
 
@@ -303,7 +289,7 @@ function showCaptureError(text) {
   captureError = true;
   statusNote.hidden = true;
   hint.hidden = true;
-  renderMessage("bad", text);
+  renderMessage(text);
 }
 
 function clearCaptureError() {
@@ -390,7 +376,7 @@ captureButton.addEventListener("click", async () => {
 
   try {
     // Ask first: nothing is read from Slack before the person agrees.
-    const previous = await storedConsent();
+    const { consent: previous } = await chrome.storage.local.get({ consent: null });
     if (!consentFits(previous, currentOrigin())) {
       setBusy(false);
       const accepted = await askConsent(previous);

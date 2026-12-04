@@ -83,8 +83,10 @@ class ScheduleEvaluationTests(unittest.TestCase):
         supervisor = Daemon()
         supervisor.config["schedule"] = manual
         workspace = {"name": "w"}
-        self.assertEqual(supervisor._reason(workspace, False, False, False), (False, "only when asked"))
-        self.assertEqual(supervisor._reason(workspace, False, False, True), (True, "stay online"))
+        supervisor.schedule_active, supervisor.paused, supervisor.stay_active = False, False, False
+        self.assertEqual(supervisor._reason(workspace), (False, "only when asked"))
+        supervisor.stay_active = True
+        self.assertEqual(supervisor._reason(workspace), (True, "stay online"))
 
     def test_boundaries(self) -> None:
         sched = self.weekday_schedule()

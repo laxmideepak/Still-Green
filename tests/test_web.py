@@ -389,7 +389,7 @@ class SecurityTests(WebTestCase):
             "2026-01-01 10:00:01 INFO [Acme] presence verified active\n",
             encoding="utf-8",
         )
-        self.assertEqual([event["workspace"] for event in web._activity()], ["Acme"])
+        self.assertEqual([event["workspace"] for event in web._activity(web._log_entries(500))], ["Acme"])
 
     def test_health_names_the_process_and_build(self) -> None:
         status, body, _ = self.request("/api/health")
@@ -602,7 +602,7 @@ class DataSafetyTests(WebTestCase):
             "2026-10-30 10:00:02 INFO [Acme] connected to Slack WebSocket (initial)\n",
             encoding="utf-8",
         )
-        events = web._activity()
+        events = web._activity(web._log_entries(500))
         self.assertEqual([e["tone"] for e in events], ["green", "muted", "amber"])
         self.assertEqual(events[2]["workspace"], "")
 
@@ -614,7 +614,7 @@ class DataSafetyTests(WebTestCase):
             "2026-10-30 10:00:03 INFO [Acme] connected to Slack WebSocket (initial)\n",
             encoding="utf-8",
         )
-        events = web._activity()
+        events = web._activity(web._log_entries(500))
         self.assertEqual(
             [e["summary"] for e in events],
             ["Connected to Slack", "Keep me online started", "Settings loaded: 1 workspace", "Stillgreen started"],

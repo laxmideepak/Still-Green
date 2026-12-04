@@ -1,26 +1,22 @@
 /*
   dot-becomes-the-full-stop - one large dot drops onto the page's ground, and the claim grows out of
   it to the left one whole word at a time; the dot steps right and a step smaller with each word
-  until it is exactly the sentence's own full stop as the last word lands. An optional second beat
-  cuts the ground to the inverse in one step and sets one supporting line under the claim.
+  until it is exactly the sentence's own full stop as the last word lands. A second beat cuts the
+  ground to the inverse in one step and sets one supporting line under the claim.
 
-  <section class="sc" data-big-scene="dot-becomes-the-full-stop" data-big-scene-opts='{"cut":true}' style="--h: 1" aria-labelledby="dfs-h">
+  <section class="sc" data-big-scene="dot-becomes-the-full-stop" aria-labelledby="dfs-h">
     <div class="sc__stage">
       <h2 class="dfs__line" id="dfs-h">Every invoice paid in days.</h2>     4-6 words ending on a full stop
-      <p class="dfs__sub">One line of 8-16 words under it.</p>              optional; shown after the cut
+      <p class="dfs__sub">One line of 8-16 words under it.</p>              shown after the cut
     </div>
   </section>
 */
-import { scene, seg, ease, clamp, split, unsplit, fitLine, lerp } from '../lib.js';
+import { scene, seg, easeOut, clamp, split, unsplit, fitLine, lerp } from '../lib.js';
 
-export default function mount(root, opts = {}) {
+export default function mount(root) {
   const line = root.querySelector('.dfs__line'), sub = root.querySelector('.dfs__sub');
-  if (!line) { root.classList.add('sc', 'is-rest'); return { destroy() {} }; }
-  const cut = opts.cut ?? !!sub;
   let words = [], stop = null, dot = null, pos = [], lineW = 0, D0 = 0, wrapped = false;
-  const ctrl = scene(root, {
-    hold: opts.hold ?? 1,
-    phone: { hold: 1 },             // the light version: the same stage, the line on two rows
+  scene(root, {
     enter() {                       // on every move to live: rest() puts the plain text back
       words = split(line);
       const last = words[words.length - 1];
@@ -35,7 +31,6 @@ export default function mount(root, opts = {}) {
       const wrap = line.parentElement.getBoundingClientRect();
       const avail = ctx.vw - 2 * parseFloat(getComputedStyle(line.parentElement).paddingLeft || 0);
       // one row on a wide screen; on a phone the line may take two rows at the fitted minimum
-      line.style.whiteSpace = 'nowrap';
       const size = fitLine(line, avail * 0.9, { min: ctx.phone ? 34 : 40, max: ctx.phone ? 60 : 140 });
       if (line.scrollWidth > avail) line.style.whiteSpace = 'normal';
       const lb = line.getBoundingClientRect();
@@ -63,10 +58,10 @@ export default function mount(root, opts = {}) {
       if (!pos.length) return;
       const n = words.length;
       const at = i => 0.12 + ((i - 1) / Math.max(1, n - 1)) * 0.68;   // word i (1-based) lands here: the first word rises right behind the drop (0-0.05), so the dot is never alone for long
-      const drop = seg(p, 0, 0.05, ease.out);
+      const drop = seg(p, 0, 0.05, easeOut);
       // in each word's window the dot glides first, then the word rises into the gap behind it
       let i = 0, f = 0, fw = 0;
-      for (let k = 1; k <= n; k++) { const a = at(k) - 0.07, b = at(k); if (p >= b) { i = k; f = 1; fw = 1; } else if (p > a) { i = k - 1; f = seg(p, a, a + 0.045, ease.out); fw = seg(p, a + 0.025, b, ease.out); break; } else break; }
+      for (let k = 1; k <= n; k++) { const a = at(k) - 0.07, b = at(k); if (p >= b) { i = k; f = 1; fw = 1; } else if (p > a) { i = k - 1; f = seg(p, a, a + 0.045, easeOut); fw = seg(p, a + 0.025, b, easeOut); break; } else break; }
       const from = pos[i], to = pos[Math.min(n, i + 1)];
       const k = i === n ? 0 : f;
       const x = lerp(from.x, to.x, k), y = lerp(from.y, to.y, k), d = Math.exp(lerp(Math.log(from.d), Math.log(to.d), k));
@@ -84,19 +79,16 @@ export default function mount(root, opts = {}) {
         w.style.opacity = kw.toFixed(3);
         w.style.transform = `translate3d(0, ${((1 - kw) * 0.3).toFixed(3)}em, 0)`;
       });
-      if (cut) {
-        const c = p >= 0.9;
-        root.classList.toggle('is-cut', c);
-        if (sub) { const ks = seg(p, 0.92, 1, ease.out); sub.style.opacity = ks.toFixed(3); sub.style.transform = `translate3d(0, ${((1 - ks) * 12).toFixed(1)}px, 0)`; }
-      }
+      root.classList.toggle('is-cut', p >= 0.9);
+      const ks = seg(p, 0.92, 1, easeOut);
+      sub.style.opacity = ks.toFixed(3); sub.style.transform = `translate3d(0, ${((1 - ks) * 12).toFixed(1)}px, 0)`;
     },
     rest() {
       line.style.cssText = ''; root.classList.remove('is-cut');
       if (dot) { dot.remove(); dot = null; }
       stop = null;                                                     // unsplit puts the whole claim back, its full stop with it
       unsplit(line); words = []; pos = [];
-      if (sub) sub.style.cssText = '';
+      sub.style.cssText = '';
     },
   });
-  return { destroy() { ctrl && ctrl.destroy(); } };
 }

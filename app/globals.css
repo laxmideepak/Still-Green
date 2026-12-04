@@ -1,5 +1,5 @@
 /*
- * Website global styles. Order: design tokens, base, utilities, legacy.
+ * Website global styles. Order: design tokens, base, utilities.
  * Components style themselves with CSS modules in components/ui/.
  * Docs: docs/design-system.md
  */
@@ -362,10 +362,8 @@ body {
 h1,
 h2,
 h3,
-h4,
 p,
 figure,
-blockquote,
 dl,
 dd {
   margin: 0;
@@ -383,20 +381,10 @@ a {
   text-decoration: none;
 }
 
-button,
-input,
-select,
-textarea {
+button {
   font: inherit;
   color: inherit;
-}
-
-button {
   cursor: pointer;
-}
-
-button:disabled {
-  cursor: not-allowed;
 }
 
 img,
@@ -411,7 +399,6 @@ svg {
 
 code,
 kbd,
-samp,
 pre {
   font-family: var(--font-mono);
   font-feature-settings: normal;

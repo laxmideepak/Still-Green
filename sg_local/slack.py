@@ -237,7 +237,6 @@ class PresenceSession:
         self.slack_ok_at: float | None = None
         self.slack_fail_at: float | None = None
         self.slack_fail_code: str | None = None
-        self.started_at: float | None = None
         self.connected_at: float | None = None
         self.last_presence: str | None = None
 
@@ -308,7 +307,6 @@ class PresenceSession:
     # ------------------------------------------------------------------- run
 
     async def run(self) -> None:
-        self.started_at = self.started_at or time.time()
         self._log(logging.INFO, "starting presence session")
         try:
             while not self._stop_event.is_set():
@@ -507,7 +505,6 @@ class PresenceSession:
                 self.status = "active"
             elif presence == "away":
                 self.status = "away"
-            self._log(logging.DEBUG, "presence event: %s", presence)
         elif kind in {"disconnect", "goodbye"}:
             self._log(logging.WARNING, "Slack asked the client to reconnect")
             self.status = "reconnecting"
@@ -564,7 +561,6 @@ class PresenceSession:
         if await self._maybe_send("tickle", self._last_tickle, self.TICKLE_INTERVAL, message):
             self.tickle_count += 1
             self._last_tickle = time.time()
-            self._log(logging.DEBUG, "sent activity tickle")
 
     async def _maybe_check_presence(self) -> None:
         now = time.time()
@@ -632,28 +628,21 @@ class PresenceSession:
     # -------------------------------------------------------------- reporting
 
     def snapshot(self) -> dict[str, Any]:
-        now = time.time()
         return {
             "team_id": self.team_id,
             "name": self.name,
             "status": self.status,
             "connected": self._ws is not None,
-            "invalid_token": self.invalid_token,
             "last_error": self.last_error,
             "last_error_code": self.last_error_code if self.last_error else None,
-            "last_presence": self.last_presence,
             "auth": self.auth,
             # Without a connection the last answer may be out of date.
             "presence": self.presence if self._ws is not None else "unknown",
             "presence_verified_at": iso_from_epoch(self.presence_verified_at),
-            "started_at": iso_from_epoch(self.started_at),
-            "connected_at": iso_from_epoch(self.connected_at),
-            "uptime_seconds": int(now - self.started_at) if self.started_at else 0,
             "stats": {
                 "pings": self.ping_count,
                 "tickles": self.tickle_count,
                 "presence_checks": self.presence_checks,
-                "connections": self.connections,
                 "reconnects": self.reconnects,
             },
         }

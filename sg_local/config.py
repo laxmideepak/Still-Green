@@ -175,8 +175,6 @@ def load_config(path: Path | None = None) -> dict[str, Any]:
     workspaces = raw.get("workspaces")
     if isinstance(workspaces, list):
         config["workspaces"] = [w for w in workspaces if isinstance(w, dict)]
-    else:
-        config["workspaces"] = []
 
     return config
 

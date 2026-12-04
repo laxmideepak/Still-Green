@@ -292,19 +292,16 @@ def trust_source() -> dict[str, Any]:
     never certificate contents.
     """
     files, dirs = extra_ca_locations()
-    if _truststore() is not None:
-        source = "system"
+    truststore = _truststore() is not None
+    if truststore:
         label = "Your computer's trusted certificates"
     elif _on_macos():
-        source = "python+keychain"
         label = "Python's certificates, Apple's root certificates and the ones your administrator trusts"
     else:
-        source = "python"
         label = "Python's built-in certificate list"
     return {
-        "source": source,
         "label": label,
-        "truststore": source == "system",
+        "truststore": truststore,
         "extra_files": files,
         "extra_dirs": dirs,
     }

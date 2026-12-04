@@ -260,19 +260,16 @@ def _safe_workspace(
         reason = str(live.get("reason") or "")
         last_error = live.get("last_error")
         last_error_code = live.get("last_error_code")
-        stats = live.get("stats") or {}
     elif not daemon_running:
         status = "paused" if paused else "daemon_stopped"
         connected = False
         reason = "Stillgreen isn't running"
         last_error = None
-        stats = {}
     else:
         status = "starting"
         connected = False
         reason = "connecting to Slack"
         last_error = None
-        stats = {}
     # Three separate questions: is Slack accepting the login (auth), what
     # does Slack show right now (presence), and when did Slack last confirm
     # "active" (presence_verified_at). Only a running daemon knows the first
@@ -294,19 +291,15 @@ def _safe_workspace(
     return {
         "team_id": str(workspace.get("team_id") or ""),
         "name": str(workspace.get("name") or workspace.get("team_id") or "Workspace"),
-        "user_id": str(workspace.get("user_id") or ""),
         "paused": paused,
         "status": status,
         "connected": connected,
         "reason": reason,
-        "last_presence": live.get("last_presence"),
         "last_error": redact(str(last_error)) if last_error else None,
         "last_error_info": info,
         "auth": auth,
         "presence": presence,
         "presence_verified_at": live.get("presence_verified_at") or None,
-        "stats": stats if isinstance(stats, dict) else {},
-        "added_at": workspace.get("added_at"),
     }
 
 
@@ -456,16 +449,6 @@ def _server_timezone() -> str:
     return datetime.now().astimezone().tzname() or ""
 
 
-def _log_timestamp(date: str, clock: str) -> str | None:
-    # Log lines use the daemon's local time. Send it with its UTC offset so a
-    # browser in another time zone can show the right local time.
-    try:
-        moment = datetime.strptime(f"{date} {clock}", "%Y-%m-%d %H:%M:%S").astimezone()
-    except ValueError:
-        return None
-    return moment.isoformat(timespec="seconds")
-
-
 # How many log lines to read for the activity card. The daemon writes a line
 # when something changes, plus a "still active" line every 15 minutes per
 # workspace, so this usually covers more than a day.
@@ -480,28 +463,31 @@ def _log_entries(lines: int = ACTIVITY_LOG_LINES) -> list[dict[str, Any]]:
         if not match:
             continue
         date, clock, level, workspace, message = match.groups()
-        if level == "DEBUG" or workspace == WEB_LOG_NAME:
+        if workspace == WEB_LOG_NAME:
             continue
         text = redact(message)
-        entry = {
+        # Log lines use the daemon's local time. Send it with its UTC offset so
+        # a browser in another time zone can show the right local time.
+        try:
+            dt: datetime | None = datetime.strptime(f"{date} {clock}", "%Y-%m-%d %H:%M:%S").astimezone()
+        except ValueError:
+            dt = None
+        events.append({
             "date": date,
             "time": clock[:5],
-            "at": _log_timestamp(date, clock),
+            "at": dt.isoformat(timespec="seconds") if dt else None,
             "workspace": workspace or "",
             "text": text,
             "summary": redact(summarize(message)),
             "tone": _tone(level, message),
-            "level": level,
-        }
-        events.append(activity.dated(entry, date, clock) or {**entry, "dt": None})
+            "dt": dt,
+        })
     return events
 
 
-def _activity(limit: int = 30, entries: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
-    if entries is None:
-        entries = _log_entries(500)
+def _activity(entries: list[dict[str, Any]], limit: int = 30) -> list[dict[str, Any]]:
     listed = [entry for entry in entries if not activity.is_heartbeat(entry)]
-    return [{key: value for key, value in entry.items() if key != "dt"} for entry in reversed(listed[-limit:])]
+    return [activity._public(entry) for entry in reversed(listed[-limit:])]
 
 
 def _activity_view(workspace_names: list[str]) -> dict[str, Any]:
@@ -517,7 +503,7 @@ def _activity_view(workspace_names: list[str]) -> dict[str, Any]:
         today = activity.build_today(timed, workspace_names, datetime.now().astimezone())
     except Exception:
         today = None
-    return {"activity": _activity(entries=entries), "activity_feed": feed, "activity_today": today}
+    return {"activity": _activity(entries), "activity_feed": feed, "activity_today": today}
 
 
 def build_state() -> dict[str, Any]:
@@ -540,24 +526,19 @@ def build_state() -> dict[str, Any]:
         summary = schedule.schedule_summary(current_schedule)
     except Exception:
         active, boundary, summary = True, None, "invalid schedule"
-    active_workspaces = sum(1 for item in workspaces if item["connected"] and item["status"] == "active")
     # The pause/stay files are the source of truth: they change the moment a
     # request writes them, while the daemon's state file lags a few seconds.
     pause = config.read_pause()
     stay = config.read_stay()
     return {
         "ok": True,
-        "app": "stillgreen",
         "version": __version__,
         "server_time": config.now_iso(),
         "server_timezone": _server_timezone(),
         "config_error": config_error,
         "daemon": {
             "running": bool(pid),
-            "pid": pid,
             "started_at": (runtime or {}).get("started_at"),
-            "updated_at": (runtime or {}).get("updated_at"),
-            "stopped_at": (runtime or {}).get("stopped_at"),
             # The daemon runs older program files than the ones on disk.
             "update_pending": bool(pid) and state.update_pending(runtime),
         },
@@ -577,7 +558,6 @@ def build_state() -> dict[str, Any]:
         "health": build_health(pid, runtime),
         "autostart": autostart_status(),
         "workspaces": workspaces,
-        "connected_count": active_workspaces,
         **_activity_view([str(item.get("name") or "") for item in workspaces]),
     }
 
@@ -922,7 +902,6 @@ class Handler(BaseHTTPRequestHandler):
                     "app": "stillgreen",
                     "version": __version__,
                     "daemon": bool(pid),
-                    "auth": "bridge-code",
                     # Which program answers, so `sg-local web` can tell an
                     # older Stillgreen still holding the port from its own.
                     "pid": os.getpid(),
@@ -1055,7 +1034,7 @@ def make_server(host: str, port: int) -> ControlServer:
     return server_class((host, port), Handler)
 
 
-def start_background(host: str = "127.0.0.1", port: int = DEFAULT_PORT) -> ControlServer:
+def start_background(host: str, port: int) -> ControlServer:
     """Serve on a daemon thread; used by the presence daemon itself."""
     server = make_server(host, port)
     thread = threading.Thread(target=server.serve_forever, name="control-server", daemon=True)
@@ -1076,7 +1055,7 @@ def code_line(code: str) -> str:
     )
 
 
-def serve(host: str = "127.0.0.1", port: int = DEFAULT_PORT) -> None:
+def serve(host: str, port: int) -> None:
     server = make_server(host, port)
     display_host = "127.0.0.1" if host in WILDCARD_HOSTS else host
     if ":" in display_host:

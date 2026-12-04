@@ -1,13 +1,11 @@
 import type { ReactNode } from "react";
 import { AlertTriangle } from "../icons";
-import { cx } from "./cx";
 import styles from "./banner.module.css";
 
-export type BannerProps = {
+type BannerProps = {
   title?: ReactNode;
   /** The message. */
   children?: ReactNode;
-  className?: string;
 };
 
 /**
@@ -15,9 +13,9 @@ export type BannerProps = {
  *
  *   <Banner title="Treat these like a password">Anyone with them can act as you.</Banner>
  */
-export function Banner({ title, children, className }: BannerProps) {
+export function Banner({ title, children }: BannerProps) {
   return (
-    <div className={cx(styles.banner, className)} role="status">
+    <div className={styles.banner} role="status">
       <span className={styles.icon} aria-hidden="true">
         <AlertTriangle />
       </span>

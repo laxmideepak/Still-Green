@@ -108,7 +108,7 @@ class ContextTests(unittest.TestCase):
         with _no_cert_env():
             context = tls.create_ssl_context()
         self.assertIsInstance(context, truststore.SSLContext)
-        self.assertEqual(tls.trust_source()["source"], "system")
+        self.assertTrue(tls.trust_source()["truststore"])
 
     def test_slack_client_uses_the_helper(self) -> None:
         sentinel = ssl.create_default_context()

@@ -66,9 +66,9 @@ def _fail(message: str) -> int:
     return 1
 
 
-def _print_problem(exc: BaseException, *, local: bool = False) -> None:
+def _print_problem(exc: BaseException) -> None:
     """Explain an exception in plain words (from sg_local.errors)."""
-    info = errors.explain(exc, local=local)
+    info = errors.explain(exc)
     _eprint(errors.format_text(info))
     # Stillgreen's own words for a settings problem say which file or value;
     # for an unknown problem the redacted text is the only clue.
@@ -87,8 +87,6 @@ def _explain_from_log() -> None:
 
 
 def _table(headers: list[str], rows: list[list[str]]) -> None:
-    if not rows:
-        return
     widths = [len(header) for header in headers]
     for row in rows:
         for index, cell in enumerate(row):
@@ -113,10 +111,10 @@ def _human_duration(seconds: float) -> str:
     return f"{secs}s"
 
 
-def _until_text(value: Any, empty: str = "until resumed") -> str:
+def _until_text(value: Any) -> str:
     parsed = config.parse_iso_utc(value)
     if not parsed:
-        return empty
+        return "until resumed"
     remaining = (parsed - datetime.now(timezone.utc)).total_seconds()
     local = parsed.astimezone().strftime("%Y-%m-%d %H:%M %Z")
     if remaining <= 0:
@@ -131,8 +129,8 @@ def _next_change(cfg: dict[str, Any]) -> str:
     return boundary.strftime("%a %Y-%m-%d %H:%M %Z")
 
 
-def _wait_for_daemon(timeout: float = 15.0) -> int | None:
-    deadline = time.monotonic() + timeout
+def _wait_for_daemon() -> int | None:
+    deadline = time.monotonic() + 15.0
     while time.monotonic() < deadline:
         pid = state.daemon_pid()
         if pid:
@@ -390,24 +388,16 @@ def cmd_status(_: argparse.Namespace) -> int:
     print(f"Schedule: {schedule.schedule_summary(cfg['schedule'])} "
           f"({'active' if schedule.is_within_schedule(cfg['schedule']) else 'inactive'})")
 
-    pause = None
-    stay = None
     if runtime and pid:
-        pause = runtime.get("pause_until") if runtime.get("paused") else None
-        stay = runtime.get("stay_until") if runtime.get("stay_active") else None
-        if runtime.get("paused"):
-            print(f"Pause:    {_until_text(pause)}")
+        paused, pause = bool(runtime.get("paused")), runtime.get("pause_until")
+        staying, stay = bool(runtime.get("stay_active")), runtime.get("stay_until")
     else:
-        pause_file = config.read_pause()
-        stay_file = config.read_stay()
-        if pause_file:
-            pause = pause_file.get("until")
-            print(f"Pause:    {_until_text(pause)}")
-        if stay_file:
-            stay = stay_file.get("until")
-            print(f"Stay:     {_until_text(stay)}")
-
-    if pid and runtime and runtime.get("stay_active"):
+        pause_file, stay_file = config.read_pause(), config.read_stay()
+        paused, pause = bool(pause_file), (pause_file or {}).get("until")
+        staying, stay = bool(stay_file), (stay_file or {}).get("until")
+    if paused:
+        print(f"Pause:    {_until_text(pause)}")
+    if staying:
         print(f"Stay:     {_until_text(stay)}")
 
     print()
@@ -801,7 +791,7 @@ def _code_accepted(port: int, code: str) -> bool:
 def cmd_web(args: argparse.Namespace) -> int:
     """Show or serve the control page. Local mode is loopback-only by default."""
     config.ensure_dirs()
-    host = args.host or os.environ.get("SG_LOCAL_WEB_HOST", "127.0.0.1")
+    host = args.host
     port = args.port if args.port is not None else web.port_from_env()
     if args.show_code:
         print(web.load_code())
@@ -953,7 +943,7 @@ def cmd_install_launchd(_: argparse.Namespace) -> int:
         print(message)
         if not ok:
             return 1
-    ok, message = launchd.install(sys.executable)
+    ok, message = launchd.install()
     print(message)
     if not ok:
         return 1
@@ -1288,7 +1278,7 @@ def build_parser() -> argparse.ArgumentParser:
         "web",
         help="open or serve the local control page (status, schedule, add workspace)",
     )
-    web_cmd.add_argument("--host", default=os.environ.get("SG_LOCAL_WEB_HOST", "127.0.0.1"))
+    web_cmd.add_argument("--host", default="127.0.0.1")
     web_cmd.add_argument("--port", type=int, default=None, help="port (default 8765 or SG_LOCAL_WEB_PORT)")
     web_cmd.add_argument("--daemon", action="store_true", help="start the background daemon, which serves the page")
     web_cmd.add_argument("--open", action="store_true", help="open the control surface in a browser")
@@ -1299,7 +1289,7 @@ def build_parser() -> argparse.ArgumentParser:
         "cloud",
         help="run the daemon and control page on a server or in a container (put HTTPS in front)",
     )
-    cloud.add_argument("--host", default=os.environ.get("SG_LOCAL_WEB_HOST", "0.0.0.0"))
+    cloud.add_argument("--host", default="0.0.0.0")
     cloud.add_argument("--port", type=int, default=None, help="port (default $PORT, then SG_LOCAL_WEB_PORT, then 8765)")
     cloud.set_defaults(func=cmd_cloud)
 
@@ -1399,8 +1389,6 @@ def main(argv: list[str] | None = None) -> int:
     except BrokenPipeError:
         return 0
     except Exception as exc:
-        if os.environ.get("SG_LOCAL_DEBUG"):
-            raise
         _print_problem(exc)
         return 1
 

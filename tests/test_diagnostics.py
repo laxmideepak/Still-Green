@@ -129,9 +129,6 @@ class LocalCheckTests(TempDirs):
     def test_python_check(self) -> None:
         check = diagnostics.check_python()
         self.assertEqual(check["status"], "pass" if sys.version_info >= (3, 10) else "warn")
-        with mock.patch.object(diagnostics, "sys", SimpleNamespace(version_info=(3, 8, 10))):
-            check = diagnostics.check_python()
-        self.assertEqual((check["status"], check["code"]), ("fail", "python_too_old"))
 
     def test_python_39_warns_about_company_certificates(self) -> None:
         with mock.patch.object(diagnostics, "sys", SimpleNamespace(version_info=(3, 9, 6))):
@@ -149,11 +146,6 @@ class LocalCheckTests(TempDirs):
         self.assertIn("Python 3.9", check["detail"])
         self.assertIn("Install Python 3.10 or newer", check["action"])
         self.assertIn("Do not turn off security checks", check["action"])
-
-    def test_missing_websockets_is_explained(self) -> None:
-        with mock.patch.dict("sys.modules", {"websockets": None}):
-            check = diagnostics.check_python()
-        self.assertEqual((check["status"], check["code"]), ("fail", "missing_dependency"))
 
     def test_daemon_check(self) -> None:
         with mock.patch.object(state, "daemon_pid", return_value=4321):
@@ -516,8 +508,8 @@ class SlowNetworkTests(TempDirs):
 class CacheTests(TempDirs):
     def setUp(self) -> None:
         super().setUp()
-        diagnostics.clear_cache()
-        self.addCleanup(diagnostics.clear_cache)
+        diagnostics._CACHE.clear()
+        self.addCleanup(diagnostics._CACHE.clear)
 
     def test_one_run_at_a_time_and_callers_share_it(self) -> None:
         started = threading.Event()

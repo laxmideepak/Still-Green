@@ -6,7 +6,7 @@ import { IconButton } from "./button";
 import { cx } from "./cx";
 import styles from "./code-block.module.css";
 
-export type CodeBlockProps = {
+type CodeBlockProps = {
   /** The text to show and copy. Lines are kept as written. */
   code: string;
   /** A prompt shown before single-line commands, e.g. "$". Not copied. */
@@ -74,7 +74,7 @@ function codeName(copyLabel: string) {
 }
 
 /**
- * A command or snippet in JetBrains Mono with a copy button.
+ * A command or snippet in the mono font (Geist Mono) with a copy button.
  *
  *   <CodeBlock prompt="$" code="sg-local start" copyLabel="Copy start command" />
  */

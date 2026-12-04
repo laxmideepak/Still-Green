@@ -10,6 +10,7 @@
   line-height: var(--line-height-display);
   letter-spacing: var(--tracking-display);
   text-wrap: balance;
+  cursor: default;
 }
 
 /* The key word in the brand's lime-to-emerald. Light mode keeps it dark
@@ -22,13 +23,9 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .green {
+  .green {
     background-image: linear-gradient(100deg, #a3e635, #10b981);
   }
-}
-
-:root[data-theme="dark"] .green {
-  background-image: linear-gradient(100deg, #a3e635, #10b981);
 }
 
 .h2 {
@@ -445,7 +442,6 @@
 .scene {
   --ink: var(--text);
   --muted: var(--text-muted);
-  --line: var(--border);
   --font-display: var(--font-sans);
   --display-weight: var(--font-weight-semibold);
   --display-tracking: -0.045em;
@@ -467,25 +463,15 @@
   overflow-x: clip;
 }
 
-.scene :global(.dfs__line) {
-  color: var(--text);
-}
-
 .scene :global(.dfs__sub) {
   color: var(--muted);
 }
 
 .scene :global(.dfs__dot),
 .scene :global(.dfs__stop) {
-  background-color: transparent;
   color: var(--accent);
 }
 
-.scene :global(.dfs__dot) {
-  background-color: var(--accent);
-}
-
-.scene:global(.is-cut) :global(.dfs__line),
 .scene:global(.is-cut) :global(.dfs__stop) {
   color: var(--p-inv-ink);
 }

@@ -255,7 +255,7 @@ def start_daemon() -> tuple[bool, str]:
     return False, f"daemon did not become ready; see: {config.LOG_PATH}"
 
 
-def stop_daemon(timeout: float = 20.0) -> tuple[bool, str]:
+def stop_daemon() -> tuple[bool, str]:
     pid = daemon_pid()
     if not pid:
         if lock_held():
@@ -273,7 +273,7 @@ def stop_daemon(timeout: float = 20.0) -> tuple[bool, str]:
     except PermissionError as exc:
         return False, f"not allowed to stop pid {pid}: {exc}"
 
-    deadline = time.monotonic() + timeout
+    deadline = time.monotonic() + 20.0
     while time.monotonic() < deadline:
         if not pid_alive(pid):
             clear_pid(pid)

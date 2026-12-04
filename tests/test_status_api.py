@@ -244,7 +244,7 @@ class DiagnosticsApiTests(WebTestCase):
         self.assertEqual(status, 200, body)
         self.assertEqual(headers.get("Access-Control-Allow-Origin"), DASHBOARD)
         ids = [check["id"] for check in body["checks"]]
-        self.assertEqual(ids, list(diagnostics.CHECK_IDS))
+        self.assertEqual(ids, list(diagnostics.LABELS))
         tls = next(check for check in body["checks"] if check["id"] == "tls")
         self.assertEqual((tls["status"], tls["code"]), ("fail", "tls_untrusted"))
         self.assertTrue(body["generated_at"])
@@ -270,8 +270,8 @@ class DiagnosticsApiTests(WebTestCase):
         self.assertIn("Do not turn off security checks", body)
 
     def test_report_reuses_the_last_run_and_busy_is_429(self) -> None:
-        diagnostics.clear_cache()
-        self.addCleanup(diagnostics.clear_cache)
+        diagnostics._CACHE.clear()
+        self.addCleanup(diagnostics._CACHE.clear)
         self.write_config([saved_workspace()])
         with self.offline():
             status, _, _ = self.request("/api/diagnostics", code=self.code, origin=DASHBOARD)

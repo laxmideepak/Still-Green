@@ -1,6 +1,6 @@
 """Plain-English explanations for the problems Stillgreen can run into.
 
-``explain()`` turns a real exception (or a known error code) into a short
+``explain()`` turns a real exception (and ``entry()`` a known error code) into a short
 entry a person can act on::
 
     {"code": "dns_failed",
@@ -354,17 +354,13 @@ def _from_status(status: int) -> str | None:
     return None
 
 
-def classify(exc: BaseException, *, local: bool = False) -> str:
-    """The error code for an exception.
-
-    ``local`` means the failed connection was to Stillgreen on this computer
-    (not to Slack), so "connection refused" means Stillgreen is not running.
-    """
+def classify(exc: BaseException) -> str:
+    """The error code for an exception."""
     seen: set[int] = set()
     current: BaseException | None = exc
     while current is not None and id(current) not in seen:
         seen.add(id(current))
-        code = _classify_one(current, local=local)
+        code = _classify_one(current)
         if code is not None:
             return code
         current = _underlying(current)
@@ -384,7 +380,7 @@ def _underlying(exc: BaseException) -> BaseException | None:
     return exc.__cause__ or exc.__context__
 
 
-def _classify_one(exc: BaseException, *, local: bool) -> str | None:
+def _classify_one(exc: BaseException) -> str | None:
     name = type(exc).__name__
 
     # Our own Slack client error (sg_local.slack.SlackAPIError), matched by
@@ -427,7 +423,7 @@ def _classify_one(exc: BaseException, *, local: bool) -> str | None:
     if isinstance(exc, urllib.error.URLError):
         reason = exc.reason
         if isinstance(reason, BaseException):
-            return classify(reason, local=local)
+            return classify(reason)
         return classify_text(str(reason), default="network_unreachable")
 
     if isinstance(exc, ssl.SSLCertVerificationError):
@@ -445,7 +441,7 @@ def _classify_one(exc: BaseException, *, local: bool) -> str | None:
     if isinstance(exc, (asyncio.TimeoutError, TimeoutError, socket.timeout)):
         return "network_timeout"
     if isinstance(exc, ConnectionRefusedError):
-        return "daemon_not_running" if local else "network_unreachable"
+        return "network_unreachable"
     if isinstance(exc, (ModuleNotFoundError, ImportError)):
         return "missing_dependency"
     if isinstance(exc, OSError):
@@ -468,20 +464,15 @@ def _classify_one(exc: BaseException, *, local: bool) -> str | None:
     return None
 
 
-def explain(exc_or_code: BaseException | str | None, *, local: bool = False) -> dict[str, str]:
-    """A plain-English ``{"code", "title", "message", "action"}`` for a problem.
+def explain(exc: BaseException) -> dict[str, str]:
+    """A plain-English ``{"code", "title", "message", "action"}`` for an exception.
 
-    Accepts an exception or an error code from the catalogue. The returned
+    For a known error code, use ``entry()``. The returned
     text comes only from the catalogue, so it never contains secrets, with
     one exception: settings mistakes (``invalid_input``) repeat the
     ConfigError message, which Stillgreen writes itself for the user.
     """
-    if exc_or_code is None:
-        return entry("unknown")
-    if isinstance(exc_or_code, str):
-        return entry(exc_or_code)
-    exc = exc_or_code
-    code = classify(exc, local=local)
+    code = classify(exc)
     if code == "unknown" and type(exc).__name__ == "ConfigError":
         return {**entry("invalid_input"), "message": str(exc)}
     return entry(code)
@@ -532,9 +523,10 @@ def explain_install(output: str) -> dict[str, str]:
     info = entry("install_failed")
     if re.search(r"ensurepip is not available|no module named venv", output or "", re.I):
         return entry("venv_unavailable")
-    reason = INSTALL_REASONS.get(classify_text(output))
+    code = classify_text(output)
+    reason = INSTALL_REASONS.get(code)
     if reason:
-        info["reason"] = classify_text(output)
+        info["reason"] = code
         info["message"] = f"{info['message']} {reason[0]}"
         info["action"] = reason[1]
     return info

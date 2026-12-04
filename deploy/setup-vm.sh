@@ -47,18 +47,11 @@ else
 fi
 
 echo "Starting Stillgreen for https://$DOMAIN ..."
-docker compose up -d --build
-
-echo "Waiting for the daemon..."
-i=0
-until docker compose exec -T stillgreen python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8765/api/health', timeout=3)" >/dev/null 2>&1; do
-    i=$((i + 1))
-    if [ "$i" -gt 60 ]; then
-        echo "The daemon did not start; see: docker compose logs stillgreen" >&2
-        exit 1
-    fi
-    sleep 2
-done
+# --wait blocks until the image's HEALTHCHECK passes.
+docker compose up -d --build --wait --wait-timeout 120 || {
+    echo "The daemon did not start; see: docker compose logs stillgreen" >&2
+    exit 1
+}
 
 CODE=$(docker compose exec -T stillgreen sg-local web --show-code | tr -d '\r')
 cat <<EOF

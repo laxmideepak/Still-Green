@@ -125,9 +125,6 @@ class Daemon:
                     LOGGER.error("another daemon is already running (lock is held)")
                     return False
                 time.sleep(0.05)
-        os.ftruncate(fd, 0)
-        os.write(fd, f"{os.getpid()}\n".encode())
-        os.fsync(fd)
         self._lock_fd = fd
         return True
 
@@ -178,30 +175,22 @@ class Daemon:
             "config %s: %d workspace(s), schedule: %s",
             "loaded" if initial else "reloaded", len(workspaces), summary,
         )
-        for workspace in workspaces:
-            LOGGER.debug("workspace configured: %s", workspace.get("name") or "?")
         removed = old_keys - {config.workspace_key(w) for w in workspaces}
         for key in removed:
             LOGGER.info("workspace %s was removed from config", key)
 
     # ------------------------------------------------------------- reconcile
 
-    def _reason(
-        self,
-        workspace: dict[str, Any],
-        schedule_active: bool,
-        paused: bool,
-        stay_active: bool,
-    ) -> tuple[bool, str]:
+    def _reason(self, workspace: dict[str, Any]) -> tuple[bool, str]:
         if workspace.get("paused"):
             return False, "workspace paused"
-        if stay_active:
+        if self.stay_active:
             return True, "stay online"
-        if paused:
+        if self.paused:
             return False, "paused"
         if self.config["schedule"].get("mode") == "manual":
             return False, "only when asked"
-        if not schedule_active:
+        if not self.schedule_active:
             return False, "outside schedule"
         return True, "schedule" if self.config["schedule"].get("mode") == "scheduled" else "always"
 
@@ -247,9 +236,7 @@ class Daemon:
                 self.invalid_tokens.pop(key, None)
                 self.next_start.pop(key, None)
 
-            desired, reason = self._reason(
-                workspace, self.schedule_active, self.paused, self.stay_active
-            )
+            desired, reason = self._reason(workspace)
             entry = self.sessions.get(key)
 
             if entry and entry["fingerprint"] != fingerprint:
@@ -285,13 +272,9 @@ class Daemon:
                 await self._stop_session(key, "removed from config")
 
         # Clear stale invalid-token records when their workspace is gone.
-        configured = {config.workspace_key(w) for w in self.config.get("workspaces", [])}
-        for key in list(self.invalid_tokens):
-            if key not in configured:
-                self.invalid_tokens.pop(key, None)
-        for key in list(self.invalid_config):
-            if key not in configured:
-                self.invalid_config.pop(key, None)
+        for known in (self.invalid_tokens, self.invalid_config):
+            for key in [k for k in known if k not in desired_keys]:
+                del known[key]
 
         mode = self._mode_description()
         if mode != self.last_mode_log:
@@ -324,17 +307,6 @@ class Daemon:
         }
         self.next_start.pop(key, None)
         LOGGER.info("starting session for %s", session.name)
-        task.add_done_callback(self._task_done)
-
-    def _task_done(self, task: asyncio.Task[Any]) -> None:
-        if task.cancelled():
-            return
-        try:
-            exc = task.exception()
-        except asyncio.CancelledError:
-            return
-        if exc is not None:
-            LOGGER.error("session task ended unexpectedly: %s", exc)
 
     def _remember(self, key: str, session: Any) -> None:
         """Keep what a session learned, so it outlives the session."""
@@ -431,8 +403,6 @@ class Daemon:
             base: dict[str, Any] = {
                 "team_id": workspace.get("team_id"),
                 "name": workspace.get("name"),
-                "user_id": workspace.get("user_id"),
-                "paused": bool(workspace.get("paused")),
                 # Without a running session, Slack's current answer is unknown;
                 # the last confirmed time and the last login result are kept.
                 "auth": known.get("auth") or "unknown",
@@ -451,14 +421,11 @@ class Daemon:
                         "reason": entry.get("reason", ""),
                     }
                 )
-                snapshot.setdefault("auth", known.get("auth") or "unknown")
                 if snapshot.get("auth") == "unknown" and known.get("auth") == "ok":
                     # A fresh session has not heard from Slack yet.
                     snapshot["auth"] = "ok"
-                snapshot.setdefault("presence", "unknown")
                 if not snapshot.get("presence_verified_at"):
                     snapshot["presence_verified_at"] = known.get("presence_verified_at")
-                snapshot.setdefault("last_error_code", None)
                 result.append(snapshot)
             elif not valid:
                 base.update(
@@ -469,7 +436,6 @@ class Daemon:
                         "last_error_code": "workspace_invalid",
                         "desired": False,
                         "reason": "invalid config",
-                        "stats": {},
                     }
                 )
                 result.append(base)
@@ -483,14 +449,11 @@ class Daemon:
                         "last_error_code": "slack_auth_rejected",
                         "desired": False,
                         "reason": "tokens rejected; run 'sg-local add'",
-                        "stats": {},
                     }
                 )
                 result.append(base)
             else:
-                desired, reason = self._reason(
-                    workspace, self.schedule_active, self.paused, self.stay_active
-                )
+                desired, reason = self._reason(workspace)
                 if not desired:
                     status = "paused" if "paused" in reason else "scheduled_off"
                 elif key in self.next_start:
@@ -504,7 +467,6 @@ class Daemon:
                         "last_error": None,
                         "desired": desired,
                         "reason": reason,
-                        "stats": {},
                     }
                 )
                 result.append(base)
@@ -512,17 +474,10 @@ class Daemon:
 
     def _state_payload(self) -> dict[str, Any]:
         return {
-            "version": 1,
             "pid": os.getpid(),
-            "running": True,
             "build": state.build_id(),
             "started_at": iso_from_epoch(self.started_at),
             "updated_at": config.now_iso(),
-            "schedule": {
-                "mode": self.config.get("schedule", {}).get("mode", "always"),
-                "summary": schedule.schedule_summary(self.config.get("schedule", {})),
-                "active": self.schedule_active,
-            },
             "paused": self.paused,
             "pause_until": self.pause_until,
             "stay_active": self.stay_active,
@@ -531,9 +486,9 @@ class Daemon:
             "slack": self.slack_health(),
         }
 
-    def write_state(self, force: bool = False) -> None:
+    def write_state(self) -> None:
         now = time.monotonic()
-        if not force and now - self.last_state_write < STATE_WRITE_INTERVAL:
+        if now - self.last_state_write < STATE_WRITE_INTERVAL:
             return
         self.last_state_write = now
         try:
@@ -596,7 +551,7 @@ class Daemon:
     def write_final_state(self) -> None:
         final = self._state_payload()
         del final["build"]
-        final.update(pid=None, running=False, stopped_at=final["updated_at"])
+        final.update(pid=None, stopped_at=final["updated_at"])
         try:
             state.write_state(final)
         except OSError:

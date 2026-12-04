@@ -70,25 +70,24 @@ class CatalogueTests(unittest.TestCase):
         self.assertIn("Do not turn off security checks", errors.CATALOGUE["tls_untrusted"]["action"])
 
     def test_tls_untrusted_wording(self) -> None:
-        item = errors.explain("tls_untrusted")
+        item = errors.entry("tls_untrusted")
         self.assertEqual(item["code"], "tls_untrusted")
         self.assertIn("could not check Slack's security certificate", item["message"])
         self.assertIn("computer's trusted certificates", item["action"])
 
     def test_unknown_code_falls_back(self) -> None:
-        self.assertEqual(errors.explain("no_such_code")["code"], "unknown")
-        self.assertEqual(errors.explain(None)["code"], "unknown")
+        self.assertEqual(errors.entry("no_such_code")["code"], "unknown")
         self.assertEqual(errors.explain(RuntimeError("boom"))["code"], "unknown")
 
     def test_entries_are_copies(self) -> None:
-        item = errors.explain("dns_failed")
+        item = errors.entry("dns_failed")
         item["title"] = "changed"
         self.assertNotEqual(errors.CATALOGUE["dns_failed"]["title"], "changed")
 
 
 class ExceptionMappingTests(unittest.TestCase):
-    def assertCode(self, exc: object, code: str, **kwargs: object) -> None:
-        self.assertEqual(errors.explain(exc, **kwargs)["code"], code)  # type: ignore[arg-type]
+    def assertCode(self, exc: object, code: str) -> None:
+        self.assertEqual(errors.explain(exc)["code"], code)  # type: ignore[arg-type]
 
     def test_tls(self) -> None:
         self.assertCode(cert_error(), "tls_untrusted")
@@ -100,7 +99,6 @@ class ExceptionMappingTests(unittest.TestCase):
     def test_network(self) -> None:
         self.assertCode(socket.gaierror(socket.EAI_NONAME, "nodename nor servname provided"), "dns_failed")
         self.assertCode(ConnectionRefusedError(errno.ECONNREFUSED, "Connection refused"), "network_unreachable")
-        self.assertCode(ConnectionRefusedError(errno.ECONNREFUSED, "Connection refused"), "daemon_not_running", local=True)
         self.assertCode(OSError(errno.ENETUNREACH, "Network is unreachable"), "network_unreachable")
         self.assertCode(ConnectionResetError(errno.ECONNRESET, "reset"), "network_unreachable")
         self.assertCode(TimeoutError("timed out"), "network_timeout")

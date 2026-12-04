@@ -7,6 +7,14 @@ const DEFAULT_DAEMON = "http://127.0.0.1:8765";
 const CONSENT_VERSION = 1;
 const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "[::1]"]);
 
+function isLoopback(url) {
+  try {
+    return LOOPBACK_HOSTS.has(new URL(url).hostname);
+  } catch {
+    return false;
+  }
+}
+
 // Plain http is allowed only to this machine; any other host must use https,
 // and credentials in the URL are refused.
 function daemonUrlProblem(value) {

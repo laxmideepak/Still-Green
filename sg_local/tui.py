@@ -134,5 +134,4 @@ def wanted() -> bool:
         sys.stdin.isatty()
         and sys.stdout.isatty()
         and os.environ.get("TERM", "dumb") != "dumb"
-        and not os.environ.get("SG_LOCAL_NO_TUI")
     )

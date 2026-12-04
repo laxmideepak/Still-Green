@@ -19,7 +19,7 @@ def _domain() -> str:
     return f"gui/{os.getuid()}"
 
 
-def build_plist(python: str | None = None) -> dict[str, Any]:
+def build_plist() -> dict[str, Any]:
     environment = {
         "PYTHONUNBUFFERED": "1",
         "PATH": "/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin",
@@ -36,7 +36,7 @@ def build_plist(python: str | None = None) -> dict[str, Any]:
 
     return {
         "Label": LABEL,
-        "ProgramArguments": [python or sys.executable, "-m", "sg_local.daemon"],
+        "ProgramArguments": [sys.executable, "-m", "sg_local.daemon"],
         "WorkingDirectory": str(config.PROJECT_ROOT),
         "EnvironmentVariables": environment,
         "RunAtLoad": True,
@@ -76,10 +76,10 @@ def _run(*args: str) -> tuple[bool, str]:
     return True, (result.stdout or "").strip()
 
 
-def install(python: str | None = None) -> tuple[bool, str]:
+def install() -> tuple[bool, str]:
     config.ensure_dirs()
     PLIST_PATH.parent.mkdir(parents=True, exist_ok=True)
-    payload = plistlib.dumps(build_plist(python), fmt=plistlib.FMT_XML)
+    payload = plistlib.dumps(build_plist(), fmt=plistlib.FMT_XML)
     try:
         PLIST_PATH.write_bytes(payload)
         PLIST_PATH.chmod(0o644)

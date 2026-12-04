@@ -190,7 +190,7 @@ class PlainErrorTests(TempConfig):
     def test_unexpected_exception_becomes_plain_words(self) -> None:
         busy = OSError(errno.EADDRINUSE, "Address already in use")
         # build_parser looks cmd_list up when main() runs, so the patch applies.
-        with mock.patch.object(cli, "cmd_list", side_effect=busy), mock.patch.dict(os.environ, {"SG_LOCAL_DEBUG": ""}):
+        with mock.patch.object(cli, "cmd_list", side_effect=busy):
             code, _, err = self.run_cli("list")
         self.assertEqual(code, 1)
         self.assertIn("Problem: The port is already in use", err)
@@ -370,7 +370,8 @@ class DaemonStateTests(TempConfig):
             supervisor = daemon.Daemon()
             supervisor.load_config(initial=True)
             await supervisor.reconcile()
-            supervisor.write_state(force=True)
+            supervisor.last_state_write = float("-inf")
+            supervisor.write_state()
             payload = state.read_state()
             await supervisor.stop_all()
             supervisor.write_final_state()

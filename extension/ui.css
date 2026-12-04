@@ -142,10 +142,6 @@ samp {
   width: var(--control-sm);
 }
 
-.btn-icon.btn-lg {
-  width: var(--control-lg);
-}
-
 .btn-primary {
   background: var(--primary-bg);
   color: var(--primary-text);
@@ -177,8 +173,7 @@ samp {
   color: var(--text);
 }
 
-.btn:disabled,
-.btn[aria-disabled="true"] {
+.btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
   box-shadow: none;
@@ -333,22 +328,9 @@ samp {
   box-shadow: 0 0 0 3px var(--danger-ring);
 }
 
-.input:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
 .input.mono {
   font-size: var(--font-size-sm);
   letter-spacing: 0.02em;
-}
-
-textarea.input {
-  height: auto;
-  min-height: 80px;
-  padding: 8px 12px;
-  line-height: var(--line-height-base);
-  resize: vertical;
 }
 
 .banner {
@@ -386,15 +368,6 @@ textarea.input {
 
 .banner-info > svg {
   color: var(--info-text);
-}
-
-.banner-success {
-  border-color: var(--success-border);
-  background: var(--success-soft);
-}
-
-.banner-success > svg {
-  color: var(--success-text);
 }
 
 .banner-warning {

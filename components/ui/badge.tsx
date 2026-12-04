@@ -4,7 +4,7 @@ import styles from "./badge.module.css";
 
 export type BadgeTone = "success" | "neutral" | "warning";
 
-export type BadgeProps = HTMLAttributes<HTMLSpanElement> & {
+type BadgeProps = Omit<HTMLAttributes<HTMLSpanElement>, "className"> & {
   /** success = active/online, warning = paused, neutral = everything else. */
   tone?: BadgeTone;
   children: ReactNode;
@@ -13,9 +13,9 @@ export type BadgeProps = HTMLAttributes<HTMLSpanElement> & {
 /**
  *   <Badge tone="success">Active</Badge>
  */
-export function Badge({ tone = "neutral", className, children, ...rest }: BadgeProps) {
+export function Badge({ tone = "neutral", children, ...rest }: BadgeProps) {
   return (
-    <span className={cx(styles.badge, tone !== "neutral" && styles[tone], className)} {...rest}>
+    <span className={cx(styles.badge, tone !== "neutral" && styles[tone])} {...rest}>
       <span className={styles.dot} aria-hidden="true" />
       {children}
     </span>

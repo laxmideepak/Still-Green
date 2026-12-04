@@ -397,8 +397,3 @@ class FullScreenTests(unittest.TestCase):
                 with self.subTest(key=key):
                     parser.parse_args(command)
 
-    def test_pipes_get_plain_text(self) -> None:
-        from sg_local import tui
-
-        with mock.patch.dict(os.environ, {"SG_LOCAL_NO_TUI": "1"}):
-            self.assertFalse(tui.wanted())

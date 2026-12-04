@@ -16,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent / "e2e"))
 
-from fake_slack import GOOD_XOXC, GOOD_XOXD, TEAM_ID, USER_ID  # noqa: E402
+from fake_slack import GOOD_XOXC, GOOD_XOXD, TEAM_ID  # noqa: E402
 from harness import CODE, Stack, wait_for  # noqa: E402
 
 
@@ -56,9 +56,7 @@ class EndToEndTest(unittest.TestCase):
         state = self.wait_status("active")
         item = workspace(state)
         self.assertTrue(item["connected"])
-        self.assertEqual(item["user_id"], USER_ID)
         self.assertGreaterEqual(self.stack.slack.ws_connections, 1)
-        self.assertEqual(state["connected_count"], 1)
 
         # Slack's users.getPresence said "active": presence is now verified,
         # separately from "connected" and from "the login works".

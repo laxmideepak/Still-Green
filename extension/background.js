@@ -29,14 +29,6 @@ async function settings() {
   };
 }
 
-function isLoopback(url) {
-  try {
-    return LOOPBACK_HOSTS.has(new URL(url).hostname);
-  } catch {
-    return false;
-  }
-}
-
 // Why a request to Stillgreen got no answer, in plain words. The browser
 // hides the real reason (nothing listening, an untrusted certificate, a
 // blocked request all look the same), so the hint fits the kind of address.
@@ -87,36 +79,6 @@ function refusal(status, payload) {
       next: "Wait one minute, then try again with the right code.",
     };
   }
-  if (/rejected these tokens|invalid_auth|not_authed|token_revoked|account_inactive/i.test(text)) {
-    return {
-      error: "Slack didn't accept this login.",
-      next: "Reload app.slack.com, make sure you're signed in, then capture again.",
-    };
-  }
-  if (/certificate|CERTIFICATE_VERIFY|SSL|TLS/i.test(text)) {
-    return {
-      error: "Stillgreen couldn't make a secure connection to Slack.",
-      next: "Your network may use its own certificate. Use Check my setup on the control page, or run ./sg-local doctor.",
-    };
-  }
-  if (/timed out|timeout/i.test(text)) {
-    return {
-      error: "Slack took too long to answer Stillgreen.",
-      next: "Check the internet connection where Stillgreen runs, then try again.",
-    };
-  }
-  if (/name or service|nodename|getaddrinfo|resolve|unreachable|connection refused/i.test(text)) {
-    return {
-      error: "Stillgreen couldn't reach Slack.",
-      next: "Check the internet connection where Stillgreen runs. Use Check my setup on the control page.",
-    };
-  }
-  if (/rate.?limit|ratelimited|429/i.test(text)) {
-    return {
-      error: "Slack asked Stillgreen to slow down.",
-      next: "Wait a minute, then try again.",
-    };
-  }
   return {
     error: text ? `Stillgreen said: ${text}` : `Stillgreen returned an error (${status}).`,
     next: status >= 500 ? "Try again. If it keeps happening, run ./sg-local doctor." : "",
@@ -127,7 +89,6 @@ function refusal(status, payload) {
 // Must be self-contained: Chrome serializes this function.
 function readSlackSession() {
   const teams = [];
-  let source = null;
 
   try {
     const raw = window.localStorage.getItem("localConfig_v2");
@@ -138,13 +99,11 @@ function readSlackSession() {
         if (!team || typeof team.token !== "string") continue;
         if (!team.token.startsWith("xoxc-")) continue;
         teams.push({
-          teamId: String(team.id || id),
           name: String(team.name || team.domain || id),
           domain: team.domain ? String(team.domain) : null,
           token: team.token,
         });
       }
-      if (teams.length) source = "localConfig_v2";
     }
   } catch {
     // Ignore a malformed or absent entry and fall through.
@@ -154,16 +113,14 @@ function readSlackSession() {
     const boot = window.boot_data;
     if (boot && typeof boot.api_token === "string" && boot.api_token.startsWith("xoxc-")) {
       teams.push({
-        teamId: String(boot.team_id || "unknown"),
         name: String(boot.team_name || boot.team_domain || "Slack workspace"),
         domain: boot.team_domain ? String(boot.team_domain) : null,
         token: boot.api_token,
       });
-      source = "boot_data";
     }
   }
 
-  return { teams, source, href: window.location.href };
+  return { teams };
 }
 
 async function findSlackTab() {
@@ -178,19 +135,13 @@ async function readCookie(domain) {
   const urls = ["https://app.slack.com"];
   if (domain) urls.push(`https://${domain}.slack.com`);
 
-  for (const url of urls) {
-    const cookies = await chrome.cookies.getAll({ url });
-    const match = cookies.find(
-      (cookie) => cookie.name === "d" && cookie.value.startsWith("xoxd-"),
-    );
+  const isD = (cookie) => cookie.name === "d" && cookie.value.startsWith("xoxd-");
+  // The app and workspace URLs first, then any slack.com cookie.
+  for (const query of [...urls.map((url) => ({ url })), { domain: "slack.com" }]) {
+    const match = (await chrome.cookies.getAll(query)).find(isD);
     if (match) return match.value;
   }
-
-  const fallback = await chrome.cookies.getAll({ domain: "slack.com" });
-  const match = fallback.find(
-    (cookie) => cookie.name === "d" && cookie.value.startsWith("xoxd-"),
-  );
-  return match ? match.value : null;
+  return null;
 }
 
 async function postWorkspace(daemonUrl, bridgeCode, team) {
@@ -223,7 +174,7 @@ async function postWorkspace(daemonUrl, bridgeCode, team) {
     return { ok: false, team: team.name, status: response.status, ...refusal(response.status, payload) };
   }
 
-  return { ok: true, team: payload.name || team.name, teamId: payload.team_id || team.teamId };
+  return { ok: true, team: payload.name || team.name };
 }
 
 async function capture() {
@@ -297,7 +248,6 @@ async function capture() {
 
   return {
     ok: workspaces.some((item) => item.ok),
-    source: session.source,
     workspaces,
   };
 }
@@ -354,7 +304,7 @@ async function readKeepingGreen(daemonUrl, bridgeCode) {
 async function ping() {
   const { daemonUrl, urlProblem, bridgeCode, consented } = await settings();
   if (urlProblem) {
-    return { ok: false, daemonUrl, error: urlProblem };
+    return { ok: false, error: urlProblem };
   }
   let health;
   try {
@@ -363,9 +313,9 @@ async function ping() {
       signal: AbortSignal.timeout(PING_TIMEOUT_MS),
     });
     const body = await response.json();
-    health = { ok: response.ok && body.app === "stillgreen", daemonUrl, daemon: !!body.daemon };
+    health = { ok: response.ok && body.app === "stillgreen", daemon: !!body.daemon };
   } catch {
-    return { ok: false, daemonUrl, error: "unreachable", hint: unreachable(daemonUrl) };
+    return { ok: false, error: "unreachable" };
   }
   // /api/health stays unauthenticated and says nothing about presence.
   if (health.ok && health.daemon && bridgeCode && consented) {
