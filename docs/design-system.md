@@ -165,31 +165,24 @@ import { Button, Badge, Banner } from "@/components/ui";
 
 ### Button
 
-Variants: `primary`, `secondary` (default), `ghost`, `destructive`,
-`destructive-ghost` (quiet red text, for "Remove" in a list), `link`.
+Variants: `primary`, `secondary` (default), `ghost`.
 Sizes: `sm` 32px, `md` 36px (default), `lg` 40px.
 
 ```tsx
 <Button variant="primary" onClick={keepOn}>Keep on</Button>
-<Button icon={<Pause />} size="sm">Pause</Button>
-<Button variant="primary" loading={saving}>{saving ? "Saving" : "Save schedule"}</Button>
-<Button href="/dashboard" variant="primary" iconRight={<ArrowRight />}>Open dashboard</Button>
+<Button href="/setup" variant="primary" iconRight={<ArrowRight />}>Set up</Button>
 <Button href="https://github.com/…">GitHub</Button>          {/* external: opens a new tab */}
-<Button variant="destructive-ghost" icon={<Trash />} onClick={askToRemove}>Remove</Button>
 ```
 
 - `href` renders a link (Next `<Link>` for `/` and `#` paths). `disabled` on a
   link sets `aria-disabled` and blocks clicks.
-- `loading` shows a spinner in place of `icon`, sets `aria-busy` and blocks
-  clicks, but keeps full color. Change the label to say what is happening.
+- `icon` / `iconRight` add an icon before or after the label.
 - `block` makes it full width.
-- `buttonClassName({ variant, size })` gives the classes for an element that
-  can't be a `<Button>` (safe in server components).
 
 ### IconButton
 
-A square button with only an icon. `label` is required: it is the accessible
-name and the tooltip.
+A square, ghost button with only an icon. `label` is required: it is the
+accessible name and the tooltip.
 
 ```tsx
 <IconButton label="Copy access code" onClick={copy}><Copy /></IconButton>
@@ -198,36 +191,28 @@ name and the tooltip.
 
 ### Badge
 
-Tones: `success` (active, online), `warning` (paused), `danger` (needs you),
-`info` (connected, working on it), `violet` (manual away), `neutral` (default).
+Tones: `success` (active, online), `warning` (paused), `neutral` (default).
 
 ```tsx
 <Badge tone="success" dot>Active</Badge>
 <Badge tone="warning" dot>Paused</Badge>
-<Badge>v0.1.1</Badge>
 ```
 
 Status needs words, not only a color: always keep the label.
 
-
-
-
-
-
-
 ### Banner
 
+Tones: `neutral` (default) and `warning`.
+
 ```tsx
-<Banner tone="warning" title="Slack rejected the tokens for Acme Corp"
-  actions={<Button size="sm">Capture again</Button>}>
-  Open Slack in Chrome and click Capture from Slack in the extension.
+<Banner tone="warning" title="Treat these like a password">
+  Anyone who has them can act as you in Slack.
 </Banner>
-<Banner tone="info">Your tokens stay on your computer. They never go to this website.</Banner>
 ```
 
-Tones: `neutral`, `info`, `success`, `warning`, `danger`.
-
-
+The website only uses the tones and variants above. The control page's
+`ui.css` has more (danger, info, destructive buttons); add the matching rule to
+the React component when a page needs one.
 
 ### Kbd and CodeBlock
 

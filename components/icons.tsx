@@ -154,15 +154,6 @@ export function Info(props: IconProps) {
   );
 }
 
-export function AlertCircle(props: IconProps) {
-  return (
-    <Icon {...props}>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 7.5v5M12 16h.01" />
-    </Icon>
-  );
-}
-
 export function AlertTriangle(props: IconProps) {
   return (
     <Icon {...props}>

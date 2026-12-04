@@ -2,20 +2,18 @@
 
 import Link from "next/link";
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode, Ref } from "react";
-import { buttonClassName, type ButtonSize, type ButtonVariant } from "./button-class";
 import { cx } from "./cx";
 import styles from "./button.module.css";
 
-export type { ButtonSize, ButtonVariant };
+export type ButtonVariant = "primary" | "secondary" | "ghost";
+export type ButtonSize = "sm" | "md" | "lg";
 
 type CommonProps = {
   /** primary: the one main action in a view. Default: secondary. */
   variant?: ButtonVariant;
   /** sm 32px, md 36px (default), lg 40px. */
   size?: ButtonSize;
-  /** Shows a spinner, sets aria-busy and blocks clicks. Keep a label like "Saving". */
-  loading?: boolean;
-  /** Icon before the label (replaced by the spinner while loading). */
+  /** Icon before the label. */
   icon?: ReactNode;
   /** Icon after the label, e.g. an arrow. */
   iconRight?: ReactNode;
@@ -41,10 +39,6 @@ export type ButtonAsLink = CommonProps &
 
 export type ButtonProps = ButtonAsButton | ButtonAsLink;
 
-export function Spinner({ className }: { className?: string }) {
-  return <span className={cx(styles.spinner, className)} aria-hidden="true" />;
-}
-
 function isInternal(href: string) {
   return href.startsWith("/") || href.startsWith("#");
 }
@@ -52,14 +46,13 @@ function isInternal(href: string) {
 /**
  * The one button for the site. Renders <button>, or a link when `href` is set.
  *
- *   <Button variant="primary" onClick={save} loading={saving}>{saving ? "Saving" : "Save"}</Button>
+ *   <Button variant="primary" onClick={save}>Save</Button>
  *   <Button href="/dashboard" variant="primary" iconRight={<ArrowRight />}>Open dashboard</Button>
  */
 export function Button(props: ButtonProps & { iconOnly?: boolean }) {
   const {
     variant,
     size,
-    loading = false,
     icon,
     iconRight,
     block,
@@ -68,11 +61,18 @@ export function Button(props: ButtonProps & { iconOnly?: boolean }) {
     iconOnly,
     ...rest
   } = props;
-  const classes = buttonClassName({ variant, size, block, iconOnly, loading, className });
-  const lead = loading ? <Spinner /> : icon;
+  const classes = cx(
+    styles.button,
+    styles[variant ?? "secondary"],
+    size === "sm" && styles.sm,
+    size === "lg" && styles.lg,
+    block && styles.block,
+    iconOnly && styles.icon,
+    className,
+  );
   const content = (
     <>
-      {lead}
+      {icon}
       {children}
       {iconRight}
     </>
@@ -80,14 +80,12 @@ export function Button(props: ButtonProps & { iconOnly?: boolean }) {
 
   if (typeof rest.href === "string") {
     const { href, disabled, ref, onClick, target, rel, ...anchor } = rest as ButtonAsLink;
-    const blocked = disabled || loading;
     const shared = {
       ...anchor,
       className: classes,
-      "aria-disabled": blocked || undefined,
-      "aria-busy": loading || undefined,
-      tabIndex: blocked ? -1 : anchor.tabIndex,
-      onClick: blocked ? (event: React.MouseEvent<HTMLAnchorElement>) => event.preventDefault() : onClick,
+      "aria-disabled": disabled || undefined,
+      tabIndex: disabled ? -1 : anchor.tabIndex,
+      onClick: disabled ? (event: React.MouseEvent<HTMLAnchorElement>) => event.preventDefault() : onClick,
     };
     if (isInternal(href)) {
       return (
@@ -116,8 +114,7 @@ export function Button(props: ButtonProps & { iconOnly?: boolean }) {
       ref={ref}
       type={type}
       className={classes}
-      disabled={disabled || loading}
-      aria-busy={loading || undefined}
+      disabled={disabled}
       {...button}
     >
       {content}

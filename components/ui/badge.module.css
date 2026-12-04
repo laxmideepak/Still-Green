@@ -15,11 +15,6 @@
   white-space: nowrap;
 }
 
-.badge svg {
-  width: 12px;
-  height: 12px;
-}
-
 .dot {
   width: 6px;
   height: 6px;
@@ -47,34 +42,4 @@
 
 .warning .dot {
   background: var(--warning);
-}
-
-.danger {
-  border-color: var(--danger-border);
-  background: var(--danger-soft);
-  color: var(--danger-text);
-}
-
-.danger .dot {
-  background: var(--danger);
-}
-
-.info {
-  border-color: var(--info-border);
-  background: var(--info-soft);
-  color: var(--info-text);
-}
-
-.info .dot {
-  background: var(--info);
-}
-
-.violet {
-  border-color: var(--violet-border);
-  background: var(--violet-soft);
-  color: var(--violet-text);
-}
-
-.violet .dot {
-  background: var(--violet);
 }
