@@ -100,8 +100,7 @@
 
 /* One section per screen: each fills the view under the header, content
    centred, so the next heading never peeks in. Taller content just grows. */
-.section,
-.final {
+.section {
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -427,14 +426,6 @@
   line-height: 22px;
 }
 
-/* ---------- Final call to action ---------- */
-
-.final {
-  padding: var(--space-24) 0;
-  border-top: 1px solid var(--border);
-  overflow-x: clip;
-}
-
 /* ---------- The full-stop scene (taste skill kit, public/assets/scenes) ----------
    The kit reads its own token names; map them to ours here. Its cut turns
    the ground green, and the call to action below stays on that green. */
@@ -476,10 +467,12 @@
   color: var(--p-inv-ink);
 }
 
-/* The green band right after the scene's cut: a short band, not a screen. */
+/* ---------- Final call to action ----------
+   The green band right after the scene's cut: a short band, not a screen. */
 .final {
-  min-height: 0;
   padding: var(--space-24) 0;
+  border-top: 1px solid var(--border);
+  overflow-x: clip;
   background: #22c55e;
   color: #04210f;
 }

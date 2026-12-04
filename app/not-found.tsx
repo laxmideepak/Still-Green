@@ -47,7 +47,7 @@ export default function NotFound() {
                       <span className={styles.linkTitle}>{link.title}</span>
                       <span className={styles.linkDescription}>{link.text}</span>
                     </span>
-                    <ArrowRight aria-hidden="true" />
+                    <ArrowRight />
                   </Link>
                 </li>
               ))}

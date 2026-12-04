@@ -241,38 +241,35 @@
     constructor(message, kind, info) {
       super(message);
       this.kind = kind;
-      this.info = info || { code: kind || "unknown", title: "That didn't work", message, action: "" };
+      this.info = info;
     }
   }
 
   function apiError(status, payload) {
     const text = payload && payload.error ? String(payload.error) : "";
     if (status === 401) {
-      return new ApiError("The access code was not accepted.", "auth", {
-        code: "access_code_wrong", title: "Access code not accepted", message: "The access code was not accepted.",
-        action: "Copy it again, or run sg-local web --show-code (./sg-local in the Still-Green folder).",
-      });
+      return new ApiError("The access code was not accepted.", "auth");
     }
     // 429 is also "a check is already running", which explains itself below.
     if (status === 429 && !(payload && payload.error_code === "diagnostics_busy")) {
       return new ApiError("Too many wrong codes from this network. Wait a minute, then try again.", "throttle", {
-        code: "too_many_attempts", title: "Too many wrong codes", message: "Stillgreen saw too many wrong access codes from this network.",
+        title: "Too many wrong codes", message: "Stillgreen saw too many wrong access codes from this network.",
         action: "Wait one minute, then try again.",
       });
     }
     if (status === 421) {
       return new ApiError("Stillgreen doesn't know this address.", "request", {
-        code: "wrong_host", title: "Stillgreen doesn't know this address", message: "It only accepts the host names it was set up with.",
+        title: "Stillgreen doesn't know this address", message: "It only accepts the host names it was set up with.",
         action: "Use the address Stillgreen showed when it started, or add this name to SG_LOCAL_WEB_HOSTS and restart it.",
       });
     }
     if (status === 404) {
       return new ApiError("This Stillgreen is too old for that.", "request", {
-        code: "not_supported", title: "This Stillgreen can't do that yet", message: "Your Stillgreen does not know this request.",
+        title: "This Stillgreen can't do that yet", message: "Your Stillgreen does not know this request.",
         action: "Update Stillgreen (git pull in its folder), then restart it. You can also run ./sg-local doctor in a terminal.",
       });
     }
-    const kind = status >= 500 || status === 0 ? "server" : "request";
+    const kind = status >= 500 ? "server" : "request";
     // The daemon explains the problem itself (shared error catalogue).
     const own = payload && payload.error_info && typeof payload.error_info === "object" ? payload.error_info : null;
     if (own && own.title) {
@@ -281,7 +278,7 @@
     }
     const message = sentence(text) || `Request failed (${status}).`;
     return new ApiError(message, kind, {
-      code: kind === "server" ? "server_error" : "request_refused",
+      ...(kind === "server" ? {} : { code: "request_refused" }),
       title: kind === "server" ? "Stillgreen had a problem" : "That didn't work",
       message,
       action: kind === "server" ? "Try again. If it keeps happening, run ./sg-local doctor." : "",
@@ -307,8 +304,8 @@
     } catch (error) {
       const slow = error && error.name === "TimeoutError";
       throw new ApiError(slow ? "Stillgreen took too long to answer." : "Can't reach Stillgreen.", "network", slow
-        ? { code: "network_timeout", title: "Stillgreen took too long to answer", message: "It did not answer in time.", action: "Check that it is running, then try again." }
-        : { code: "daemon_not_running", title: "Can't reach Stillgreen", message: "Nothing answered at this address.", action: "Check that Stillgreen is running (./sg-local start, or docker compose up -d on a server)." });
+        ? { title: "Stillgreen took too long to answer", message: "It did not answer in time.", action: "Check that it is running, then try again." }
+        : { title: "Can't reach Stillgreen", message: "Nothing answered at this address.", action: "Check that Stillgreen is running (./sg-local start, or docker compose up -d on a server)." });
     }
     if (raw && response.ok) return response;
     let payload = {};
@@ -356,7 +353,7 @@
   function toast(title, tone = "success", { description = "", timeout } = {}) {
     const region = $("#toasts");
     while (region.children.length >= 3) region.firstElementChild.remove();
-    const glyph = { success: "check", danger: "alert", warning: "alert", info: "info" }[tone] || "info";
+    const glyph = { success: "check", danger: "alert", info: "info" }[tone];
     const close = h("button", { className: "toast-close", type: "button", attrs: { "aria-label": "Dismiss" } }, icon("x"));
     const node = h("div", { className: `toast toast-${tone}`, attrs: { role: tone === "danger" ? "alert" : "status" } },
       h("span", { className: "toast-icon", attrs: { "aria-hidden": "true" } }, icon(glyph, 2.4)),
@@ -518,7 +515,7 @@
 
   function showLogin(message = "") {
     stopPolling();
-    closeOpenDialogs();
+    $$("dialog[open]").forEach((d) => d.close());
     $("#app").hidden = true;
     $("#login").hidden = false;
     $("#loginHost").textContent = location.host || "this server";
@@ -540,10 +537,6 @@
     $("#login").hidden = true;
     $("#app").hidden = false;
     document.title = "Stillgreen";
-  }
-
-  function closeOpenDialogs() {
-    $$("dialog[open]").forEach((d) => d.close());
   }
 
   function forget() {
@@ -753,6 +746,9 @@
     return null;
   }
 
+  // Workspaces that should show as active: not paused, not refused, not set away by the user.
+  const wantedOf = (d) => d.workspaces.filter((w) => !w.paused && w.auth !== "rejected" && w.status !== "manual_away" && w.presence !== "manual_away");
+
   // When Slack last confirmed you anywhere, in this browser's clock.
   function latestConfirmation(d) {
     let best = null;
@@ -806,7 +802,7 @@
     const sched = d.schedule || {};
     const pausedAll = d.paused && !d.stay_active;
     const live = d.workspaces.filter((w) => !w.paused && w.auth !== "rejected");
-    const wanted = live.filter((w) => w.status !== "manual_away" && w.presence !== "manual_away");
+    const wanted = wantedOf(d);
     const confirmed = wanted.filter((w) => presenceConfirmed(w, d));
     const latest = latestConfirmation(d);
     const agoText = latest ? ago(latest) : "";
@@ -989,7 +985,7 @@
     // The same checks as the "Presence confirmed" signal.
     const pausedAll = d.paused && !d.stay_active;
     const offSchedule = (scheduled || sched.mode === "manual") && !sched.active && !d.stay_active;
-    const wanted = d.workspaces.filter((w) => !w.paused && w.auth !== "rejected" && w.status !== "manual_away" && w.presence !== "manual_away");
+    const wanted = wantedOf(d);
     const confirmed = pausedAll || offSchedule ? 0 : wanted.filter((w) => presenceConfirmed(w, d)).length;
     const wantedNow = !pausedAll && !offSchedule && wanted.length > 0;
     let presence;
@@ -1879,20 +1875,17 @@
     setBusy(submit, true);
     $(".btn-label", submit).textContent = "Checking with Slack";
     $("#addCancel").disabled = true;
+    const reset = () => { setBusy(submit, false); $(".btn-label", submit).textContent = "Verify & add"; $("#addCancel").disabled = false; };
     try {
       // Slack may take up to 20 seconds to answer the daemon's check.
       const result = await api("/api/workspaces", { method: "POST", body: { xoxc, xoxd, name }, timeout: 30000 });
       S.mutationSeq += 1;
-      setBusy(submit, false);
-      $(".btn-label", submit).textContent = "Verify & add";
-      $("#addCancel").disabled = false;
+      reset();
       dismissAdd();
       applyState(result.state);
       toast(`${result.name || "Workspace"} added`, "success", { description: "Connecting to Slack now." });
     } catch (err) {
-      setBusy(submit, false);
-      $(".btn-label", submit).textContent = "Verify & add";
-      $("#addCancel").disabled = false;
+      reset();
       if (err.kind === "auth") { dismissAdd(); sessionExpired(); return; }
       // Slack checks the two values together, so a refusal marks both.
       const code = err.info && err.info.code;
@@ -2169,22 +2162,12 @@
     palette.index = Math.min(palette.index, Math.max(palette.items.length - 1, 0));
     const list = $("#paletteList");
     list.replaceChildren(...palette.items.map((c, i) => {
-      const li = document.createElement("li");
-      li.id = `palette-${i}`;
-      li.className = "palette-item";
-      li.setAttribute("role", "option");
-      li.setAttribute("aria-selected", String(i === palette.index));
-      li.textContent = c.label;
+      const li = h("li", { id: `palette-${i}`, className: "palette-item", text: c.label, attrs: { role: "option", "aria-selected": String(i === palette.index) } });
       li.addEventListener("mousemove", () => { if (palette.index !== i) { palette.index = i; paintPalette(); } });
       li.addEventListener("click", () => runPalette(i));
       return li;
     }));
-    if (!palette.items.length) {
-      const li = document.createElement("li");
-      li.className = "palette-empty";
-      li.textContent = "No matching command";
-      list.append(li);
-    }
+    if (!palette.items.length) list.append(h("li", { className: "palette-empty", text: "No matching command" }));
     $("#paletteInput").setAttribute("aria-activedescendant", palette.items.length ? `palette-${palette.index}` : "");
     $(`#palette-${palette.index}`)?.scrollIntoView({ block: "nearest" });
   }
@@ -2441,8 +2424,7 @@
   }
 
   function fillZones() {
-    let zones = [];
-    try { zones = Intl.supportedValuesOf("timeZone"); } catch { zones = []; }
+    const zones = Intl.supportedValuesOf("timeZone");
     const list = $("#tzList");
     list.replaceChildren(...["local", ...zones].map((z) => h("option", { value: z })));
   }
@@ -2454,7 +2436,8 @@
     bind();
     bindPalette();
     bindOnboard();
-    paintEmptySchedule();
+    S.sched.draft = { mode: "always", days: [...WEEKDAYS], start: "09:00", end: "17:00", timezone: browserZone() || "local", local: true };
+    paintScheduleFields();
     paintStayPicker();
     if (S.embed) {
       S.code = normalizeCode(boot.code);
@@ -2477,11 +2460,6 @@
   function bootDone() {
     const fail = document.getElementById("bootFail");
     if (fail) fail.remove();
-  }
-
-  function paintEmptySchedule() {
-    S.sched.draft = { mode: "always", days: [...WEEKDAYS], start: "09:00", end: "17:00", timezone: browserZone() || "local", local: true };
-    paintScheduleFields();
   }
 
   init();

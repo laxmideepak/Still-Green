@@ -3,9 +3,9 @@ import { AlertTriangle } from "../icons";
 import styles from "./banner.module.css";
 
 type BannerProps = {
-  title?: ReactNode;
+  title: ReactNode;
   /** The message. */
-  children?: ReactNode;
+  children: ReactNode;
 };
 
 /**
@@ -20,8 +20,8 @@ export function Banner({ title, children }: BannerProps) {
         <AlertTriangle />
       </span>
       <div className={styles.text}>
-        {title && <p className={styles.title}>{title}</p>}
-        {children && <div className={styles.description}>{children}</div>}
+        <p className={styles.title}>{title}</p>
+        <div className={styles.description}>{children}</div>
       </div>
     </div>
   );

@@ -117,8 +117,8 @@ class CliTests(TempConfig):
         self.assertIn("Cannot read", err)
         self.assertEqual(config.CONFIG_PATH.read_text(encoding="utf-8"), "{not json")
 
-    def test_add_keeps_added_at_and_pause_when_tokens_are_replaced(self) -> None:
-        existing = {**workspace(), "paused": True, "added_at": "2026-01-01T00:00:00+00:00"}
+    def test_add_keeps_pause_when_tokens_are_replaced(self) -> None:
+        existing = {**workspace(), "paused": True}
         config.save_config({**config.default_config(), "workspaces": [existing]})
         identity = {"ok": True, "team_id": "T1", "user_id": "U1", "team": "Acme"}
         with mock.patch.object(cli.getpass, "getpass", side_effect=["xoxc-new", "xoxd-new"]), \
@@ -129,7 +129,6 @@ class CliTests(TempConfig):
         saved = config.load_config()["workspaces"][0]
         self.assertEqual(saved["xoxc"], "xoxc-new")
         self.assertTrue(saved["paused"])
-        self.assertEqual(saved["added_at"], "2026-01-01T00:00:00+00:00")
         self.assertIn("verified_at", saved)
 
     def test_bad_port_env_only_affects_web(self) -> None:

@@ -274,9 +274,9 @@ def cmd_schedule(args: argparse.Namespace) -> int:
         days = args.days
         if days is None:
             days = current.get("active_days") if currently_scheduled else "weekdays"
-        start = args.start or (current.get("start_time") if currently_scheduled else None) or "09:00"
-        end = args.end or (current.get("end_time") if currently_scheduled else None) or "17:00"
-        tz = args.timezone_value or current.get("timezone") or "local"
+        start = args.start or (current.get("start_time") if currently_scheduled else None)
+        end = args.end or (current.get("end_time") if currently_scheduled else None)
+        tz = args.timezone_value or current.get("timezone")
         cfg["schedule"] = {**schedule.make_schedule(days, start, end, tz), "saved_at": config.now_iso()}
         return cfg["schedule"]
 
@@ -289,13 +289,6 @@ def cmd_schedule(args: argparse.Namespace) -> int:
 
 
 # ---------------------------------------------------------- daemon control
-
-
-def _update_note(pid: int | None) -> None:
-    """Say so when the running daemon is older than the files on disk."""
-    runtime = state.read_state() if pid else None
-    if runtime and runtime.get("pid") in (None, pid) and state.update_pending(runtime):
-        print(state.UPDATE_MESSAGE)
 
 
 def _bring_up(restart: bool) -> int | None:
@@ -325,10 +318,11 @@ def _bring_up(restart: bool) -> int | None:
 
 
 def cmd_start(_: argparse.Namespace) -> int:
-    pid = state.daemon_pid()
+    pid, runtime = state.live_runtime()
     if pid:
         print(f"Daemon is already running (pid {pid}).")
-        _update_note(pid)
+        if state.update_pending(runtime):
+            print(state.UPDATE_MESSAGE)
         return 0
 
     pid = _bring_up(restart=False)
@@ -510,7 +504,6 @@ def cmd_resume(args: argparse.Namespace) -> int:
         for workspace in cfg["workspaces"]:
             if workspace.get("paused"):
                 workspace["paused"] = False
-                workspace.pop("paused_at", None)
                 names.append(str(workspace.get("name") or workspace.get("team_id")))
         return names
 
@@ -622,7 +615,7 @@ def cmd_doctor(args: argparse.Namespace) -> int:
         target = Path(args.report).expanduser()
         try:
             text = diagnostics.report_text(result)
-            config.atomic_write(target, text, mode=0o600)
+            config.atomic_write(target, text)
         except OSError as exc:
             print()
             _print_problem(exc)
@@ -1391,7 +1384,3 @@ def main(argv: list[str] | None = None) -> int:
     except Exception as exc:
         _print_problem(exc)
         return 1
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())

@@ -30,15 +30,11 @@ type ButtonAsButton = CommonProps &
 
 type ButtonAsLink = CommonProps &
   Omit<AnchorHTMLAttributes<HTMLAnchorElement>, keyof CommonProps> & {
-    /** Renders a link. Paths starting with "/" or "#" use Next's <Link>. */
+    /** Renders a link. Paths starting with "/" use Next's <Link>. */
     href: string;
   };
 
 type ButtonProps = ButtonAsButton | ButtonAsLink;
-
-function isInternal(href: string) {
-  return href.startsWith("/") || href.startsWith("#");
-}
 
 /**
  * The one button for the site. Renders <button>, or a link when `href` is set.
@@ -76,10 +72,10 @@ export function Button(props: ButtonProps & { iconOnly?: boolean }) {
   );
 
   if (typeof rest.href === "string") {
-    const { href, target, rel, ...anchor } = rest as ButtonAsLink;
-    if (isInternal(href)) {
+    const { href, ...anchor } = rest as ButtonAsLink;
+    if (href.startsWith("/")) {
       return (
-        <Link href={href} target={target} rel={rel} {...anchor} className={classes}>
+        <Link href={href} {...anchor} className={classes}>
           {content}
         </Link>
       );
@@ -88,8 +84,8 @@ export function Button(props: ButtonProps & { iconOnly?: boolean }) {
     return (
       <a
         href={href}
-        target={target ?? (external ? "_blank" : undefined)}
-        rel={rel ?? (external ? "noreferrer" : undefined)}
+        target={external ? "_blank" : undefined}
+        rel={external ? "noreferrer" : undefined}
         {...anchor}
         className={classes}
       >

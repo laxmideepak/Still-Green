@@ -16,17 +16,6 @@ export const metadata: Metadata = {
     "Every sg-local command in one place: start and stop, workspaces, schedule, pause and Keep me online.",
 };
 
-const navItems: DocsNavItem[] = [
-  { id: "commands", label: "Before you start" },
-  { id: "cmd-daemon", label: "Start and stop" },
-  { id: "cmd-workspaces", label: "Workspaces" },
-  { id: "cmd-schedule", label: "Schedule" },
-  { id: "cmd-pause", label: "Pause and keep helping" },
-  { id: "cmd-check", label: "Check and fix" },
-  { id: "formats", label: "Times and days" },
-  { id: "files", label: "Your files" },
-];
-
 const groups: Array<{
   id: string;
   title: string;
@@ -178,6 +167,13 @@ const groups: Array<{
       { command: "./sg-local --version", description: "Show the version." },
     ],
   },
+];
+
+const navItems: DocsNavItem[] = [
+  { id: "commands", label: "Before you start" },
+  ...groups.map((g) => ({ id: g.id, label: g.title })),
+  { id: "formats", label: "Times and days" },
+  { id: "files", label: "Your files" },
 ];
 
 export default function StartGuide() {

@@ -127,14 +127,6 @@ def _command_line(pid: int) -> str:
     return result.stdout.strip()
 
 
-def _looks_like_daemon(pid: int) -> bool:
-    command = _command_line(pid)
-    if not command:
-        # ps unavailable: don't kill a live PID we cannot inspect.
-        return False
-    return DAEMON_MARKER in command
-
-
 def read_pid() -> int | None:
     try:
         raw = config.PID_PATH.read_text(encoding="utf-8").strip()
@@ -179,7 +171,8 @@ def lock_held() -> bool:
 def daemon_pid() -> int | None:
     """PID of a live daemon, or None. Stale/unrelated PIDs are ignored."""
     pid = read_pid()
-    if pid and pid_alive(pid) and _looks_like_daemon(pid):
+    # No command line (ps missing): never trust a live PID we cannot inspect.
+    if pid and pid_alive(pid) and DAEMON_MARKER in _command_line(pid):
         return pid
     return None
 

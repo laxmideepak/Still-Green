@@ -209,11 +209,7 @@ class PresenceSession:
     INITIAL_AWAY_RECONNECTS = 5
     AWAY_RECONNECT_EVERY = 5
 
-    def __init__(
-        self,
-        workspace: dict[str, Any],
-        logger: logging.Logger | None = None,
-    ) -> None:
+    def __init__(self, workspace: dict[str, Any]) -> None:
         self.name = str(workspace.get("name") or workspace.get("team_id") or "workspace")
         self.team_id = str(workspace.get("team_id") or "")
         self.user_id = str(workspace.get("user_id") or "")
@@ -222,7 +218,7 @@ class PresenceSession:
             str(workspace.get("xoxd") or ""),
             self.user_id,
         )
-        self.log = logger or logging.getLogger("sg_local.slack")
+        self.log = logging.getLogger("sg_local.slack")
 
         self.status = "starting"
         self.invalid_token = False

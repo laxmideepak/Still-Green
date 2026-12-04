@@ -61,7 +61,7 @@ function More({ id, title, children }: { id?: string; title: ReactNode; children
     <details id={id} className={styles.more}>
       <summary>
         <span>{title}</span>
-        <ChevronDown aria-hidden="true" />
+        <ChevronDown />
       </summary>
       <div className={`${docs.prose} ${styles.moreBody}`}>{children}</div>
     </details>
@@ -81,7 +81,7 @@ function Step({
   number?: string;
   icon?: ReactNode;
   title: string;
-  lead?: ReactNode;
+  lead: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -95,7 +95,7 @@ function Step({
           {title}
         </h2>
       </div>
-      {lead && <p className={docs.sectionLead}>{lead}</p>}
+      <p className={docs.sectionLead}>{lead}</p>
       <div className={`${docs.prose} ${styles.stepBody}`}>{children}</div>
     </section>
   );

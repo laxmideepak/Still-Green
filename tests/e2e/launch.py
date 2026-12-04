@@ -32,8 +32,8 @@ def adopt_listener(fd: int) -> None:
     """Make web.make_server use the inherited listening socket ``fd``."""
     sock = socket.socket(fileno=fd)
 
-    def make_server(host: str, port: int) -> web.ControlServer:
-        server_class = web.ControlServer6 if sock.family == socket.AF_INET6 else web.ControlServer
+    def make_server(host: str, port: int) -> web.ThreadingHTTPServer:
+        server_class = web.ControlServer6 if sock.family == socket.AF_INET6 else web.ThreadingHTTPServer
         server = server_class(sock.getsockname()[:2], web.Handler, bind_and_activate=False)
         server.socket.close()
         server.socket = sock

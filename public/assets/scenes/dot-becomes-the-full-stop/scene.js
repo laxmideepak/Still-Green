@@ -28,7 +28,6 @@ export default function mount(root) {
     },
     measure(ctx) {
       line.style.transform = '';
-      const wrap = line.parentElement.getBoundingClientRect();
       const avail = ctx.vw - 2 * parseFloat(getComputedStyle(line.parentElement).paddingLeft || 0);
       // one row on a wide screen; on a phone the line may take two rows at the fitted minimum
       const size = fitLine(line, avail * 0.9, { min: ctx.phone ? 34 : 40, max: ctx.phone ? 60 : 140 });

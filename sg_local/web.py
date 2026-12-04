@@ -81,7 +81,7 @@ def _write_code(code: str) -> str:
     config.ensure_dirs()
     config.atomic_write(
         BRIDGE_PATH,
-        json.dumps({"code": code, "created_at": config.now_iso()}, indent=2) + "\n",
+        json.dumps({"code": code}, indent=2) + "\n",
     )
     return code
 
@@ -491,10 +491,10 @@ def _activity(entries: list[dict[str, Any]], limit: int = 30) -> list[dict[str, 
 
 
 def _activity_view(workspace_names: list[str]) -> dict[str, Any]:
-    """The flat list (for older pages), the grouped feed and today's timeline."""
+    """The flat list (the page's fallback when the feed cannot be built), the grouped feed and today's timeline."""
     entries = _log_entries()
     timed = [entry for entry in entries if entry["dt"] is not None]
-    # Never let the summary break the whole page: older pages still get the list.
+    # Never let the summary break the whole page: the page falls back to the list.
     try:
         feed: list[dict[str, Any]] | None = activity.build_feed(timed)
     except Exception:
@@ -584,15 +584,14 @@ def update_schedule(payload: dict[str, Any]) -> dict[str, Any]:
                 "timezone": payload.get("timezone") or current.get("timezone") or "local",
             }
             schedule.resolve_timezone(updated["timezone"])
-            updated["saved_at"] = config.now_iso()
         else:
             updated = schedule.make_schedule(
                 payload.get("active_days"),
-                payload.get("start_time") or "09:00",
-                payload.get("end_time") or "17:00",
-                payload.get("timezone") or "local",
+                payload.get("start_time"),
+                payload.get("end_time"),
+                payload.get("timezone"),
             )
-            updated["saved_at"] = config.now_iso()
+        updated["saved_at"] = config.now_iso()
         cfg["schedule"] = updated
 
     config.update_config(change)
@@ -646,14 +645,11 @@ def verify_tokens(xoxc: str, xoxd: str) -> dict[str, Any]:
         raise config.ConfigError("the xoxd cookie must start with 'xoxd-'")
     try:
         return SlackClient(xoxc, xoxd).auth_test()
-    except SlackAPIError as exc:
-        if exc.token_invalid:
+    except Exception as exc:
+        if isinstance(exc, SlackAPIError) and exc.token_invalid:
             raise config.ConfigError(
                 "Slack rejected these tokens; capture both values again", code="slack_auth_rejected"
             ) from None
-        info = errors.explain(exc)
-        raise config.ConfigError(errors.summary(info), code=info["code"]) from None
-    except Exception as exc:
         # The words come from the error catalogue, never from the exception,
         # so no token can reach the message.
         info = errors.explain(exc)
@@ -743,7 +739,7 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def _error(self, status: int, message: str, code: str = "unknown", **extra: Any) -> None:
-        # "error" keeps the short text older pages show; "error_code" and
+        # "error" is the short text the page and extension show; "error_code" and
         # "error_info" carry the plain-English catalogue entry (sg_local.errors).
         info = errors.entry(code)
         if code == "invalid_input":
@@ -1020,21 +1016,16 @@ class Handler(BaseHTTPRequestHandler):
 # ---------------------------------------------------------------------- server
 
 
-class ControlServer(ThreadingHTTPServer):
-    daemon_threads = True
-    allow_reuse_address = True
-
-
-class ControlServer6(ControlServer):
+class ControlServer6(ThreadingHTTPServer):
     address_family = socket.AF_INET6
 
 
-def make_server(host: str, port: int) -> ControlServer:
-    server_class = ControlServer6 if ":" in host else ControlServer
+def make_server(host: str, port: int) -> ThreadingHTTPServer:
+    server_class = ControlServer6 if ":" in host else ThreadingHTTPServer
     return server_class((host, port), Handler)
 
 
-def start_background(host: str, port: int) -> ControlServer:
+def start_background(host: str, port: int) -> ThreadingHTTPServer:
     """Serve on a daemon thread; used by the presence daemon itself."""
     server = make_server(host, port)
     thread = threading.Thread(target=server.serve_forever, name="control-server", daemon=True)

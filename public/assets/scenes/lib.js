@@ -7,8 +7,8 @@
                         smoothed progress p (0 at the top of the hold, 1 at its end) changes.
                         Otherwise root gets .is-rest and spec.rest(ctx) clears the scene's inline styles.
                         spec: enter(ctx) on every move to live, measure(ctx) after enter and on
-                        resize, update(p, ctx), rest(ctx). ctx = { root, stage, phone, vw, vh, p }.
-  seg(p, a, b, e)       0 before a, 1 after b, eased between (linear without e).
+                        resize, update(p, ctx), rest(ctx). ctx = { phone, vw, vh, p }.
+  seg(p, a, b, e)       0 before a, 1 after b, eased by e between.
   split(el) / unsplit(el)  wrap el's words in <span class="w"> (el keeps its text as aria-label) / put it back.
   fitLine(el, w, opts)  the font size at which el's text fits one line in width w.
 */
@@ -20,13 +20,13 @@ const phone = () => pq.matches;
 export const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const easeOut = t => 1 - Math.pow(1 - t, 3);
-export const seg = (p, a, b, e) => { const t = clamp((p - a) / (b - a)); return e ? e(t) : t; };
+export const seg = (p, a, b, e) => e(clamp((p - a) / (b - a)));
 
 /* ------------------------------------------------------------------ the held stage */
 const TAU = 0.07;   // seconds of smoothing
-export function scene(root, spec = {}) {
-  const stageEl = root.querySelector(':scope > .sc__stage') || root.firstElementChild;
-  const ctx = { root, stage: stageEl, phone: false, vw: 0, vh: 0, p: 0 };
+export function scene(root, spec) {
+  const stageEl = root.querySelector(':scope > .sc__stage');
+  const ctx = { phone: false, vw: 0, vh: 0, p: 0 };
   let live = false, raf = 0, target = 0, shown = -1, last = 0, near = true, top = 0, range = 1;
 
   const measure = () => {
@@ -107,12 +107,12 @@ export function split(el) {
   return out;
 }
 export function unsplit(el) {
-  if (!el || !el.dataset.split) return;
+  if (!el.dataset.split) return;
   el.textContent = el.getAttribute('aria-label') || el.textContent;
   el.removeAttribute('aria-label'); delete el.dataset.split;
 }
 /** the font size (px) at which el's text fits one line in width w */
-export function fitLine(el, w, { min = 24, max = 200 } = {}) {
+export function fitLine(el, w, { min, max }) {
   el.style.fontSize = max + 'px';
   el.style.whiteSpace = 'nowrap';
   const need = el.scrollWidth;

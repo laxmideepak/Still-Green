@@ -180,8 +180,7 @@ def check_daemon() -> dict[str, Any]:
             "Stillgreen is starting or stopping.",
             "Wait a few seconds and check again. If this stays, run ./sg-local restart.",
         )
-    info = errors.entry("daemon_not_running")
-    return _check("daemon", "warn", "Stillgreen is not running.", info["action"], "daemon_not_running")
+    return _problem("daemon", "warn", "daemon_not_running", "Stillgreen is not running.")
 
 
 def check_config() -> tuple[dict[str, Any], dict[str, Any]]:
@@ -475,12 +474,10 @@ def check_dns(host: str = SLACK_HOST, timeout: float = TIMEOUT, proxy: str | Non
         code = "network_timeout" if isinstance(exc, (socket.timeout, TimeoutError)) else "dns_failed"
         if proxy:
             # The proxy looks the name up for us, so this may not matter.
-            return _check(
-                "dns", "warn",
+            return _problem(
+                "dns", "warn", "dns_failed",
                 f"This computer cannot look up {host} itself ({_reason(exc)}), "
                 "but your proxy may do it for you. See the proxy check.",
-                errors.entry("dns_failed")["action"],
-                "dns_failed",
             )
         return _problem("dns", "fail", code, f"Stillgreen could not look up {host} ({_reason(exc)}).")
     count = len({item[4][0] for item in addresses or []})
@@ -522,11 +519,9 @@ def check_tls(probe: dict[str, Any]) -> dict[str, Any]:
     # Could not even open a connection to Slack.
     if code not in errors.NETWORK_CODES:
         code = "network_unreachable"
-    info = errors.entry(code)
-    return _check(
-        "tls", "fail",
+    return _problem(
+        "tls", "fail", code,
         f"Could not connect to {SLACK_HOST} ({_reason(exc)}), so the secure connection was not tested.",
-        info["action"], code,
     )
 
 
@@ -541,12 +536,7 @@ def check_proxy(probe: dict[str, Any]) -> dict[str, Any]:
         )
     where = probe["proxy"]
     if probe["stage"] == "proxy":
-        info = errors.entry("proxy_failed")
-        return _check(
-            "proxy", "fail",
-            f"The proxy at {where} did not work: {_reason(probe['error'])}.",
-            info["action"], "proxy_failed",
-        )
+        return _problem("proxy", "fail", "proxy_failed", f"The proxy at {where} did not work: {_reason(probe['error'])}.")
     return _check("proxy", "pass", f"Stillgreen reached {SLACK_HOST} through the proxy at {where} ({', '.join(names)}).")
 
 
@@ -566,19 +556,9 @@ def check_clock(probe: dict[str, Any], now: datetime | None = None) -> dict[str,
     skew = (current - server).total_seconds()
     size = abs(int(skew))
     direction = "ahead of" if skew > 0 else "behind"
-    if size >= CLOCK_FAIL_SECONDS:
-        info = errors.entry("clock_wrong")
-        return _check(
-            "clock", "fail",
-            f"Your computer's clock is {_human(size)} {direction} Slack's clock.",
-            info["action"], "clock_wrong",
-        )
-    if size >= CLOCK_WARN_SECONDS:
-        return _check(
-            "clock", "warn",
-            f"Your computer's clock is {_human(size)} {direction} Slack's clock.",
-            errors.entry("clock_wrong")["action"], "clock_wrong",
-        )
+    status = "fail" if size >= CLOCK_FAIL_SECONDS else "warn" if size >= CLOCK_WARN_SECONDS else None
+    if status:
+        return _problem("clock", status, "clock_wrong", f"Your computer's clock is {_human(size)} {direction} Slack's clock.")
     return _check("clock", "pass", "Your computer's clock matches Slack's clock.")
 
 
@@ -614,12 +594,7 @@ def check_workspaces(cfg: dict[str, Any], runtime: dict[str, Any] | None = None)
         or (live.get(str(w.get("team_id"))) or {}).get("status") == "invalid_token"
     ]
     if rejected:
-        info = errors.entry("slack_auth_rejected")
-        return _check(
-            "workspaces", "fail",
-            f"Slack did not accept the saved login for: {names(rejected)}.",
-            info["action"], info["code"],
-        )
+        return _problem("workspaces", "fail", "slack_auth_rejected", f"Slack did not accept the saved login for: {names(rejected)}.")
     teams = [str(w.get("team_id") or "") for w in workspaces]
     duplicates = sorted({team for team in teams if team and teams.count(team) > 1})
     if duplicates:
@@ -759,11 +734,9 @@ def cached_checks(max_age: float = CACHE_SECONDS, wait: float = PROBE_DEADLINE +
     A result newer than ``max_age`` seconds is reused instead of contacting
     Slack again. Raises DiagnosticsBusy if a run takes longer than ``wait``.
     """
-    key = (str(config.CONFIG_DIR), str(config.STATE_DIR))
-
     def recent() -> dict[str, Any] | None:
         entry = _CACHE.get("entry")
-        if entry and entry["key"] == key and time.monotonic() - entry["at"] < max_age:
+        if entry and time.monotonic() - entry["at"] < max_age:
             return copy.deepcopy(entry["result"])
         return None
 
@@ -777,7 +750,7 @@ def cached_checks(max_age: float = CACHE_SECONDS, wait: float = PROBE_DEADLINE +
         if result is not None:
             return result
         result = run_checks()
-        _CACHE["entry"] = {"key": key, "at": time.monotonic(), "result": copy.deepcopy(result)}
+        _CACHE["entry"] = {"at": time.monotonic(), "result": copy.deepcopy(result)}
         return result
     finally:
         _RUN_LOCK.release()

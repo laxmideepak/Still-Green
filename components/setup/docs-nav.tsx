@@ -77,7 +77,7 @@ export function DocsNav({ items, label = "On this page" }: { items: DocsNavItem[
       >
         <span className={styles.navToggleLabel}>{label}</span>
         {current && <span className={styles.navToggleCurrent}>{current}</span>}
-        <ChevronDown className={styles.navToggleIcon} aria-hidden="true" />
+        <ChevronDown className={styles.navToggleIcon} />
       </button>
       <ol id={listId} className={styles.navList}>
         {items.map((item) => (

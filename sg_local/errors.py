@@ -334,14 +334,6 @@ def classify_text(text: str, default: str = "unknown") -> str:
     return default
 
 
-def _status_code(exc: BaseException) -> int:
-    response = getattr(exc, "response", None)
-    for value in (getattr(response, "status_code", None), getattr(exc, "status_code", None)):
-        if isinstance(value, int):
-            return value
-    return 0
-
-
 def _from_status(status: int) -> str | None:
     if status in (401, 403):
         return "slack_auth_rejected"
@@ -413,8 +405,8 @@ def _classify_one(exc: BaseException) -> str | None:
     # proxy failures have "Proxy" in the class name (websockets 15+).
     if "Proxy" in name:
         return "proxy_failed"
-    if name in {"InvalidStatus", "InvalidStatusCode", "InvalidHandshake", "InvalidMessage"}:
-        status = _status_code(exc)
+    if name in {"InvalidStatus", "InvalidHandshake", "InvalidMessage"}:
+        status = getattr(getattr(exc, "response", None), "status_code", 0) or 0
         if status:
             return _from_status(status) or "slack_unavailable"
 

@@ -9,14 +9,13 @@ No values are sent anywhere except Slack itself.
 
 from __future__ import annotations
 
-import contextlib
 import fcntl
 import json
 import os
 import re
 import stat
 import tempfile
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -112,7 +111,6 @@ def read_json(path: Path) -> dict[str, Any] | None:
 
 def default_config() -> dict[str, Any]:
     return {
-        "version": 1,
         "schedule": dict(DEFAULT_SCHEDULE),
         "workspaces": [],
     }
@@ -131,13 +129,13 @@ def ensure_dirs() -> None:
             path.chmod(0o700)
 
 
-def atomic_write(path: Path, data: str, mode: int = 0o600) -> None:
+def atomic_write(path: Path, data: str) -> None:
     """Write text atomically and set restrictive permissions before renaming."""
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp_name = tempfile.mkstemp(prefix=f".{path.name}.", dir=str(path.parent))
     tmp = Path(tmp_name)
     try:
-        os.fchmod(fd, mode)
+        os.fchmod(fd, 0o600)
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
             handle.write(data)
             handle.flush()
@@ -165,7 +163,6 @@ def load_config(path: Path | None = None) -> dict[str, Any]:
         raise ConfigError(f"{path} must contain a JSON object")
 
     config = default_config()
-    config["version"] = raw.get("version", 1)
 
     schedule = dict(DEFAULT_SCHEDULE)
     if isinstance(raw.get("schedule"), dict):
@@ -185,29 +182,23 @@ def save_config(config: dict[str, Any], path: Path | None = None) -> None:
     atomic_write(path, json.dumps(config, indent=2, sort_keys=False) + "\n")
 
 
-@contextlib.contextmanager
-def config_lock() -> Iterator[None]:
-    """Serialise config read-modify-write across threads and processes."""
-    ensure_dirs()
-    fd = os.open(CONFIG_DIR / ".config.lock", os.O_RDWR | os.O_CREAT, 0o600)
-    try:
-        fcntl.flock(fd, fcntl.LOCK_EX)
-        yield
-    finally:
-        os.close(fd)
-
-
 def update_config(change: Callable[[dict[str, Any]], Any]) -> Any:
     """Load the config, apply ``change`` and save it, all under the lock.
 
     Raises ConfigError when the file cannot be read, so a damaged config is
     never replaced with defaults.
     """
-    with config_lock():
+    # The flock serialises read-modify-write across threads and processes.
+    ensure_dirs()
+    fd = os.open(CONFIG_DIR / ".config.lock", os.O_RDWR | os.O_CREAT, 0o600)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
         cfg = load_config()
         result = change(cfg)
         save_config(cfg)
         return result
+    finally:
+        os.close(fd)
 
 
 def clean_xoxc(value: str) -> str:
@@ -283,7 +274,6 @@ def upsert_workspace(
         "user_id": user_id,
         "xoxc": xoxc,
         "xoxd": xoxd,
-        "added_at": now_iso(),
         # Changes on every successful verification, so the daemon retries
         # tokens it had marked as rejected even when they are unchanged.
         "verified_at": now_iso(),
@@ -291,7 +281,6 @@ def upsert_workspace(
     workspaces = cfg.setdefault("workspaces", [])
     for index, existing in enumerate(workspaces):
         if str(existing.get("team_id")) == team_id:
-            workspace["added_at"] = existing.get("added_at") or workspace["added_at"]
             workspace["paused"] = bool(existing.get("paused"))
             workspaces[index] = workspace
             break
@@ -307,10 +296,6 @@ def set_workspace_paused(query: str, paused: bool) -> tuple[dict[str, Any], bool
         _, workspace = find_workspace(cfg, query)
         was_paused = bool(workspace.get("paused"))
         workspace["paused"] = paused
-        if paused:
-            workspace["paused_at"] = now_iso()
-        else:
-            workspace.pop("paused_at", None)
         return workspace, was_paused
 
     return update_config(change)
@@ -392,10 +377,7 @@ def _read_timestamped(path: Path) -> dict[str, Any] | None:
 
 def _write_until(path: Path, until: datetime | None) -> None:
     ensure_dirs()
-    payload = {
-        "until": until.astimezone(timezone.utc).isoformat(timespec="seconds") if until else None,
-        "created_at": now_iso(),
-    }
+    payload = {"until": until.astimezone(timezone.utc).isoformat(timespec="seconds") if until else None}
     atomic_write(path, json.dumps(payload) + "\n")
 
 

@@ -91,7 +91,6 @@ export function CodeBlock({ code, prompt, copyLabel = "Copy", noCopy, className 
     const check = () =>
       setScrolls(el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1);
     check();
-    if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(check);
     observer.observe(el);
     return () => observer.disconnect();

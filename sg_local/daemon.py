@@ -100,7 +100,6 @@ class Daemon:
         self.paused = False
         self.last_mode_log: str | None = None
         self.last_state_write = 0.0
-        self._lock_fd: int | None = None
         # team key -> {"auth", "presence_verified_at"}, kept after a session ends.
         self.memory: dict[str, dict[str, Any]] = {}
         # Whether Slack could be reached, from every session's last attempt.
@@ -125,20 +124,8 @@ class Daemon:
                     LOGGER.error("another daemon is already running (lock is held)")
                     return False
                 time.sleep(0.05)
-        self._lock_fd = fd
+        # fd stays open until the process exits; the kernel then drops the lock.
         return True
-
-    def release_lock(self) -> None:
-        if self._lock_fd is not None:
-            try:
-                fcntl.flock(self._lock_fd, fcntl.LOCK_UN)
-            except OSError:
-                pass
-            try:
-                os.close(self._lock_fd)
-            except OSError:
-                pass
-            self._lock_fd = None
 
     def request_stop(self) -> None:
         self.stop_event.set()
@@ -263,7 +250,6 @@ class Daemon:
                 self._start_session(workspace)
                 continue
 
-            entry["desired"] = True
             entry["reason"] = reason
 
         # Stop sessions whose workspace disappeared from config.
@@ -295,14 +281,13 @@ class Daemon:
 
     def _start_session(self, workspace: dict[str, Any]) -> None:
         key = config.workspace_key(workspace)
-        session = PresenceSession(workspace, LOGGER)
+        session = PresenceSession(workspace)
         task = asyncio.create_task(session.run(), name=f"slack-session-{key}")
         self.sessions[key] = {
             "session": session,
             "task": task,
             "fingerprint": _fingerprint(workspace),
             "verified_at": str(workspace.get("verified_at") or ""),
-            "desired": True,
             "reason": "starting",
         }
         self.next_start.pop(key, None)
@@ -358,7 +343,6 @@ class Daemon:
                 session.last_error or "Slack rejected the stored tokens",
                 entry["verified_at"],
             )
-            self.memory.setdefault(key, {"presence_verified_at": None})["auth"] = "rejected"
             LOGGER.error(
                 "tokens for %s were rejected; update them with 'sg-local add'", session.name
             )
@@ -417,7 +401,7 @@ class Daemon:
                 snapshot = entry["session"].snapshot()
                 snapshot.update(
                     {
-                        "desired": entry.get("desired", True),
+                        "desired": True,
                         "reason": entry.get("reason", ""),
                     }
                 )
@@ -502,11 +486,8 @@ class Daemon:
         loop = asyncio.get_running_loop()
         # On Python 3.9 an asyncio.Event belongs to the event loop that was
         # current when it was made, and __init__ runs before asyncio.run()
-        # starts this loop. Make it again here, keeping a stop that came early.
-        stop_requested = self.stop_event.is_set()
+        # starts this loop. Make it again here.
         self.stop_event = asyncio.Event()
-        if stop_requested:
-            self.stop_event.set()
         for sig in (signal.SIGTERM, signal.SIGINT):
             try:
                 loop.add_signal_handler(sig, self.request_stop)
@@ -608,7 +589,6 @@ def main() -> int:
         if daemon.control_server is not None:
             daemon.control_server.shutdown()
             daemon.control_server.server_close()
-        daemon.release_lock()
 
 
 if __name__ == "__main__":

@@ -10,7 +10,7 @@ export function NextLink({ href, kicker, title, children }: { href: string; kick
       <span className={docs.nextKicker}>{kicker}</span>
       <span className={docs.nextTitle}>
         {title}
-        <ArrowRight aria-hidden="true" />
+        <ArrowRight />
       </span>
       <span className={docs.nextText}>{children}</span>
     </Link>
