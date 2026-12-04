@@ -31,6 +31,10 @@ const groups: Array<{
     title: "Start and stop",
     rows: [
       {
+        command: "./sg-local",
+        description: "Show whether it's running, your next step, and a few handy commands.",
+      },
+      {
         command: "./sg-local start",
         description: "Start Stillgreen in the background. It also serves the control page.",
       },

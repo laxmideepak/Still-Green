@@ -72,6 +72,7 @@
       <span class="host" id="hostLabel" title="Where this page is served from"><span class="host-dot" id="hostDot" data-tone="muted" aria-hidden="true"></span><span class="host-kind" id="hostKind">This computer</span><span class="host-name mono" id="hostName"></span></span>
       <div class="topbar-right">
         <span class="badge badge-neutral" id="statusPill" role="status"><span class="dot" aria-hidden="true"></span><span id="statusText">Connecting</span></span>
+        <button class="btn btn-ghost btn-sm palette-open" type="button" id="paletteOpen" aria-keyshortcuts="Control+K Meta+K" title="Commands"><kbd class="palette-key" id="paletteKey">Ctrl K</kbd></button>
         <div class="menu-wrap">
           <button class="btn btn-ghost btn-icon btn-sm" type="button" id="menuButton" aria-haspopup="menu" aria-expanded="false" aria-controls="menuList" aria-label="Menu" title="Menu">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="5" cy="12" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="19" cy="12" r="1" fill="currentColor"/></svg>
@@ -405,6 +406,12 @@
 </div>
 
 <!-- Confirmation dialog, reused for remove and rotate. -->
+<dialog class="dialog dialog-lg palette" id="paletteDialog" aria-label="Commands">
+  <input class="palette-input" id="paletteInput" type="text" role="combobox" aria-expanded="true" aria-controls="paletteList" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Type a command">
+  <ul class="palette-list" id="paletteList" role="listbox" aria-label="Commands"></ul>
+  <p class="palette-foot" aria-hidden="true"><span><kbd>&uarr;</kbd><kbd>&darr;</kbd> move</span><span><kbd>Enter</kbd> run</span><span><kbd>Esc</kbd> close</span></p>
+</dialog>
+
 <dialog class="dialog" id="confirmDialog" aria-labelledby="confirmTitle" aria-describedby="confirmBody">
   <form method="dialog" id="confirmForm">
     <div class="dialog-body">

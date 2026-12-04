@@ -4,14 +4,15 @@ import type { ReactNode } from "react";
 import { CopyPromptButton } from "@/components/copy-prompt";
 import { DayMoment } from "@/components/home/day-moment";
 import { HeroFloat } from "@/components/home/hero-float";
+import { InstallTabs } from "@/components/home/install-tabs";
 import { PrivacyDiagram } from "@/components/home/privacy-diagram";
 import { TypedCommand } from "@/components/home/typed-command";
 import { WeekSchedule } from "@/components/home/week-schedule";
-import { ArrowRight, Calendar, ChevronDown, ChevronRight, Github, Lock, Shield } from "@/components/icons";
+import { ArrowRight, Calendar, ChevronDown, ChevronRight, Github, Laptop, Lock, Shield } from "@/components/icons";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { Badge, type BadgeTone, Button } from "@/components/ui";
-import { BREW_INSTALL, GITHUB_URL, ISSUES_URL, MAC_WAITLIST_URL } from "@/lib/site";
+import { CURL_INSTALL, GITHUB_URL, ISSUES_URL, MAC_WAITLIST_URL } from "@/lib/site";
 import styles from "./page.module.css";
 
 // Each control shows the status label the dashboard itself uses for it.
@@ -77,14 +78,9 @@ export default function HomePage() {
                 Show as active in Slack during the hours you choose. Free and open source, and it runs on your own
                 computer, so your Slack login stays with you.
               </p>
-              <div className={styles.ctas}>
-                <Button href="/setup" variant="primary" size="lg" iconRight={<ArrowRight />}>
-                  Set it up
-                </Button>
-                <CopyPromptButton />
-              </div>
+              <InstallTabs />
               <p className={styles.note}>
-                Slack decides your final status. This isn&apos;t an official Slack feature, and your workplace may
+                <Link href="/setup">Read the setup guide</Link>. Slack decides your final status. This isn&apos;t an official Slack feature, and your workplace may
                 not allow it.
               </p>
             </div>
@@ -159,17 +155,17 @@ export default function HomePage() {
         <section id="how" className={styles.section} aria-labelledby="how-title">
           <div className="container">
             <h2 className={styles.h2} id="how-title">
-              Three steps. About five minutes.
+              Three steps. No account needed.
             </h2>
             <ol className={styles.steps}>
               <li>
-                <span className={styles.stepIcons} aria-hidden="true">
-                  <img src="/icons/homebrew.svg" alt="" width={21} height={32} />
+                <span className={`${styles.stepIcons} ${styles.stepGlyph}`} aria-hidden="true">
+                  <Laptop />
                 </span>
-                <span className={styles.stepNumber}>Step 1</span>
+                <span className={styles.stepNumber}>01</span>
                 <h3 className={styles.h3}>Install it</h3>
-                <p className={styles.body}>One Homebrew command on a Mac, or let an AI assistant do it for you.</p>
-                <TypedCommand command={BREW_INSTALL} className={styles.term} />
+                <p className={styles.body}>One command. It sets up, starts, and opens your control page.</p>
+                <TypedCommand command={CURL_INSTALL} className={styles.term} />
               </li>
               <li>
                 <span className={styles.stepIcons} aria-hidden="true">
@@ -178,20 +174,20 @@ export default function HomePage() {
                   <img src="/icons/microsoft-edge.svg" alt="" width={32} height={32} />
                   <img src="/icons/slack.svg" alt="" width={32} height={32} />
                 </span>
-                <span className={styles.stepNumber}>Step 2</span>
+                <span className={styles.stepNumber}>02</span>
                 <h3 className={styles.h3}>Add your Slack</h3>
                 <p className={styles.body}>
-                  Sign in to Slack in Chrome, Brave or Edge and click Capture in the extension. Your login goes to your
-                  own computer.
+                  Load the extension, paste your access code, and click Capture on app.slack.com. Your login stays on
+                  your computer.
                 </p>
               </li>
               <li>
                 <span className={`${styles.stepIcons} ${styles.stepGlyph}`} aria-hidden="true">
                   <Calendar />
                 </span>
-                <span className={styles.stepNumber}>Step 3</span>
+                <span className={styles.stepNumber}>03</span>
                 <h3 className={styles.h3}>Pick your hours</h3>
-                <p className={styles.body}>Choose the days and times you want to show as active. Stillgreen does the rest.</p>
+                <p className={styles.body}>Pick days and times on the control page. Each step ticks itself off.</p>
               </li>
             </ol>
           </div>

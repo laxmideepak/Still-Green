@@ -12,6 +12,7 @@ import {
   BREW_TAP,
   BREW_TRUST,
   CLOUD_GUIDE_URL,
+  CURL_INSTALL,
   EXTENSION_ZIP_URL,
   GITHUB_URL,
   ISSUES_URL,
@@ -260,19 +261,28 @@ export function SetupGuide() {
           </aside>
 
           <div className={docs.content}>
-            <Step id="install" number="1" title="Install" lead="On a Mac with Homebrew, run these three commands.">
-              <div className={docs.commands}>
-                <Cmd code={BREW_TAP} label="Copy the Homebrew tap command" />
-                <Cmd code={BREW_TRUST} label="Copy the Homebrew trust command" />
-                <Cmd code={BREW_INSTALL} />
-              </div>
+            <Step id="install" number="1" title="Install" lead="Paste this into Terminal (Mac or Linux).">
+              <Cmd code={CURL_INSTALL} label="Copy the install command" />
               <p className={docs.small}>
-                The second command tells Homebrew you trust this source. If yours says <code>trust</code> is an unknown
-                command, skip it. With Homebrew, type <code>sg-local</code> where this guide says{" "}
-                <code>./sg-local</code>.
+                It downloads Stillgreen into <code>~/.stillgreen</code>, sets it up, starts it and opens the control
+                page, so you can skip step 2. No <code>sudo</code>, nothing installed system-wide. Run it again to
+                update. Then type <code>sg-local</code> where this guide says <code>./sg-local</code>.
               </p>
 
               <div className={styles.moreGroup}>
+                <More title="With Homebrew">
+                  <div className={docs.commands}>
+                    <Cmd code={BREW_TAP} label="Copy the Homebrew tap command" />
+                    <Cmd code={BREW_TRUST} label="Copy the Homebrew trust command" />
+                    <Cmd code={BREW_INSTALL} />
+                  </div>
+                  <p className={docs.small}>
+                    The second command tells Homebrew you trust this source. If yours says <code>trust</code> is an
+                    unknown command, skip it. With Homebrew, type <code>sg-local</code> where this guide says{" "}
+                    <code>./sg-local</code>.
+                  </p>
+                </More>
+
                 <More id="ai" title="Let an AI assistant do it">
                   <p>
                     Copy the prompt and paste it into Claude, ChatGPT, Cursor or Copilot. It walks you through these same

@@ -15,3 +15,5 @@ export const BREW_TAP = `brew tap laxmideepak/stillgreen ${GITHUB_URL}`;
 export const BREW_INSTALL = "brew install stillgreen";
 /** Newer Homebrew requires this once before installing from a tap outside Homebrew. */
 export const BREW_TRUST = "brew trust laxmideepak/stillgreen";
+/** One-line install (public/install): downloads, sets up, starts and opens the control page. */
+export const CURL_INSTALL = `curl -fsSL ${SITE_URL}/install | sh`;

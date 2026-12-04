@@ -1387,6 +1387,52 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def cmd_home(_: argparse.Namespace) -> int:
+    """A short home screen for a bare `sg-local`: where you are, the next step, a few commands."""
+    color = sys.stdout.isatty() and not os.environ.get("NO_COLOR")
+
+    def paint(code: str, text: str) -> str:
+        return f"\033[{code}m{text}\033[0m" if color else text
+
+    cfg = config.load_config()
+    running = bool(_daemon_running())
+    count = len(cfg["workspaces"])
+    sched = cfg["schedule"]
+    dot = paint("32", "\u25cf") if running else paint("2", "\u25cb")
+    words = [
+        "running" if running else "not running",
+        f"{count} workspace" + ("" if count == 1 else "s"),
+        schedule.schedule_summary(sched),
+        "on now" if schedule.is_within_schedule(sched) else "off right now",
+    ]
+
+    if not running:
+        step = ("Start it and open the control page", "sg-local web --daemon --open")
+    elif not count:
+        step = ("Add your Slack with the browser extension", "sg-local web --open")
+    else:
+        step = ("All set. See how it's going", "sg-local status")
+
+    print()
+    print(f"  {paint('1;32', 'Stillgreen')} {paint('2', __version__)}")
+    print(f"  {dot} {paint('2', ' · '.join(words))}")
+    print()
+    print(f"  {paint('1', 'Next')}  {step[0]}")
+    print(f"        {paint('32', '$')} {step[1]}")
+    print()
+    hints = [
+        ("sg-local status", "what's happening now"),
+        ("sg-local stay 2h", "keep me online for a while"),
+        ("sg-local pause", "stop until you resume"),
+        ("sg-local doctor", "check and explain problems"),
+        ("sg-local --help", "every command"),
+    ]
+    for command, what in hints:
+        print(f"  {command:<18}{paint('2', what)}")
+    print()
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -1395,8 +1441,11 @@ def main(argv: list[str] | None = None) -> int:
     except (KeyError, OSError) as exc:
         return _fail(f"could not switch to the app user: {exc}")
     if not getattr(args, "command", None):
-        parser.print_help()
-        return 0
+        try:
+            return cmd_home(args)
+        except config.ConfigError as exc:
+            _print_problem(exc)
+            return 2
     try:
         return int(args.func(args))
     except config.ConfigError as exc:

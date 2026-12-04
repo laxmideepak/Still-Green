@@ -363,3 +363,25 @@ class OutdatedDaemonTests(unittest.TestCase):
     def test_login_item_from_another_folder_is_explained(self) -> None:
         _, _, text = self.run_check(pending=True, launchd_loaded=True)
         self.assertIn("./sg-local install-launchd", text)
+
+
+class HomeScreenTests(TempConfig):
+    """A bare `sg-local` shows a home screen whose next step follows the setup."""
+
+    def test_next_step_follows_setup(self) -> None:
+        with mock.patch.object(cli, "_daemon_running", return_value=None):
+            code, out, _ = self.run_cli()
+        self.assertEqual(code, 0)
+        self.assertIn("not running", out)
+        self.assertIn("sg-local web --daemon --open", out)
+
+        with mock.patch.object(cli, "_daemon_running", return_value=123):
+            _, out, _ = self.run_cli()
+            self.assertIn("Add your Slack", out)
+            cfg = config.load_config()
+            cfg["workspaces"] = [workspace()]
+            config.save_config(cfg)
+            _, out, _ = self.run_cli()
+        self.assertIn("1 workspace", out)
+        self.assertIn("All set", out)
+        self.assertNotIn("\033[", out)

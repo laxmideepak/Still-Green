@@ -1958,6 +1958,100 @@
 
   // ----------------------------------------------------------------- wiring
 
+  // ---------------------------------------------------------------- command menu
+  // Ctrl+K (or Cmd+K, or "/") opens a list of what you can do right now.
+  // Each command presses a control that is already on the page, so it
+  // follows the same rules; commands whose control is hidden are left out.
+
+  const STAY_RUN = (len) => () => { $(`[data-stay="${len}"]`).click(); $("#stayUntilSubmit").click(); };
+  const COMMANDS = [
+    { label: "Pause for 1 hour", el: '[data-pause="1h"]' },
+    { label: "Pause until I resume", el: '[data-pause="forever"]' },
+    { label: "Resume all", el: "[data-resume]" },
+    { label: "Keep me online for 30 min", el: '[data-stay="30m"]', run: STAY_RUN("30m") },
+    { label: "Keep me online for 1 hour", el: '[data-stay="1h"]', run: STAY_RUN("1h") },
+    { label: "Keep me online for 2 hours", el: '[data-stay="2h"]', run: STAY_RUN("2h") },
+    { label: "Stop keeping me online", el: "#stayCancel" },
+    { label: "Add a Slack workspace", el: "#addOpen" },
+    { label: "Edit schedule", el: "#scheduleCard", run: () => { $("#scheduleCard").scrollIntoView({ block: "start" }); $('#scheduleCard [aria-pressed="true"]')?.focus(); } },
+    { label: "Refresh now", el: '[data-menu="refresh"]' },
+    { label: "Lock this page", el: '[data-menu="lock"]' },
+  ];
+  const palette = { items: [], index: 0, close: null };
+
+  function paletteAvailable() {
+    return COMMANDS.filter((c) => {
+      const el = $(c.el);
+      // Items of the closed ⋯ menu are hidden with it but still usable.
+      const shown = el && !el.hidden && (el.closest("#menuList") || !el.closest("[hidden]"));
+      return shown && !el.disabled;
+    });
+  }
+
+  function paintPalette() {
+    const query = $("#paletteInput").value.trim().toLowerCase();
+    palette.items = paletteAvailable().filter((c) => query.split(/\s+/).every((w) => c.label.toLowerCase().includes(w)));
+    palette.index = Math.min(palette.index, Math.max(palette.items.length - 1, 0));
+    const list = $("#paletteList");
+    list.replaceChildren(...palette.items.map((c, i) => {
+      const li = document.createElement("li");
+      li.id = `palette-${i}`;
+      li.className = "palette-item";
+      li.setAttribute("role", "option");
+      li.setAttribute("aria-selected", String(i === palette.index));
+      li.textContent = c.label;
+      li.addEventListener("mousemove", () => { if (palette.index !== i) { palette.index = i; paintPalette(); } });
+      li.addEventListener("click", () => runPalette(i));
+      return li;
+    }));
+    if (!palette.items.length) {
+      const li = document.createElement("li");
+      li.className = "palette-empty";
+      li.textContent = "No matching command";
+      list.append(li);
+    }
+    $("#paletteInput").setAttribute("aria-activedescendant", palette.items.length ? `palette-${palette.index}` : "");
+    $(`#palette-${palette.index}`)?.scrollIntoView({ block: "nearest" });
+  }
+
+  function runPalette(i) {
+    const command = palette.items[i];
+    if (!command) return;
+    if (palette.close) palette.close();
+    // Let the menu close (and focus return) before the action opens its own dialog.
+    setTimeout(() => (command.run ? command.run() : $(command.el).click()), 0);
+  }
+
+  function openPalette() {
+    if ($("#app").hidden || document.querySelector("dialog[open]")) return;
+    $("#paletteInput").value = "";
+    palette.index = 0;
+    paintPalette();
+    palette.close = openDialog($("#paletteDialog"), { initialFocus: $("#paletteInput"), onClosed: () => { palette.close = null; } });
+  }
+
+  function bindPalette() {
+    if (/Mac|iPhone|iPad/.test(navigator.platform || "")) $("#paletteKey").textContent = "\u2318K";
+    $("#paletteOpen").addEventListener("click", openPalette);
+    $("#paletteInput").addEventListener("input", () => { palette.index = 0; paintPalette(); });
+    $("#paletteInput").addEventListener("keydown", (event) => {
+      const n = palette.items.length;
+      if (event.key === "ArrowDown" && n) { event.preventDefault(); palette.index = (palette.index + 1) % n; paintPalette(); }
+      else if (event.key === "ArrowUp" && n) { event.preventDefault(); palette.index = (palette.index - 1 + n) % n; paintPalette(); }
+      else if (event.key === "Enter") { event.preventDefault(); runPalette(palette.index); }
+    });
+    document.addEventListener("keydown", (event) => {
+      const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName) || event.target.isContentEditable;
+      const combo = (event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === "k";
+      if (combo || (event.key === "/" && !typing && !event.metaKey && !event.ctrlKey)) {
+        if (combo && palette.close) { event.preventDefault(); palette.close(); return; }
+        if (document.querySelector("dialog[open]")) return;
+        event.preventDefault();
+        openPalette();
+      }
+    });
+  }
+
   function bind() {
     // Login
     $("#loginForm").addEventListener("submit", async (event) => {
@@ -2183,6 +2277,7 @@
   function init() {
     $("#stayUntil").value = defaultUntil();
     bind();
+    bindPalette();
     paintEmptySchedule();
     paintStayPicker();
     if (S.embed) {

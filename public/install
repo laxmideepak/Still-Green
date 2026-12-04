@@ -1,0 +1,49 @@
+#!/bin/sh
+# Stillgreen one-line installer (macOS and Linux):
+#
+#   curl -fsSL https://stillgreen.vercel.app/install | sh
+#
+# Downloads Stillgreen into ~/.stillgreen (or $STILLGREEN_DIR), adds the
+# `sg-local` command to ~/.local/bin, then starts it and opens the control page.
+# No sudo, nothing installed system-wide. Run it again to update.
+set -eu
+
+REPO="https://github.com/laxmideepak/Still-Green.git"
+DIR="${STILLGREEN_DIR:-$HOME/.stillgreen}"
+
+if [ -t 1 ]; then G=$(printf '\033[32m'); D=$(printf '\033[2m'); R=$(printf '\033[0m'); else G=; D=; R=; fi
+step() { printf '%s●%s %s\n' "$G" "$R" "$1"; }
+fail() { printf '\n%s\n' "$1" >&2; exit 1; }
+
+case "$(uname -s)" in
+    Darwin | Linux) ;;
+    *) fail "Stillgreen runs on macOS or Linux." ;;
+esac
+
+# On a new Mac these are stubs that offer to install the developer tools.
+git --version >/dev/null 2>&1 || fail "Stillgreen needs git. On a Mac, run: xcode-select --install   (click Install), then run this again."
+python3 --version >/dev/null 2>&1 || fail "Stillgreen needs Python 3.9 or newer. On a Mac, run: xcode-select --install   (click Install), then run this again."
+
+printf '\n  %sStillgreen%s %s· keep Slack green, on your schedule%s\n\n' "$G" "$R" "$D" "$R"
+
+if [ -d "$DIR/.git" ]; then
+    step "Updating $DIR"
+    git -C "$DIR" pull --ff-only --quiet
+else
+    [ -e "$DIR" ] && fail "$DIR already exists and is not Stillgreen. Move it aside, or set STILLGREEN_DIR."
+    step "Downloading into $DIR"
+    git clone --depth 1 --quiet "$REPO" "$DIR"
+fi
+
+step "Setting up (about a minute the first time)"
+sh "$DIR/install.sh" >/dev/null || fail "Setup failed. Details: $DIR/.venv-setup.log"
+
+step "Starting and opening the control page"
+"$DIR/sg-local" web --daemon --open
+
+printf '\n%s●%s Done. Next: load the extension from %s/extension and paste your access code.\n' "$G" "$R" "$DIR"
+printf '  %sGuide: https://stillgreen.vercel.app/setup#add-slack%s\n' "$D" "$R"
+case ":$PATH:" in
+    *":$HOME/.local/bin:"*) ;;
+    *) printf '  %sTo type sg-local anywhere, add ~/.local/bin to your PATH.%s\n' "$D" "$R" ;;
+esac
